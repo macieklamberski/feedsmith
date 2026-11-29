@@ -14,6 +14,7 @@ import {
   isString,
   isValidDate,
   parseJson,
+  setKey,
   trimObject,
   trimString,
 } from 'trousse'
@@ -611,7 +612,7 @@ export const generateNamespaceAttrs = (
       namespaceAttrs = {}
     }
 
-    namespaceAttrs[`@xmlns:${prefix}`] = namespaceUris[prefix][0]
+    setKey(namespaceAttrs, `@xmlns:${prefix}`, namespaceUris[prefix][0])
   }
 
   return namespaceAttrs

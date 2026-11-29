@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import { DetectError, MalformedError, ParseError } from '../../../common/errors.js'
 import locales from '../../../locales.json' with { type: 'json' }
+import type { RssFeed } from '../common/types.js'
 import { parse } from './index.js'
 
 describe('parse', () => {
@@ -179,6 +180,26 @@ describe('parse', () => {
           guid: { value: 'https://example.com/episode2' },
         },
       ],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
+  it('should keep a __proto__ attribute as an own key', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <rss version="2.0" xmlns:rawvoice="https://blubrry.com/developer/rawvoice-rss/">
+        <channel>
+          <title>Podcast</title>
+          <rawvoice:subscribe __proto__="https://example.com/subscribe" />
+        </channel>
+      </rss>
+    `
+    const expected: RssFeed.Feed<string> = {
+      title: 'Podcast',
+      rawvoice: {
+        subscribe: { ['__proto__']: 'https://example.com/subscribe' },
+      },
     }
 
     expect(parse(value)).toEqual(expected)
