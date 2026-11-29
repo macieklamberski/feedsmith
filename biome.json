@@ -4,5 +4,15 @@
     "kvalita/biome-library",
     "kvalita/biome-trousse",
     "kvalita/biome-locales"
+  ],
+  "overrides": [
+    {
+      "includes": ["**"],
+      "plugins": ["./node_modules/kvalita/configs/biome/plugins/useRegexExec.grit"]
+    },
+    {
+      "includes": ["**/*.test.ts", "**/*.test.tsx"],
+      "plugins": ["./node_modules/kvalita/configs/biome/plugins/useValueNameUrl.grit"]
+    }
   ]
 }
