@@ -108,7 +108,7 @@ export const unwrapXhtmlDiv = (value: Unreliable): Unreliable => {
     return value
   }
 
-  const match = value.match(xhtmlDivStartRegex)
+  const match = xhtmlDivStartRegex.exec(value)
 
   if (!match) {
     return value
