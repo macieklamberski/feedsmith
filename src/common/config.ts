@@ -1,4 +1,5 @@
 import type { X2jOptions, XmlBuilderOptions } from 'fast-xml-parser'
+import { setKey } from 'trousse'
 import {
   stopNodes as acastStopNodes,
   uris as acastUris,
@@ -169,7 +170,7 @@ export const namespacePrefixes = Object.entries(namespaceUris).reduce<Record<str
   (prefixes, [prefix, uris]) => {
     for (const uri of uris) {
       const normalizedUri = uri.toLowerCase()
-      prefixes[normalizedUri] = prefix.toLowerCase()
+      setKey(prefixes, normalizedUri, prefix.toLowerCase())
     }
 
     return prefixes

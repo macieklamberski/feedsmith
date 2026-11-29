@@ -1,4 +1,4 @@
-import { isPlainObject, isPresent, trimObject } from 'trousse'
+import { isPlainObject, isPresent, setKey, trimObject } from 'trousse'
 import type { DateAny } from '../../common/types.js'
 import {
   parseArrayOf,
@@ -42,7 +42,7 @@ export const parseOutline: ParseUtilPartial<Opml.Outline<DateAny>> = (value, opt
         continue
       }
 
-      outline[attribute] = parseString(value[attributeKey])
+      setKey(outline, attribute, parseString(value[attributeKey]))
     }
   }
 
