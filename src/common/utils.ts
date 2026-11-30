@@ -136,16 +136,10 @@ export const hasEntities = (text: string): boolean => {
 const stripComments = (text: string): string => {
   let result = ''
   let lastIndex = 0
-  let index = 0
+  let commentIndex = text.indexOf(commentStartTag)
+  let cdataIndex = text.indexOf(cdataStartTag)
 
-  while (index < text.length) {
-    const commentIndex = text.indexOf(commentStartTag, index)
-    const cdataIndex = text.indexOf(cdataStartTag, index)
-
-    if (commentIndex === -1 && cdataIndex === -1) {
-      break
-    }
-
+  while (commentIndex !== -1 || cdataIndex !== -1) {
     // Comment markers inside CDATA are character data, not XML comments.
     if (commentIndex !== -1 && (cdataIndex === -1 || commentIndex < cdataIndex)) {
       result += text.slice(lastIndex, commentIndex)
@@ -156,7 +150,11 @@ const stripComments = (text: string): string => {
       }
 
       lastIndex = endIndex + commentEndTag.length
-      index = lastIndex
+
+      if (cdataIndex !== -1 && cdataIndex < lastIndex) {
+        cdataIndex = text.indexOf(cdataStartTag, lastIndex)
+      }
+      commentIndex = text.indexOf(commentStartTag, lastIndex)
       continue
     }
 
@@ -164,11 +162,19 @@ const stripComments = (text: string): string => {
 
     if (endIndex === -1) {
       // Malformed CDATA: keep scanning the remainder as ordinary text.
-      index = cdataIndex + cdataStartTag.length
+      const nextIndex = cdataIndex + cdataStartTag.length
+      if (commentIndex !== -1 && commentIndex < nextIndex) {
+        commentIndex = text.indexOf(commentStartTag, nextIndex)
+      }
+      cdataIndex = text.indexOf(cdataStartTag, nextIndex)
       continue
     }
 
-    index = endIndex + cdataEndTag.length
+    const nextIndex = endIndex + cdataEndTag.length
+    if (commentIndex !== -1 && commentIndex < nextIndex) {
+      commentIndex = text.indexOf(commentStartTag, nextIndex)
+    }
+    cdataIndex = text.indexOf(cdataStartTag, nextIndex)
   }
 
   result += text.slice(lastIndex)
