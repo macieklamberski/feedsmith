@@ -958,15 +958,15 @@ describe('parseString', () => {
     })
 
     it('should scan long runs of comments and CDATA in linear time', () => {
-      const cdata = '<![CDATA[x]]>'.repeat(50000)
-      const comments = '<!--x-->'.repeat(50000)
-      const malformed = '<![CDATA['.repeat(50000)
+      const cdata = '<![CDATA[x]]>'.repeat(100000)
+      const comments = '<!--x-->'.repeat(100000)
+      const malformed = '<![CDATA['.repeat(100000)
       const start = performance.now()
 
-      expect(parseString(cdata)).toBe('x'.repeat(50000))
+      expect(parseString(cdata)).toBe('x'.repeat(100000))
       expect(parseString(comments)).toBeUndefined()
       expect(parseString(malformed)).toBe(malformed)
-      expect(performance.now() - start).toBeLessThan(1000)
+      expect(performance.now() - start).toBeLessThan(1500)
     })
 
     describe('mixed content (CDATA + regular text)', () => {
