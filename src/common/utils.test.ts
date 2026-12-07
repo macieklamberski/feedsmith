@@ -1838,7 +1838,7 @@ describe('limitArray', () => {
   it('should return empty array when limit is 0', () => {
     const value = [1, 2, 3, 4, 5]
 
-    expect(limitArray(value, 0)).toEqual([])
+    expect(limitArray(value, 0)).toHaveLength(0)
   })
 
   it('should return all items when limit exceeds array length', () => {
@@ -1851,7 +1851,7 @@ describe('limitArray', () => {
   it('should handle empty array', () => {
     const value: Array<number> = []
 
-    expect(limitArray(value, 5)).toEqual([])
+    expect(limitArray(value, 5)).toHaveLength(0)
   })
 
   it('should handle single item array with limit 1', () => {
@@ -1863,7 +1863,7 @@ describe('limitArray', () => {
   it('should handle single item array with limit 0', () => {
     const value = [1]
 
-    expect(limitArray(value, 0)).toEqual([])
+    expect(limitArray(value, 0)).toHaveLength(0)
   })
 
   it('should return original array when limit is negative', () => {
