@@ -134,25 +134,54 @@ export const hasEntities = (text: string): boolean => {
 }
 
 const stripComments = (text: string): string => {
-  let currentIndex = text.indexOf(commentStartTag)
-
-  if (currentIndex === -1) {
-    return text
-  }
-
   let result = ''
   let lastIndex = 0
+  let commentIndex = text.indexOf(commentStartTag)
+  let cdataIndex = text.indexOf(cdataStartTag)
+  let cdataEndIndex = text.indexOf(cdataEndTag)
 
-  while (currentIndex !== -1) {
-    result += text.slice(lastIndex, currentIndex)
-    const endIndex = text.indexOf(commentEndTag, currentIndex + commentStartTag.length)
+  while (commentIndex !== -1 || cdataIndex !== -1) {
+    // Comment markers inside CDATA are character data, not XML comments.
+    if (commentIndex !== -1 && (cdataIndex === -1 || commentIndex < cdataIndex)) {
+      result += text.slice(lastIndex, commentIndex)
+      const endIndex = text.indexOf(commentEndTag, commentIndex + commentStartTag.length)
 
-    if (endIndex === -1) {
-      return text
+      if (endIndex === -1) {
+        return text
+      }
+
+      lastIndex = endIndex + commentEndTag.length
+
+      if (cdataIndex !== -1 && cdataIndex < lastIndex) {
+        cdataIndex = text.indexOf(cdataStartTag, lastIndex)
+      }
+      if (cdataEndIndex !== -1 && cdataEndIndex < lastIndex) {
+        cdataEndIndex = text.indexOf(cdataEndTag, lastIndex)
+      }
+      commentIndex = text.indexOf(commentStartTag, lastIndex)
+      continue
     }
 
-    lastIndex = endIndex + commentEndTag.length
-    currentIndex = text.indexOf(commentStartTag, lastIndex)
+    if (cdataEndIndex !== -1 && cdataEndIndex < cdataIndex + cdataStartTag.length) {
+      cdataEndIndex = text.indexOf(cdataEndTag, cdataIndex + cdataStartTag.length)
+    }
+
+    if (cdataEndIndex === -1) {
+      // Malformed CDATA: keep scanning the remainder as ordinary text.
+      const nextIndex = cdataIndex + cdataStartTag.length
+      if (commentIndex !== -1 && commentIndex < nextIndex) {
+        commentIndex = text.indexOf(commentStartTag, nextIndex)
+      }
+      cdataIndex = text.indexOf(cdataStartTag, nextIndex)
+      continue
+    }
+
+    const nextIndex = cdataEndIndex + cdataEndTag.length
+    if (commentIndex !== -1 && commentIndex < nextIndex) {
+      commentIndex = text.indexOf(commentStartTag, nextIndex)
+    }
+    cdataIndex = text.indexOf(cdataStartTag, nextIndex)
+    cdataEndIndex = text.indexOf(cdataEndTag, nextIndex)
   }
 
   result += text.slice(lastIndex)

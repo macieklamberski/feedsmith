@@ -860,6 +860,18 @@ describe('parseString', () => {
     expect(parseString('<!-- comment --><![CDATA[content]]>')).toBe('content')
   })
 
+  it('should strip comments outside CDATA but preserve comment markers inside', () => {
+    expect(parseString('before<!-- remove --><![CDATA[<!-- keep -->]]>after')).toBe(
+      'before<!-- keep -->after',
+    )
+  })
+
+  it('should strip comments before malformed CDATA', () => {
+    expect(parseString('before<!-- remove --><![CDATA[unterminated')).toBe(
+      'before<![CDATA[unterminated',
+    )
+  })
+
   it('should return number as string', () => {
     const value = 420
 
@@ -932,12 +944,29 @@ describe('parseString', () => {
         { value: '<![CDATA[&#169;]]>', expected: '&#169;', name: '&#169; inside CDATA' },
         { value: '<![CDATA[<div>]]>', expected: '<div>', name: 'literal < inside CDATA' },
         { value: '<![CDATA[a && b]]>', expected: 'a && b', name: 'literal & inside CDATA' },
+        {
+          value: '<![CDATA[a <!-- b --> c]]>',
+          expected: 'a <!-- b --> c',
+          name: 'comment markers inside CDATA',
+        },
         { value: '<![CDATA[]]]]>', expected: ']]', name: ']] inside CDATA (only ]]> ends it)' },
       ]
 
       it.each(cases)('should preserve $name', ({ value, expected }) => {
         expect(parseString(value)).toBe(expected)
       })
+    })
+
+    it('should scan long runs of comments and CDATA in linear time', () => {
+      const cdata = '<![CDATA[x]]>'.repeat(100000)
+      const comments = '<!--x-->'.repeat(100000)
+      const malformed = '<![CDATA['.repeat(100000)
+      const start = performance.now()
+
+      expect(parseString(cdata)).toBe('x'.repeat(100000))
+      expect(parseString(comments)).toBeUndefined()
+      expect(parseString(malformed)).toBe(malformed)
+      expect(performance.now() - start).toBeLessThan(1500)
     })
 
     describe('mixed content (CDATA + regular text)', () => {
