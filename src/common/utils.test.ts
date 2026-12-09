@@ -3772,6 +3772,13 @@ describe('hasNamespaceDeclaration', () => {
     expect(hasNamespaceDeclaration(value, uris)).toBe(true)
   })
 
+  it('should return false for a bare xmlns word followed by a later attribute holding the URI', () => {
+    const value =
+      '<feed><summary>Set xmlns on the root.</summary><link href="http://www.w3.org/2005/Atom"/></feed>'
+
+    expect(hasNamespaceDeclaration(value, uris)).toBe(false)
+  })
+
   it('should return true for a declaration after another namespace', () => {
     const value =
       '<feed xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns="http://www.w3.org/2005/Atom"></feed>'
