@@ -3,16 +3,7 @@ import { namespaceUris } from '../../../common/config.js'
 import { detect } from './index.js'
 
 // RSS 0.9/1.0 namespace URIs for testing (matches the local constant in detect).
-const rssNamespaceUris = [
-  'http://purl.org/rss/1.0/',
-  'https://purl.org/rss/1.0/',
-  'http://purl.org/rss/1.0',
-  'https://purl.org/rss/1.0',
-  'http://channel.netscape.com/rdf/simple/0.9/',
-  'https://channel.netscape.com/rdf/simple/0.9/',
-  'http://channel.netscape.com/rdf/simple/0.9',
-  'https://channel.netscape.com/rdf/simple/0.9',
-]
+const rssNamespaceUris = ['http://purl.org/rss/1.0/', 'http://channel.netscape.com/rdf/simple/0.9/']
 
 describe('detect', () => {
   describe('namespace URI variants', () => {
@@ -38,6 +29,30 @@ describe('detect', () => {
           </channel>
         </rdf:RDF>
       `
+
+      expect(detect(rdfFeed)).toBe(true)
+    })
+
+    const foldedRdfUris: Array<string> = [
+      'https://www.w3.org/1999/02/22-rdf-syntax-ns#',
+      'http://w3.org/1999/02/22-rdf-syntax-ns',
+      '//www.w3.org/1999/02/22-rdf-syntax-ns/#',
+    ]
+
+    it.each(foldedRdfUris)('should detect empty RDF feed with folded RDF namespace %s', (uri) => {
+      const rdfFeed = `<rdf:RDF xmlns:rdf="${uri}"></rdf:RDF>`
+
+      expect(detect(rdfFeed)).toBe(true)
+    })
+
+    const foldedRssUris: Array<string> = [
+      'https://purl.org/rss/1.0',
+      'http://www.purl.org/rss/1.0/',
+      'https://channel.netscape.com/rdf/simple/0.9',
+    ]
+
+    it.each(foldedRssUris)('should detect empty RDF feed with folded RSS namespace %s', (uri) => {
+      const rdfFeed = `<rdf:RDF xmlns="${uri}"></rdf:RDF>`
 
       expect(detect(rdfFeed)).toBe(true)
     })

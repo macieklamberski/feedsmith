@@ -620,6 +620,44 @@ export const generateNamespaceAttrs = (
 
 const reservedPrefixes = ['xmlns', 'xml']
 
+const httpUriStartRegex = /^(?:https?:)?\/\/(?:www\.)?/
+const uriEndMarkRegex = /\/?#?$/
+
+// Feeds declare one namespace with or without the scheme, a leading www., a trailing slash or a
+// trailing hash. A URI that is not http, such as a urn, is only lowercased.
+export const foldNamespaceUri = (uri: string): string => {
+  const lowercased = uri.trim().toLowerCase()
+
+  if (!httpUriStartRegex.test(lowercased)) {
+    return lowercased
+  }
+
+  return lowercased.replace(httpUriStartRegex, '').replace(uriEndMarkRegex, '')
+}
+
+// Read from right after an `xmlns` token: an optional prefix, then the quoted value. An attribute
+// value cannot hold `<`, so a stray quote never reads past the next tag.
+const declarationValueRegex = /(?::[\w.-]*)?\s*=\s*(?:"([^"<]*)"|'([^'<]*)')/y
+
+// Whether the document declares one of the URIs as a namespace, in any spelling the fold covers.
+export const hasNamespaceDeclaration = (document: string, uris: Array<string>): boolean => {
+  const foldedUris = new Set(uris.map(foldNamespaceUri))
+  let index = document.indexOf('xmlns')
+
+  while (index !== -1) {
+    declarationValueRegex.lastIndex = index + 5
+    const match = declarationValueRegex.exec(document)
+
+    if (match && foldedUris.has(foldNamespaceUri(match[1] ?? match[2]))) {
+      return true
+    }
+
+    index = document.indexOf('xmlns', index + 5)
+  }
+
+  return false
+}
+
 // Renames namespace prefixes to their canonical form while the document is being parsed, so stop
 // nodes can match `a10:title` as `atom:title`. Renaming after parsing would be too late: stop nodes
 // fire during it.
@@ -637,23 +675,28 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
 ): NamespaceHooksFactory => {
   const { namespaceUris, namespacePrefixes, primaryNamespaces } = options
 
+  const foldedPrefixes: Record<string, string> = Object.create(null)
+
+  for (const [uri, prefix] of Object.entries(namespacePrefixes)) {
+    setKey(foldedPrefixes, foldNamespaceUri(uri), prefix)
+  }
+
   const primaryUris = new Set(
     primaryNamespaces?.flatMap((key) => {
-      return namespaceUris[key]?.map((uri) => uri.toLowerCase()) ?? []
+      return namespaceUris[key]?.map(foldNamespaceUri) ?? []
     }),
   )
 
   // Canonical prefix for the URI, or an empty string when the URI is a primary namespace, whose
   // elements go unprefixed. Undefined means the URI is not recognized.
   const resolveUri = (uri: string): string | undefined => {
-    const trimmed = uri.trim().toLowerCase()
-    const normalized = trimmed.startsWith('//') ? `http:${trimmed}` : trimmed
+    const folded = foldNamespaceUri(uri)
 
-    if (primaryUris.has(normalized)) {
+    if (primaryUris.has(folded)) {
       return ''
     }
 
-    return namespacePrefixes[normalized]
+    return foldedPrefixes[folded]
   }
 
   // Far above the deepest alternate-prefix declaration observed in real feeds.
