@@ -3323,6 +3323,26 @@ describe('createNamespaceResolver', () => {
     }
   }
 
+  // One spelling per namespace, so a match can only come from folding.
+  const parseFolded = (value: string) => {
+    const createNamespaceOptions = createNamespaceResolver({
+      namespaceUris: {
+        ex: ['http://example.com/ns/'],
+        urnex: ['urn:example:ns'],
+      },
+      namespacePrefixes: {
+        'http://example.com/ns/': 'ex',
+        'urn:example:ns': 'urnex',
+      },
+    })
+
+    return new XMLParser({
+      ignoreAttributes: false,
+      attributeNamePrefix: '@',
+      ...createNamespaceOptions(value),
+    }).parse(value)
+  }
+
   it('should canonicalize an alternate prefix declared on the root', () => {
     const parse = createParser()
     const value = parse(
@@ -3627,6 +3647,94 @@ describe('createNamespaceResolver', () => {
     const expected = { rss: { 'a10:title': 'y' } }
 
     expect(value).toEqual(expected)
+  })
+
+  it('should resolve a URI declared with https when the list has http', () => {
+    const value = '<rss xmlns:e="https://example.com/ns/"><e:title>T</e:title></rss>'
+    const expected = { rss: { '@xmlns:e': 'https://example.com/ns/', 'ex:title': 'T' } }
+
+    expect(parseFolded(value)).toEqual(expected)
+  })
+
+  it('should resolve a URI declared with a leading www.', () => {
+    const value = '<rss xmlns:e="http://www.example.com/ns/"><e:title>T</e:title></rss>'
+    const expected = { rss: { '@xmlns:e': 'http://www.example.com/ns/', 'ex:title': 'T' } }
+
+    expect(parseFolded(value)).toEqual(expected)
+  })
+
+  it('should resolve a URI declared without its trailing slash', () => {
+    const value = '<rss xmlns:e="http://example.com/ns"><e:title>T</e:title></rss>'
+    const expected = { rss: { '@xmlns:e': 'http://example.com/ns', 'ex:title': 'T' } }
+
+    expect(parseFolded(value)).toEqual(expected)
+  })
+
+  it('should resolve a URI declared with a trailing hash', () => {
+    const value = '<rss xmlns:e="http://example.com/ns#"><e:title>T</e:title></rss>'
+    const expected = { rss: { '@xmlns:e': 'http://example.com/ns#', 'ex:title': 'T' } }
+
+    expect(parseFolded(value)).toEqual(expected)
+  })
+
+  it('should resolve a urn URI as declared', () => {
+    const value = '<rss xmlns:u="urn:example:ns"><u:title>T</u:title></rss>'
+    const expected = { rss: { '@xmlns:u': 'urn:example:ns', 'urnex:title': 'T' } }
+
+    expect(parseFolded(value)).toEqual(expected)
+  })
+
+  it('should not fold a trailing slash on a urn URI', () => {
+    const value = '<rss xmlns:u="urn:example:ns/"><u:title>T</u:title></rss>'
+    const expected = { rss: { '@xmlns:u': 'urn:example:ns/', 'u:title': 'T' } }
+
+    expect(parseFolded(value)).toEqual(expected)
+  })
+
+  it('should not fold more than one trailing slash', () => {
+    const uri = `http://example.com/ns${'/'.repeat(100000)}`
+    const value = `<rss xmlns:e="${uri}"><e:title>T</e:title></rss>`
+    const expected = { rss: { '@xmlns:e': uri, 'e:title': 'T' } }
+
+    expect(parseFolded(value)).toEqual(expected)
+  })
+
+  it('should resolve Dublin Core declared with a slash and a hash', () => {
+    const parse = createParser()
+    const value = '<rss xmlns:d="http://purl.org/dc/elements/1.1/#"><d:creator>A</d:creator></rss>'
+    const expected = {
+      rss: { '@xmlns:d': 'http://purl.org/dc/elements/1.1/#', 'dc:creator': 'A' },
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
+  it('should resolve Dublin Core declared with a hash in place of the slash', () => {
+    const parse = createParser()
+    const value = '<rss xmlns:d="http://purl.org/dc/elements/1.1#"><d:creator>A</d:creator></rss>'
+    const expected = {
+      rss: { '@xmlns:d': 'http://purl.org/dc/elements/1.1#', 'dc:creator': 'A' },
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
+  it('should resolve W3C Geo declared without www. and its hash', () => {
+    const parse = createParser()
+    const value = '<rss xmlns:g="http://w3.org/2003/01/geo/wgs84_pos"><g:lat>1</g:lat></rss>'
+    const expected = {
+      rss: { '@xmlns:g': 'http://w3.org/2003/01/geo/wgs84_pos', 'geo:lat': 1 },
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
+  it('should strip the prefix of a primary namespace declared with a folded spelling', () => {
+    const parse = createParser(['dc'])
+    const value = '<dc:title xmlns:dc="http://purl.org/dc/elements/1.1#">T</dc:title>'
+    const expected = { title: { '#text': 'T', '@xmlns:dc': 'http://purl.org/dc/elements/1.1#' } }
+
+    expect(parse(value)).toEqual(expected)
   })
 })
 

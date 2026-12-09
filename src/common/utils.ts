@@ -620,6 +620,9 @@ export const generateNamespaceAttrs = (
 
 const reservedPrefixes = ['xmlns', 'xml']
 
+const httpUriStartRegex = /^(?:https?:)?\/\/(?:www\.)?/
+const uriEndMarkRegex = /\/?#?$/
+
 // Renames namespace prefixes to their canonical form while the document is being parsed, so stop
 // nodes can match `a10:title` as `atom:title`. Renaming after parsing would be too late: stop nodes
 // fire during it.
@@ -637,23 +640,40 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
 ): NamespaceHooksFactory => {
   const { namespaceUris, namespacePrefixes, primaryNamespaces } = options
 
+  // Feeds declare one namespace with or without the scheme, a leading www., a trailing slash or a
+  // trailing hash. A URI that is not http, such as a urn, is only lowercased.
+  const foldUri = (uri: string): string => {
+    const lowercased = uri.trim().toLowerCase()
+
+    if (!httpUriStartRegex.test(lowercased)) {
+      return lowercased
+    }
+
+    return lowercased.replace(httpUriStartRegex, '').replace(uriEndMarkRegex, '')
+  }
+
+  const foldedPrefixes: Record<string, string> = Object.create(null)
+
+  for (const [uri, prefix] of Object.entries(namespacePrefixes)) {
+    setKey(foldedPrefixes, foldUri(uri), prefix)
+  }
+
   const primaryUris = new Set(
     primaryNamespaces?.flatMap((key) => {
-      return namespaceUris[key]?.map((uri) => uri.toLowerCase()) ?? []
+      return namespaceUris[key]?.map(foldUri) ?? []
     }),
   )
 
   // Canonical prefix for the URI, or an empty string when the URI is a primary namespace, whose
   // elements go unprefixed. Undefined means the URI is not recognized.
   const resolveUri = (uri: string): string | undefined => {
-    const trimmed = uri.trim().toLowerCase()
-    const normalized = trimmed.startsWith('//') ? `http:${trimmed}` : trimmed
+    const folded = foldUri(uri)
 
-    if (primaryUris.has(normalized)) {
+    if (primaryUris.has(folded)) {
       return ''
     }
 
-    return namespacePrefixes[normalized]
+    return foldedPrefixes[folded]
   }
 
   // Far above the deepest alternate-prefix declaration observed in real feeds.
