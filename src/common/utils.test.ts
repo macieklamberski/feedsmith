@@ -20,6 +20,7 @@ import {
   generateXmlStylesheet,
   generateYesNoBoolean,
   hasEntities,
+  hasNamespaceDeclaration,
   isNonEmptyStringOrNumber,
   limitArray,
   parseArray,
@@ -3735,6 +3736,71 @@ describe('createNamespaceResolver', () => {
     const expected = { title: { '#text': 'T', '@xmlns:dc': 'http://purl.org/dc/elements/1.1#' } }
 
     expect(parse(value)).toEqual(expected)
+  })
+})
+
+describe('hasNamespaceDeclaration', () => {
+  const uris = ['http://www.w3.org/2005/Atom']
+
+  it('should return true for a default namespace declaration', () => {
+    const value = '<feed xmlns="http://www.w3.org/2005/Atom"></feed>'
+
+    expect(hasNamespaceDeclaration(value, uris)).toBe(true)
+  })
+
+  it('should return true for a prefixed namespace declaration', () => {
+    const value = '<atom:feed xmlns:atom="http://www.w3.org/2005/Atom"></atom:feed>'
+
+    expect(hasNamespaceDeclaration(value, uris)).toBe(true)
+  })
+
+  it('should return true for a single-quoted declaration', () => {
+    const value = "<feed xmlns='http://www.w3.org/2005/Atom'></feed>"
+
+    expect(hasNamespaceDeclaration(value, uris)).toBe(true)
+  })
+
+  it('should return true for a declaration with spaces around the equals sign', () => {
+    const value = '<feed xmlns = "http://www.w3.org/2005/Atom"></feed>'
+
+    expect(hasNamespaceDeclaration(value, uris)).toBe(true)
+  })
+
+  it('should return true for a declaration in a folded spelling', () => {
+    const value = '<feed xmlns="HTTPS://W3.ORG/2005/Atom/"></feed>'
+
+    expect(hasNamespaceDeclaration(value, uris)).toBe(true)
+  })
+
+  it('should return true for a declaration after another namespace', () => {
+    const value =
+      '<feed xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns="http://www.w3.org/2005/Atom"></feed>'
+
+    expect(hasNamespaceDeclaration(value, uris)).toBe(true)
+  })
+
+  it('should return false for a declaration of a longer URI', () => {
+    const value = '<feed xmlns="http://www.w3.org/2005/Atomic"></feed>'
+
+    expect(hasNamespaceDeclaration(value, uris)).toBe(false)
+  })
+
+  it('should return false for the URI outside a declaration', () => {
+    const value = '<feed><link href="http://www.w3.org/2005/Atom"/></feed>'
+
+    expect(hasNamespaceDeclaration(value, uris)).toBe(false)
+  })
+
+  it('should return false for an unclosed declaration value', () => {
+    const value = '<feed xmlns="http://www.w3.org/2005/Atom><title>Feed</title></feed>'
+
+    expect(hasNamespaceDeclaration(value, uris)).toBe(false)
+  })
+
+  it('should handle a long run of xmlns tokens', () => {
+    const value = `<feed ${'xmlns:'.repeat(1000000)} xmlns="http://www.w3.org/2005/Atom"></feed>`
+
+    expect(hasNamespaceDeclaration(value, uris)).toBe(true)
   })
 })
 
