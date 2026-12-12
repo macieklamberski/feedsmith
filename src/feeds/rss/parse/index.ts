@@ -3,9 +3,9 @@ import { namespacePrefixes, namespaceUris, parserConfig } from '../../../common/
 import { DetectError, MalformedError, ParseError } from '../../../common/errors.js'
 import type { ParseMainOptions, Unreliable } from '../../../common/types.js'
 import { createNamespaceResolver } from '../../../common/utils.js'
-import { detectRssFeed } from '../../../index.js'
 import locales from '../../../locales.json' with { type: 'json' }
 import type { RssFeed } from '../common/types.js'
+import { detect as detectRssFeed } from '../detect/index.js'
 import { stopNodes } from './config.js'
 import { retrieveFeed } from './utils.js'
 
