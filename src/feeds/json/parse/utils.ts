@@ -17,7 +17,9 @@ export const createCaseInsensitiveGetter = (
   value: Record<string, unknown>,
 ): CaseInsensitiveGetter => {
   return (requestedKey: string) => {
-    if (Object.hasOwn(value, requestedKey)) {
+    // TODO: Use Object.hasOwn in 4.0.0, when engines.node rises past 16.9. Older Node lacks it.
+    // biome-ignore lint/suspicious/noPrototypeBuiltins: Object.hasOwn needs Node 16.9.
+    if (Object.prototype.hasOwnProperty.call(value, requestedKey)) {
       return value[requestedKey]
     }
 

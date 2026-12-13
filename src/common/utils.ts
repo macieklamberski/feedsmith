@@ -13,6 +13,7 @@ import {
   isPresent,
   isString,
   isValidDate,
+  normalizeUrl,
   parseJson,
   setKey,
   trimObject,
@@ -620,19 +621,20 @@ export const generateNamespaceAttrs = (
 
 const reservedPrefixes = ['xmlns', 'xml']
 
-const httpUriStartRegex = /^(?:https?:)?\/\/(?:www\.)?/
-const uriEndMarkRegex = /\/?#?$/
+const emptyFragmentRegex = /#$/
 
 // Feeds declare one namespace with or without the scheme, a leading www., a trailing slash or a
-// trailing hash. A URI that is not http, such as a urn, is only lowercased.
+// trailing hash. A URI that is not http, such as a urn, is only lowercased and loses an empty hash.
 export const foldNamespaceUri = (uri: string): string => {
   const lowercased = uri.trim().toLowerCase()
+  const absolute = lowercased.startsWith('//') ? `http:${lowercased}` : lowercased
+  const normalized = normalizeUrl(absolute, {
+    stripScheme: true,
+    stripWww: true,
+    stripTrailingSlash: true,
+  })
 
-  if (!httpUriStartRegex.test(lowercased)) {
-    return lowercased
-  }
-
-  return lowercased.replace(httpUriStartRegex, '').replace(uriEndMarkRegex, '')
+  return normalized.replace(emptyFragmentRegex, '')
 }
 
 // Read from right after an `xmlns` token: an optional prefix, then the quoted value. An attribute

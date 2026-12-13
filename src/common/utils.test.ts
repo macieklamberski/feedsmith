@@ -3692,6 +3692,13 @@ describe('createNamespaceResolver', () => {
     expect(parseFolded(value)).toEqual(expected)
   })
 
+  it('should not resolve a URI declared without a scheme or leading slashes', () => {
+    const value = '<rss xmlns:e="example.com/ns/"><e:title>T</e:title></rss>'
+    const expected = { rss: { '@xmlns:e': 'example.com/ns/', 'e:title': 'T' } }
+
+    expect(parseFolded(value)).toEqual(expected)
+  })
+
   it('should not fold more than one trailing slash', () => {
     const uri = `http://example.com/ns${'/'.repeat(100000)}`
     const value = `<rss xmlns:e="${uri}"><e:title>T</e:title></rss>`
@@ -3770,6 +3777,13 @@ describe('hasNamespaceDeclaration', () => {
     const value = '<feed xmlns="HTTPS://W3.ORG/2005/Atom/"></feed>'
 
     expect(hasNamespaceDeclaration(value, uris)).toBe(true)
+  })
+
+  it('should return false for a bare xmlns word followed by a later attribute holding the URI', () => {
+    const value =
+      '<feed><summary>Set xmlns on the root.</summary><link href="http://www.w3.org/2005/Atom"/></feed>'
+
+    expect(hasNamespaceDeclaration(value, uris)).toBe(false)
   })
 
   it('should return true for a declaration after another namespace', () => {
