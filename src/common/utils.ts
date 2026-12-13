@@ -15,6 +15,7 @@ import {
   isValidDate,
   normalizeUrl,
   parseJson,
+  repairUrl,
   setKey,
   trimObject,
   trimString,
@@ -624,11 +625,11 @@ const reservedPrefixes = ['xmlns', 'xml']
 const emptyFragmentRegex = /#$/
 
 // Feeds declare one namespace with or without the scheme, a leading www., a trailing slash or a
-// trailing hash. A URI that is not http, such as a urn, is only lowercased and loses an empty hash.
+// trailing hash, and some break the scheme or leave it out. A URI that is not http, such as a urn,
+// is only lowercased and loses an empty hash.
 export const foldNamespaceUri = (uri: string): string => {
-  const lowercased = uri.trim().toLowerCase()
-  const absolute = lowercased.startsWith('//') ? `http:${lowercased}` : lowercased
-  const normalized = normalizeUrl(absolute, {
+  const repaired = repairUrl(uri).toLowerCase()
+  const normalized = normalizeUrl(repaired, {
     stripScheme: true,
     stripWww: true,
     stripTrailingSlash: true,
