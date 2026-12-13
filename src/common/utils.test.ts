@@ -3692,6 +3692,13 @@ describe('createNamespaceResolver', () => {
     expect(parseFolded(value)).toEqual(expected)
   })
 
+  it('should not resolve a URI declared without a scheme or leading slashes', () => {
+    const value = '<rss xmlns:e="example.com/ns/"><e:title>T</e:title></rss>'
+    const expected = { rss: { '@xmlns:e': 'example.com/ns/', 'e:title': 'T' } }
+
+    expect(parseFolded(value)).toEqual(expected)
+  })
+
   it('should not fold more than one trailing slash', () => {
     const uri = `http://example.com/ns${'/'.repeat(100000)}`
     const value = `<rss xmlns:e="${uri}"><e:title>T</e:title></rss>`
