@@ -641,9 +641,18 @@ export const foldNamespaceUri = (uri: string): string => {
 // value cannot hold `<`, so a stray quote never reads past the next tag.
 const declarationValueRegex = /(?::[\w.-]*)?\s*=\s*(?:"([^"<]*)"|'([^'<]*)')/y
 
+// Callers pass the same config lists on every call, so each list is folded once.
+const foldedUriSets = new WeakMap<Array<string>, Set<string>>()
+
 // Whether the document declares one of the URIs as a namespace, in any spelling the fold covers.
 export const hasNamespaceDeclaration = (document: string, uris: Array<string>): boolean => {
-  const foldedUris = new Set(uris.map(foldNamespaceUri))
+  let foldedUris = foldedUriSets.get(uris)
+
+  if (!foldedUris) {
+    foldedUris = new Set(uris.map(foldNamespaceUri))
+    foldedUriSets.set(uris, foldedUris)
+  }
+
   let index = document.indexOf('xmlns')
 
   while (index !== -1) {
