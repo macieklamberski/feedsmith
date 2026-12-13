@@ -52,7 +52,7 @@
   },
   "scripts": {
     "prepare": "lefthook install",
-    "build": "tsdown src/index.ts --format cjs,esm --dts --clean --unbundle",
+    "build": "tsdown --entry.index src/exports/index.ts --format cjs,esm --dts --clean --unbundle --root src",
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs"
   },
@@ -62,9 +62,9 @@
   },
   "devDependencies": {
     "@types/bun": "^1.4.5",
-    "kvalita": "^1.47.2",
+    "kvalita": "^1.49.0",
     "ogier": "^1.8.1",
-    "trousse": "^3.21.0",
+    "trousse": "^4.0.0",
     "tsdown": "0.23.8",
     "vitepress": "^2.0.0-alpha.21"
   }

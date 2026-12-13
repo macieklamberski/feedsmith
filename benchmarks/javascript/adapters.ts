@@ -131,7 +131,7 @@ export const adapterFactories: Record<string, AdapterFactory> = {
 
   feedsmith: async () => {
     const { parseRssFeed, parseAtomFeed, parseRdfFeed, parseJsonFeed, parseOpml } = await import(
-      '../../src/index'
+      '../../src/exports/index'
     )
     return (content, format) => {
       switch (format) {
