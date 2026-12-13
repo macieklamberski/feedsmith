@@ -3737,6 +3737,16 @@ describe('createNamespaceResolver', () => {
     expect(parse(value)).toEqual(expected)
   })
 
+  it('should resolve Atom declared with no slashes after the scheme', () => {
+    const parse = createParser()
+    const value = '<rss xmlns:a="http:www.w3.org/2005/Atom"><a:title>T</a:title></rss>'
+    const expected = {
+      rss: { '@xmlns:a': 'http:www.w3.org/2005/Atom', 'atom:title': 'T' },
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   it('should strip the prefix of a primary namespace declared with a folded spelling', () => {
     const parse = createParser(['dc'])
     const value = '<dc:title xmlns:dc="http://purl.org/dc/elements/1.1#">T</dc:title>'
