@@ -11,10 +11,6 @@ on:
         options:
           - main
           - hotfix
-          - 2.x
-          - rc
-          - beta
-          - alpha
 
 jobs:
   test:
