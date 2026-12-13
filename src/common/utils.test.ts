@@ -3692,9 +3692,9 @@ describe('createNamespaceResolver', () => {
     expect(parseFolded(value)).toEqual(expected)
   })
 
-  it('should not resolve a URI declared without a scheme or leading slashes', () => {
+  it('should resolve a URI declared without a scheme', () => {
     const value = '<rss xmlns:e="example.com/ns/"><e:title>T</e:title></rss>'
-    const expected = { rss: { '@xmlns:e': 'example.com/ns/', 'e:title': 'T' } }
+    const expected = { rss: { '@xmlns:e': 'example.com/ns/', 'ex:title': 'T' } }
 
     expect(parseFolded(value)).toEqual(expected)
   })
