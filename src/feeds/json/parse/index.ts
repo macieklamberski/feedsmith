@@ -1,9 +1,9 @@
 import { DetectError, ParseError } from '../../../common/errors.js'
 import type { ParseMainOptions } from '../../../common/types.js'
 import { parseJsonObject } from '../../../common/utils.js'
-import { detectJsonFeed } from '../../../index.js'
 import locales from '../../../locales.json' with { type: 'json' }
 import type { JsonFeed } from '../common/types.js'
+import { detect as detectJsonFeed } from '../detect/index.js'
 import { parseFeed } from './utils.js'
 
 export const parse = <TDate = string>(

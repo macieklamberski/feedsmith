@@ -52,7 +52,7 @@
   },
   "scripts": {
     "prepare": "lefthook install",
-    "build": "tsdown src/index.ts --format cjs,esm --dts --clean --unbundle",
+    "build": "tsdown --entry.index src/exports/index.ts --format cjs,esm --dts --clean --unbundle --root src",
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs"
   },
