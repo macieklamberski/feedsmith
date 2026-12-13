@@ -642,16 +642,25 @@ export const foldNamespaceUri = (uri: string): string => {
 // value cannot hold `<`, so a stray quote never reads past the next tag.
 const declarationValueRegex = /(?::[\w.-]*)?\s*=\s*(?:"([^"<]*)"|'([^'<]*)')/y
 
+type UriSets = {
+  exact: Set<string>
+  folded: Set<string>
+}
+
 // Callers pass the same config lists on every call, so each list is folded once.
-const foldedUriSets = new WeakMap<Array<string>, Set<string>>()
+const uriSetsCache = new WeakMap<Array<string>, UriSets>()
 
 // Whether the document declares one of the URIs as a namespace, in any spelling the fold covers.
+// Most declarations spell a listed URI as written, so the exact lookup spares them the fold.
 export const hasNamespaceDeclaration = (document: string, uris: Array<string>): boolean => {
-  let foldedUris = foldedUriSets.get(uris)
+  let uriSets = uriSetsCache.get(uris)
 
-  if (!foldedUris) {
-    foldedUris = new Set(uris.map(foldNamespaceUri))
-    foldedUriSets.set(uris, foldedUris)
+  if (!uriSets) {
+    uriSets = {
+      exact: new Set(uris.map((uri) => uri.toLowerCase())),
+      folded: new Set(uris.map(foldNamespaceUri)),
+    }
+    uriSetsCache.set(uris, uriSets)
   }
 
   let index = document.indexOf('xmlns')
@@ -660,8 +669,16 @@ export const hasNamespaceDeclaration = (document: string, uris: Array<string>): 
     declarationValueRegex.lastIndex = index + 5
     const match = declarationValueRegex.exec(document)
 
-    if (match && foldedUris.has(foldNamespaceUri(match[1] ?? match[2]))) {
-      return true
+    if (match) {
+      const value = match[1] ?? match[2]
+
+      if (uriSets.exact.has(value.trim().toLowerCase())) {
+        return true
+      }
+
+      if (uriSets.folded.has(foldNamespaceUri(value))) {
+        return true
+      }
     }
 
     index = document.indexOf('xmlns', index + 5)
@@ -687,21 +704,34 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
 ): NamespaceHooksFactory => {
   const { namespaceUris, namespacePrefixes, primaryNamespaces } = options
 
+  const exactPrefixes: Record<string, string> = Object.create(null)
   const foldedPrefixes: Record<string, string> = Object.create(null)
 
   for (const [uri, prefix] of Object.entries(namespacePrefixes)) {
+    setKey(exactPrefixes, uri.toLowerCase(), prefix)
     setKey(foldedPrefixes, foldNamespaceUri(uri), prefix)
   }
 
-  const primaryUris = new Set(
-    primaryNamespaces?.flatMap((key) => {
-      return namespaceUris[key]?.map(foldNamespaceUri) ?? []
-    }),
-  )
+  const primaryKeys = primaryNamespaces?.flatMap((key) => namespaceUris[key] ?? []) ?? []
+  const exactPrimaryUris = new Set(primaryKeys.map((uri) => uri.toLowerCase()))
+  const primaryUris = new Set(primaryKeys.map(foldNamespaceUri))
 
   // Canonical prefix for the URI, or an empty string when the URI is a primary namespace, whose
-  // elements go unprefixed. Undefined means the URI is not recognized.
+  // elements go unprefixed. Undefined means the URI is not recognized. Most declarations spell a
+  // listed URI as written, so the exact lookup spares them the fold.
   const resolveUri = (uri: string): string | undefined => {
+    const lowercased = uri.trim().toLowerCase()
+
+    if (exactPrimaryUris.has(lowercased)) {
+      return ''
+    }
+
+    const exact = exactPrefixes[lowercased]
+
+    if (exact !== undefined) {
+      return exact
+    }
+
     const folded = foldNamespaceUri(uri)
 
     if (primaryUris.has(folded)) {
