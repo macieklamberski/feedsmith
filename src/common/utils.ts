@@ -4,6 +4,7 @@ import {
   coerceBoolean,
   coerceNumber,
   coerceSingular,
+  foldUri,
   isBoolean,
   isFiniteNumber,
   isJsonLike,
@@ -13,9 +14,7 @@ import {
   isPresent,
   isString,
   isValidDate,
-  normalizeUrl,
   parseJson,
-  repairUrl,
   setKey,
   trimObject,
   trimString,
@@ -622,22 +621,6 @@ export const generateNamespaceAttrs = (
 
 const reservedPrefixes = ['xmlns', 'xml']
 
-const emptyFragmentRegex = /#$/
-
-// Feeds declare one namespace with or without the scheme, a leading www., a trailing slash or a
-// trailing hash, and some break the scheme or leave it out. A URI that is not http, such as a urn,
-// is only lowercased and loses an empty hash.
-export const foldNamespaceUri = (uri: string): string => {
-  const repaired = repairUrl(uri).toLowerCase()
-  const normalized = normalizeUrl(repaired, {
-    stripScheme: true,
-    stripWww: true,
-    stripTrailingSlash: true,
-  })
-
-  return normalized.replace(emptyFragmentRegex, '')
-}
-
 // Read from right after an `xmlns` token: an optional prefix, then the quoted value. An attribute
 // value cannot hold `<`, so a stray quote never reads past the next tag.
 const declarationValueRegex = /(?::[\w.-]*)?\s*=\s*(?:"([^"<]*)"|'([^'<]*)')/y
@@ -658,7 +641,7 @@ export const hasNamespaceDeclaration = (document: string, uris: Array<string>): 
   if (!uriSets) {
     uriSets = {
       exact: new Set(uris.map((uri) => uri.toLowerCase())),
-      folded: new Set(uris.map(foldNamespaceUri)),
+      folded: new Set(uris.map(foldUri)),
     }
     uriSetsCache.set(uris, uriSets)
   }
@@ -676,7 +659,7 @@ export const hasNamespaceDeclaration = (document: string, uris: Array<string>): 
         return true
       }
 
-      if (uriSets.folded.has(foldNamespaceUri(value))) {
+      if (uriSets.folded.has(foldUri(value))) {
         return true
       }
     }
@@ -709,12 +692,12 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
 
   for (const [uri, prefix] of Object.entries(namespacePrefixes)) {
     setKey(exactPrefixes, uri.toLowerCase(), prefix)
-    setKey(foldedPrefixes, foldNamespaceUri(uri), prefix)
+    setKey(foldedPrefixes, foldUri(uri), prefix)
   }
 
   const primaryKeys = primaryNamespaces?.flatMap((key) => namespaceUris[key] ?? []) ?? []
   const exactPrimaryUris = new Set(primaryKeys.map((uri) => uri.toLowerCase()))
-  const primaryUris = new Set(primaryKeys.map(foldNamespaceUri))
+  const primaryUris = new Set(primaryKeys.map(foldUri))
 
   // Canonical prefix for the URI, or an empty string when the URI is a primary namespace, whose
   // elements go unprefixed. Undefined means the URI is not recognized. Most declarations spell a
@@ -732,7 +715,7 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
       return exact
     }
 
-    const folded = foldNamespaceUri(uri)
+    const folded = foldUri(uri)
 
     if (primaryUris.has(folded)) {
       return ''

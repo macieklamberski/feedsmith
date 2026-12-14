@@ -12,7 +12,7 @@
         "@types/bun": "^1.4.5",
         "kvalita": "^1.49.0",
         "ogier": "^1.8.1",
-        "trousse": "^4.5.0",
+        "trousse": "^4.6.0",
         "tsdown": "0.23.8",
         "vitepress": "^2.0.0-alpha.21",
       },
@@ -957,7 +957,7 @@
 
     "trim-lines": ["trim-lines@3.0.1", "", {}, "sha512-kRj8B+YHZCc9kQYdWfJB2/oUl9rA99qbowYYBtr4ui4mZyAQ2JpvVBd/6U2YloATfqBhBTSMhTpgBHtU0Mf3Rg=="],
 
-    "trousse": ["trousse@4.5.0", "", { "dependencies": { "entities": "^9.0.0" } }, "sha512-IiOb+xQX5RP0kPeVkJsniQzT9qPlrBinvLj0Uz6x7QipbJg6aURtCg6l2+GZ2w0yY9TIwQmpAneBG10wygxT4Q=="],
+    "trousse": ["trousse@4.6.0", "", { "dependencies": { "entities": "^9.0.0" } }, "sha512-J6cAVFvTS+gPNt+ShVYmpdv+bKI3VS9iRHGgIRzsvHIfIZu6thu7122Icnlrt9AYVZ87J/xmfseGz3L5rXhSsg=="],
 
     "tsdown": ["tsdown@0.23.8", "", { "dependencies": { "cac": "^7.1.1", "defu": "^6.1.7", "empathic": "^2.1.0", "hookable": "^6.1.2", "import-without-cache": "^0.4.1", "obug": "^3.0.0", "picomatch": "^4.0.7", "rolldown": "~1.3.4", "rolldown-plugin-dts": "^0.30.3", "tinyexec": "^1.4.0", "tinyglobby": "^0.2.17", "tinyps": "^0.5.2", "unconfig-core": "^7.5.0", "verkit": "^0.5.0" }, "peerDependencies": { "@arethetypeswrong/core": "^0.18.1", "@tsdown/css": "0.23.8", "@tsdown/exe": "0.23.8", "@vitejs/devtools": "*", "publint": "^0.3.8", "tsx": "*", "typescript": "^5.0.0 || ^6.0.0 || ^7.0.0", "unplugin-unused": ">=0.5.0", "unrun": "*" }, "optionalPeers": ["@arethetypeswrong/core", "@tsdown/css", "@tsdown/exe", "@vitejs/devtools", "publint", "tsx", "typescript", "unplugin-unused", "unrun"], "bin": { "tsdown": "./dist/run.mjs" } }, "sha512-f8KCYyJhd1fV2tPVGbPCbWGOLtnOiAntgfQoK1e7nWnuY4MpudJB4JTPzQ4mA7ANcDs/vTCQfQXJWieZ5MVxeQ=="],
 
