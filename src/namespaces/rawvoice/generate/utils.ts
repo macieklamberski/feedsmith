@@ -7,7 +7,7 @@ import {
   generateRfc822Date,
   generateTextOrCdataString,
   generateYesNoBoolean,
-  trimArray,
+  parseArrayItems,
 } from '../../../common/utils.js'
 import type { RawVoiceNs } from '../common/types.js'
 
@@ -123,7 +123,7 @@ export const generateItem: GenerateUtil<RawVoiceNs.Item> = (item) => {
     'rawvoice:embed': generateCdataString(item.embed),
     'rawvoice:webm': generateAlternateEnclosure(item.webm),
     'rawvoice:mp4': generateAlternateEnclosure(item.mp4),
-    'rawvoice:metamark': trimArray(item.metamarks, generateMetamark),
+    'rawvoice:metamark': parseArrayItems(item.metamarks, generateMetamark),
   }
 
   return trimObject(value)

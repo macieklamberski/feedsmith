@@ -2,6 +2,7 @@ import { isPlainObject, trimObject } from 'trousse'
 import type { DateAny } from '../../../common/types.js'
 import {
   detectNamespaces,
+  parseArrayItems,
   parseArrayOf,
   parseBoolean,
   parseDate,
@@ -10,7 +11,6 @@ import {
   parseSingularOf,
   parseString,
   retrieveText,
-  trimArray,
 } from '../../../common/utils.js'
 import {
   retrieveFeed as retrieveAcastFeed,
@@ -369,11 +369,11 @@ export const retrieveItems: ParseUtilPartial<Array<RssFeed.Item<DateAny>>> = (va
 }
 
 export const parseSkipHours: ParseUtilPartial<Array<number>> = (value) => {
-  return trimArray(value?.hour, (value) => parseNumber(retrieveText(value)))
+  return parseArrayItems(value?.hour, (value) => parseNumber(retrieveText(value)))
 }
 
 export const parseSkipDays: ParseUtilPartial<Array<string>> = (value) => {
-  return trimArray(value?.day, (value) => parseString(retrieveText(value)))
+  return parseArrayItems(value?.day, (value) => parseString(retrieveText(value)))
 }
 
 export const parseEnclosure: ParseUtilPartial<RssFeed.Enclosure> = (value) => {

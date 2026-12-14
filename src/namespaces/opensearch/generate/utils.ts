@@ -1,6 +1,6 @@
 import { isPlainObject, trimObject } from 'trousse'
 import type { GenerateUtil } from '../../../common/types.js'
-import { generateNumber, generatePlainString, trimArray } from '../../../common/utils.js'
+import { generateNumber, generatePlainString, parseArrayItems } from '../../../common/utils.js'
 import type { OpenSearchNs } from '../common/types.js'
 
 export const generateQuery: GenerateUtil<OpenSearchNs.Query> = (query) => {
@@ -49,7 +49,7 @@ export const generateFeed: GenerateUtil<OpenSearchNs.Feed> = (feed) => {
     'opensearch:startIndex': generateNumber(feed.startIndex),
     'opensearch:itemsPerPage': generateNumber(feed.itemsPerPage),
     'opensearch:link': generateLink(feed.link),
-    'opensearch:Query': trimArray(feed.queries, generateQuery),
+    'opensearch:Query': parseArrayItems(feed.queries, generateQuery),
   }
 
   return trimObject(value)

@@ -10,7 +10,7 @@ import {
   generateRfc3339Date,
   generateTextOrCdataString,
   isXmlAttributeKey,
-  trimArray,
+  parseArrayItems,
 } from '../../../common/utils.js'
 import { generateFeed as generateAdminFeed } from '../../../namespaces/admin/generate/utils.js'
 import { generateEntry as generateAppEntry } from '../../../namespaces/app/generate/utils.js'
@@ -248,17 +248,17 @@ export const generateSource: GenerateUtil<AtomFeed.Source<DateLike>> = (source, 
 
   const key = createNamespaceSetter(options?.prefix)
   const value = {
-    [key('author')]: trimArray(source.authors, (author) => generatePerson(author, options)),
-    [key('category')]: trimArray(source.categories, (category) =>
+    [key('author')]: parseArrayItems(source.authors, (author) => generatePerson(author, options)),
+    [key('category')]: parseArrayItems(source.categories, (category) =>
       generateCategory(category, options),
     ),
-    [key('contributor')]: trimArray(source.contributors, (contributor) =>
+    [key('contributor')]: parseArrayItems(source.contributors, (contributor) =>
       generatePerson(contributor, options),
     ),
     [key('generator')]: generateGenerator(source.generator),
     [key('icon')]: generateCdataString(source.icon),
     [key('id')]: generateCdataString(source.id),
-    [key('link')]: trimArray(source.links, (link) => generateLink(link, options)),
+    [key('link')]: parseArrayItems(source.links, (link) => generateLink(link, options)),
     [key('logo')]: generateCdataString(source.logo),
     [key('rights')]: generateText(source.rights),
     [key('subtitle')]: generateText(source.subtitle),
@@ -276,14 +276,14 @@ export const generateEntry: GenerateUtil<AtomFeed.Entry<DateLike>> = (entry, opt
 
   const key = createNamespaceSetter(options?.prefix)
   const value = {
-    [key('author')]: trimArray(entry.authors, (author) => generatePerson(author, options)),
-    [key('category')]: trimArray(entry.categories, generateCategory),
+    [key('author')]: parseArrayItems(entry.authors, (author) => generatePerson(author, options)),
+    [key('category')]: parseArrayItems(entry.categories, generateCategory),
     [key('content')]: generateContent(entry.content),
-    [key('contributor')]: trimArray(entry.contributors, (contributor) =>
+    [key('contributor')]: parseArrayItems(entry.contributors, (contributor) =>
       generatePerson(contributor, options),
     ),
     [key('id')]: generateCdataString(entry.id),
-    [key('link')]: trimArray(entry.links, (link) => generateLink(link, options)),
+    [key('link')]: parseArrayItems(entry.links, (link) => generateLink(link, options)),
     [key('published')]: generateRfc3339Date(entry.published),
     [key('rights')]: generateText(entry.rights),
     [key('source')]: generateSource(entry.source, options),
@@ -333,17 +333,17 @@ export const generateFeed: GenerateUtil<AtomFeed.Feed<DateLike>> = (feed, option
 
   const key = createNamespaceSetter(options?.prefix)
   const feedValue = {
-    [key('author')]: trimArray(feed.authors, (author) => generatePerson(author, options)),
-    [key('category')]: trimArray(feed.categories, (category) =>
+    [key('author')]: parseArrayItems(feed.authors, (author) => generatePerson(author, options)),
+    [key('category')]: parseArrayItems(feed.categories, (category) =>
       generateCategory(category, options),
     ),
-    [key('contributor')]: trimArray(feed.contributors, (contributor) =>
+    [key('contributor')]: parseArrayItems(feed.contributors, (contributor) =>
       generatePerson(contributor, options),
     ),
     [key('generator')]: generateGenerator(feed.generator),
     [key('icon')]: generateCdataString(feed.icon),
     [key('id')]: generateCdataString(feed.id),
-    [key('link')]: trimArray(feed.links, (link) => generateLink(link, options)),
+    [key('link')]: parseArrayItems(feed.links, (link) => generateLink(link, options)),
     [key('logo')]: generateCdataString(feed.logo),
     [key('rights')]: generateText(feed.rights),
     [key('subtitle')]: generateText(feed.subtitle),
@@ -354,7 +354,7 @@ export const generateFeed: GenerateUtil<AtomFeed.Feed<DateLike>> = (feed, option
   const valueFeed = trimObject(feedValue)
 
   const entriesValue = {
-    [key('entry')]: trimArray(feed.entries, (entry) => generateEntry(entry, options)),
+    [key('entry')]: parseArrayItems(feed.entries, (entry) => generateEntry(entry, options)),
   }
 
   const valueEntries = trimObject(entriesValue)

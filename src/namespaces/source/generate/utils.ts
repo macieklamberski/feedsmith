@@ -6,7 +6,7 @@ import {
   generateNumber,
   generatePlainString,
   generateTextOrCdataString,
-  trimArray,
+  parseArrayItems,
 } from '../../../common/utils.js'
 import type { SourceNs } from '../common/types.js'
 
@@ -95,10 +95,10 @@ export const generateFeed: GenerateUtil<SourceNs.Feed> = (feed) => {
   }
 
   const value = {
-    'source:account': trimArray(feed.accounts, generateAccount),
+    'source:account': parseArrayItems(feed.accounts, generateAccount),
     'source:likes': generateLikes(feed.likes),
     'source:archive': generateArchive(feed.archive),
-    'source:subscriptionList': trimArray(feed.subscriptionLists, generateSubscriptionList),
+    'source:subscriptionList': parseArrayItems(feed.subscriptionLists, generateSubscriptionList),
     'source:cloud': generateCdataString(feed.cloud),
     'source:blogroll': generateCdataString(feed.blogroll),
     'source:self': generateCdataString(feed.self),
@@ -115,7 +115,7 @@ export const generateItem: GenerateUtil<SourceNs.Item> = (item) => {
 
   const value = {
     'source:markdown': generateCdataString(item.markdown),
-    'source:outline': trimArray(item.outlines, generateCdataString),
+    'source:outline': parseArrayItems(item.outlines, generateCdataString),
     'source:linkFull': generateCdataString(item.linkFull),
     'source:inReplyTo': generateInReplyTo(item.inReplyTo),
     'source:comments': generateComments(item.comments),

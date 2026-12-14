@@ -7,7 +7,7 @@ import {
   generateNumber,
   generatePlainString,
   generateTextOrCdataString,
-  trimArray,
+  parseArrayItems,
 } from '../../../common/utils.js'
 import type { MediaNs } from '../common/types.js'
 
@@ -212,7 +212,7 @@ export const generateCommunity: GenerateUtil<MediaNs.Community> = (community) =>
 
 export const generateComments: GenerateUtil<Array<string>> = (comments) => {
   const value = {
-    'media:comment': trimArray(comments, generateCdataString),
+    'media:comment': parseArrayItems(comments, generateCdataString),
   }
 
   return trimObject(value)
@@ -220,7 +220,7 @@ export const generateComments: GenerateUtil<Array<string>> = (comments) => {
 
 export const generateResponses: GenerateUtil<Array<string>> = (responses) => {
   const value = {
-    'media:response': trimArray(responses, generateCdataString),
+    'media:response': parseArrayItems(responses, generateCdataString),
   }
 
   return trimObject(value)
@@ -228,7 +228,7 @@ export const generateResponses: GenerateUtil<Array<string>> = (responses) => {
 
 export const generateBackLinks: GenerateUtil<Array<string>> = (backLinks) => {
   const value = {
-    'media:backLink': trimArray(backLinks, generateCdataString),
+    'media:backLink': parseArrayItems(backLinks, generateCdataString),
   }
 
   return trimObject(value)
@@ -236,7 +236,7 @@ export const generateBackLinks: GenerateUtil<Array<string>> = (backLinks) => {
 
 export const generateScenes: GenerateUtil<Array<MediaNs.Scene>> = (scenes) => {
   const value = {
-    'media:scene': trimArray(scenes, generateScene),
+    'media:scene': parseArrayItems(scenes, generateScene),
   }
 
   return trimObject(value)
@@ -264,7 +264,7 @@ export const generateEmbed: GenerateUtil<MediaNs.Embed> = (embed) => {
     '@url': generatePlainString(embed.url),
     '@width': generateNumber(embed.width),
     '@height': generateNumber(embed.height),
-    'media:param': trimArray(embed.params, generateParam),
+    'media:param': parseArrayItems(embed.params, generateParam),
   }
 
   return trimObject(value)
@@ -388,29 +388,29 @@ export const generateCommonElements: GenerateUtil<MediaNs.CommonElements> = (ele
   }
 
   const value = {
-    'media:rating': trimArray(elements.ratings, generateRating),
+    'media:rating': parseArrayItems(elements.ratings, generateRating),
     'media:title': generateTitleOrDescription(elements.title),
     'media:description': generateTitleOrDescription(elements.description),
     'media:keywords': generateCsvOf(elements.keywords, generatePlainString),
-    'media:thumbnail': trimArray(elements.thumbnails, generateThumbnail),
-    'media:category': trimArray(elements.categories, generateCategory),
-    'media:hash': trimArray(elements.hashes, generateHash),
+    'media:thumbnail': parseArrayItems(elements.thumbnails, generateThumbnail),
+    'media:category': parseArrayItems(elements.categories, generateCategory),
+    'media:hash': parseArrayItems(elements.hashes, generateHash),
     'media:player': generatePlayer(elements.player),
-    'media:credit': trimArray(elements.credits, generateCredit),
+    'media:credit': parseArrayItems(elements.credits, generateCredit),
     'media:copyright': generateCopyright(elements.copyright),
-    'media:text': trimArray(elements.texts, generateText),
-    'media:restriction': trimArray(elements.restrictions, generateRestriction),
+    'media:text': parseArrayItems(elements.texts, generateText),
+    'media:restriction': parseArrayItems(elements.restrictions, generateRestriction),
     'media:community': generateCommunity(elements.community),
     'media:comments': generateComments(elements.comments),
     'media:embed': generateEmbed(elements.embed),
     'media:responses': generateResponses(elements.responses),
     'media:backLinks': generateBackLinks(elements.backLinks),
     'media:status': generateStatus(elements.status),
-    'media:price': trimArray(elements.prices, generatePrice),
-    'media:license': trimArray(elements.licenses, generateLicense),
-    'media:subTitle': trimArray(elements.subTitles, generateSubTitle),
-    'media:peerLink': trimArray(elements.peerLinks, generatePeerLink),
-    'media:location': trimArray(elements.locations, generateLocation),
+    'media:price': parseArrayItems(elements.prices, generatePrice),
+    'media:license': parseArrayItems(elements.licenses, generateLicense),
+    'media:subTitle': parseArrayItems(elements.subTitles, generateSubTitle),
+    'media:peerLink': parseArrayItems(elements.peerLinks, generatePeerLink),
+    'media:location': parseArrayItems(elements.locations, generateLocation),
     'media:rights': generateRights(elements.rights),
     'media:scenes': generateScenes(elements.scenes),
   }
@@ -450,7 +450,7 @@ export const generateGroup: GenerateUtil<MediaNs.Group> = (group) => {
   }
 
   const value = {
-    'media:content': trimArray(group.contents, generateContent),
+    'media:content': parseArrayItems(group.contents, generateContent),
     ...generateCommonElements(group),
   }
 
@@ -463,8 +463,8 @@ export const generateItemOrFeed: GenerateUtil<MediaNs.ItemOrFeed> = (itemOrFeed)
   }
 
   const value = {
-    'media:group': trimArray(itemOrFeed.groups, generateGroup),
-    'media:content': trimArray(itemOrFeed.contents, generateContent),
+    'media:group': parseArrayItems(itemOrFeed.groups, generateGroup),
+    'media:content': parseArrayItems(itemOrFeed.contents, generateContent),
     ...generateCommonElements(itemOrFeed),
   }
 

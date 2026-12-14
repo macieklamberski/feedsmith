@@ -2,12 +2,12 @@ import { coerceArray, isPlainObject, trimObject } from 'trousse'
 import type { DateAny, Unreliable } from '../../../common/types.js'
 import {
   detectNamespaces,
+  parseArrayItems,
   parseArrayOf,
   parseSingular,
   parseSingularOf,
   parseString,
   retrieveText,
-  trimArray,
 } from '../../../common/utils.js'
 import { retrieveFeed as retrieveAdminFeed } from '../../../namespaces/admin/parse/utils.js'
 import {
@@ -162,7 +162,7 @@ export const retrieveItems: ParseUtilPartial<Array<RdfFeed.Item<DateAny>>> = (va
     }
   }
 
-  const items = trimArray(tocElements, (value) => parseItem(value, options))
+  const items = parseArrayItems(tocElements, (value) => parseItem(value, options))
 
   if (items?.length) {
     return items

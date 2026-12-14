@@ -1,6 +1,6 @@
 import { isPlainObject, trimObject } from 'trousse'
 import type { GenerateUtil } from '../../../common/types.js'
-import { generateCdataString, trimArray } from '../../../common/utils.js'
+import { generateCdataString, parseArrayItems } from '../../../common/utils.js'
 import type { CreativeCommonsNs } from '../common/types.js'
 
 export const generateItemOrFeed: GenerateUtil<CreativeCommonsNs.ItemOrFeed> = (itemOrFeed) => {
@@ -9,7 +9,7 @@ export const generateItemOrFeed: GenerateUtil<CreativeCommonsNs.ItemOrFeed> = (i
   }
 
   const value = {
-    'creativeCommons:license': trimArray(itemOrFeed.licenses, generateCdataString),
+    'creativeCommons:license': parseArrayItems(itemOrFeed.licenses, generateCdataString),
   }
 
   return trimObject(value)

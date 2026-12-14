@@ -82,7 +82,7 @@ export const retrieveRdfResourceOrText = <T>(
   return parse(retrieveText(value))
 }
 
-export const trimArray = <T, R = T>(
+export const parseArrayItems = <T, R = T>(
   value: Array<T> | undefined,
   parse?: ParseUtilExact<R>,
 ): Array<R> | undefined => {
@@ -327,7 +327,7 @@ export const parseArrayOf = <R>(
   }
 
   if (array) {
-    return trimArray(limitArray(array, limit), parse)
+    return parseArrayItems(limitArray(array, limit), parse)
   }
 }
 
@@ -362,7 +362,7 @@ export const parseCsvOf = <T>(
   const items = parseString(value)?.split(',')
 
   if (items) {
-    return trimArray(items, parse)
+    return parseArrayItems(items, parse)
   }
 }
 
@@ -374,7 +374,7 @@ export const generateCsvOf = <T>(
     return
   }
 
-  return trimArray(value, generate)?.join()
+  return parseArrayItems(value, generate)?.join()
 }
 
 export const generateXmlStylesheet = (stylesheet: XmlStylesheet): string | undefined => {
@@ -964,10 +964,7 @@ export const parseJsonObject = (value: unknown): unknown => {
     return
   }
 
-  // JSON.parse rejects a leading BOM, which UTF-8 feed exports carry.
-  const json = value.startsWith('\ufeff') ? value.slice(1) : value
-
-  const parsed = parseJson(json)
+  const parsed = parseJson(value)
 
   if (isPlainObject(parsed)) {
     return parsed
