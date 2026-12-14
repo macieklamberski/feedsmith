@@ -7,7 +7,7 @@ import {
   generateNumber,
   generatePlainString,
   generateYesNoBoolean,
-  parseArrayItems,
+  trimArray,
 } from '../../../common/utils.js'
 import type { ItunesNs } from '../common/types.js'
 
@@ -28,7 +28,7 @@ export const generateCategory: GenerateUtil<ItunesNs.Category> = (category) => {
 
   const value = {
     '@text': generatePlainString(category.text),
-    'itunes:category': parseArrayItems(category.categories, generateCategory),
+    'itunes:category': trimArray(category.categories, generateCategory),
   }
 
   return trimObject(value)
@@ -79,7 +79,7 @@ export const generateFeed: GenerateUtil<ItunesNs.Feed> = (feed) => {
 
   const value = {
     'itunes:image': generateImage(feed.image),
-    'itunes:category': parseArrayItems(feed.categories, generateCategory),
+    'itunes:category': trimArray(feed.categories, generateCategory),
     'itunes:explicit': generateBoolean(feed.explicit),
     'itunes:author': generateCdataString(feed.author),
     'itunes:title': generateCdataString(feed.title),

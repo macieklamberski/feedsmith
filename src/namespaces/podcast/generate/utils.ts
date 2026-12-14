@@ -9,7 +9,7 @@ import {
   generateRfc3339Date,
   generateTextOrCdataString,
   generateYesNoBoolean,
-  parseArrayItems,
+  trimArray,
 } from '../../../common/utils.js'
 import type { PodcastNs } from '../common/types.js'
 
@@ -19,24 +19,24 @@ export const generateBaseItem: GenerateUtil<PodcastNs.BaseItem> = (baseItem) => 
   }
 
   const value = {
-    'podcast:transcript': parseArrayItems(baseItem.transcripts, generateTranscript),
-    'podcast:funding': parseArrayItems(baseItem.fundings, generateFunding),
+    'podcast:transcript': trimArray(baseItem.transcripts, generateTranscript),
+    'podcast:funding': trimArray(baseItem.fundings, generateFunding),
     'podcast:chapters': generateChapters(baseItem.chapters),
-    'podcast:soundbite': parseArrayItems(baseItem.soundbites, generateSoundbite),
-    'podcast:person': parseArrayItems(baseItem.persons, generatePerson),
-    'podcast:location': parseArrayItems(baseItem.locations, generateLocation),
+    'podcast:soundbite': trimArray(baseItem.soundbites, generateSoundbite),
+    'podcast:person': trimArray(baseItem.persons, generatePerson),
+    'podcast:location': trimArray(baseItem.locations, generateLocation),
     'podcast:season': generateSeason(baseItem.season),
     'podcast:episode': generateEpisode(baseItem.episode),
     'podcast:license': generateLicense(baseItem.license),
-    'podcast:alternateEnclosure': parseArrayItems(
+    'podcast:alternateEnclosure': trimArray(
       baseItem.alternateEnclosures,
       generateAlternateEnclosure,
     ),
-    'podcast:value': parseArrayItems(baseItem.values, generateValue),
-    'podcast:image': parseArrayItems(baseItem.images, generateImage),
-    'podcast:contentLink': parseArrayItems(baseItem.contentLinks, generateContentLink),
-    'podcast:socialInteract': parseArrayItems(baseItem.socialInteracts, generateSocialInteract),
-    'podcast:txt': parseArrayItems(baseItem.txts, generateTxt),
+    'podcast:value': trimArray(baseItem.values, generateValue),
+    'podcast:image': trimArray(baseItem.images, generateImage),
+    'podcast:contentLink': trimArray(baseItem.contentLinks, generateContentLink),
+    'podcast:socialInteract': trimArray(baseItem.socialInteracts, generateSocialInteract),
+    'podcast:txt': trimArray(baseItem.txts, generateTxt),
     'podcast:chat': generateChat(baseItem.chat),
   }
 
@@ -242,7 +242,7 @@ export const generateAlternateEnclosure: GenerateUtil<PodcastNs.AlternateEnclosu
     '@rel': generatePlainString(alternateEnclosure.rel),
     '@codecs': generatePlainString(alternateEnclosure.codecs),
     '@default': generateBoolean(alternateEnclosure.default),
-    'podcast:source': parseArrayItems(alternateEnclosure.sources, generateSource),
+    'podcast:source': trimArray(alternateEnclosure.sources, generateSource),
     'podcast:integrity': generateIntegrity(alternateEnclosure.integrity),
   }
 
@@ -278,10 +278,7 @@ export const generateValueTimeSplit: GenerateUtil<PodcastNs.ValueTimeSplit> = (v
     '@remoteStartTime': generateNumber(valueTimeSplit.remoteStartTime),
     '@remotePercentage': generateNumber(valueTimeSplit.remotePercentage),
     'podcast:remoteItem': generateRemoteItem(valueTimeSplit.remoteItem),
-    'podcast:valueRecipient': parseArrayItems(
-      valueTimeSplit.valueRecipients,
-      generateValueRecipient,
-    ),
+    'podcast:valueRecipient': trimArray(valueTimeSplit.valueRecipients, generateValueRecipient),
   }
 
   return trimObject(value)
@@ -296,8 +293,8 @@ export const generateValue: GenerateUtil<PodcastNs.Value> = (value) => {
     '@type': generatePlainString(value.type),
     '@method': generatePlainString(value.method),
     '@suggested': generateNumber(value.suggested),
-    'podcast:valueRecipient': parseArrayItems(value.valueRecipients, generateValueRecipient),
-    'podcast:valueTimeSplit': parseArrayItems(value.valueTimeSplits, generateValueTimeSplit),
+    'podcast:valueRecipient': trimArray(value.valueRecipients, generateValueRecipient),
+    'podcast:valueTimeSplit': trimArray(value.valueTimeSplits, generateValueTimeSplit),
   }
 
   return trimObject(valueOut)
@@ -428,7 +425,7 @@ export const generatePodroll: GenerateUtil<PodcastNs.Podroll> = (podroll) => {
   }
 
   const value = {
-    'podcast:remoteItem': parseArrayItems(podroll.remoteItems, generateRemoteItem),
+    'podcast:remoteItem': trimArray(podroll.remoteItems, generateRemoteItem),
   }
 
   return trimObject(value)
@@ -490,20 +487,20 @@ export const generateFeed: GenerateUtil<PodcastNs.Feed<DateLike>> = (feed) => {
 
   const value = {
     'podcast:locked': generateLocked(feed.locked),
-    'podcast:funding': parseArrayItems(feed.fundings, generateFunding),
-    'podcast:person': parseArrayItems(feed.persons, generatePerson),
-    'podcast:location': parseArrayItems(feed.locations, generateLocation),
-    'podcast:trailer': parseArrayItems(feed.trailers, generateTrailer),
+    'podcast:funding': trimArray(feed.fundings, generateFunding),
+    'podcast:person': trimArray(feed.persons, generatePerson),
+    'podcast:location': trimArray(feed.locations, generateLocation),
+    'podcast:trailer': trimArray(feed.trailers, generateTrailer),
     'podcast:license': generateLicense(feed.license),
     'podcast:guid': generateCdataString(feed.guid),
-    'podcast:value': parseArrayItems(feed.values, generateValue),
+    'podcast:value': trimArray(feed.values, generateValue),
     'podcast:medium': generateCdataString(feed.medium),
-    'podcast:image': parseArrayItems(feed.images, generateImage),
-    'podcast:liveItem': parseArrayItems(feed.liveItems, generateLiveItem),
-    'podcast:block': parseArrayItems(feed.blocks, generateBlock),
-    'podcast:socialInteract': parseArrayItems(feed.socialInteracts, generateSocialInteract),
-    'podcast:txt': parseArrayItems(feed.txts, generateTxt),
-    'podcast:remoteItem': parseArrayItems(feed.remoteItems, generateRemoteItem),
+    'podcast:image': trimArray(feed.images, generateImage),
+    'podcast:liveItem': trimArray(feed.liveItems, generateLiveItem),
+    'podcast:block': trimArray(feed.blocks, generateBlock),
+    'podcast:socialInteract': trimArray(feed.socialInteracts, generateSocialInteract),
+    'podcast:txt': trimArray(feed.txts, generateTxt),
+    'podcast:remoteItem': trimArray(feed.remoteItems, generateRemoteItem),
     'podcast:podroll': generatePodroll(feed.podroll),
     'podcast:updateFrequency': generateUpdateFrequency(feed.updateFrequency),
     'podcast:podping': generatePodping(feed.podping),

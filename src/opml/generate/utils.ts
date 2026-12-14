@@ -7,7 +7,7 @@ import {
   generateNumber,
   generatePlainString,
   generateRfc822Date,
-  parseArrayItems,
+  trimArray,
 } from '../../common/utils.js'
 import type { GenerateUtil, Opml } from '../common/types.js'
 
@@ -30,7 +30,7 @@ export const generateOutline: GenerateUtil<Opml.Outline<DateLike>> = (outline, o
     '@title': generatePlainString(outline.title),
     '@version': generatePlainString(outline.version),
     '@url': generatePlainString(outline.url),
-    outline: parseArrayItems(outline.outlines, (item) => generateOutline(item, options)),
+    outline: trimArray(outline.outlines, (item) => generateOutline(item, options)),
   }
 
   if (options?.extraOutlineAttributes) {
@@ -78,7 +78,7 @@ export const generateBody: GenerateUtil<Opml.Body<DateLike>> = (body, options) =
   }
 
   const value = {
-    outline: parseArrayItems(body.outlines, (item) => generateOutline(item, options)),
+    outline: trimArray(body.outlines, (item) => generateOutline(item, options)),
   }
 
   return trimObject(value)

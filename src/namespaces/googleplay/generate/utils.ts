@@ -4,7 +4,7 @@ import {
   generateCdataString,
   generatePlainString,
   generateYesNoBoolean,
-  parseArrayItems,
+  trimArray,
 } from '../../../common/utils.js'
 import type { GooglePlayNs } from '../common/types.js'
 
@@ -64,6 +64,6 @@ export const generateFeed: GenerateUtil<GooglePlayNs.Feed> = (feed) => {
     'googleplay:newFeedUrl': generateCdataString(feed.newFeedUrl),
     'googleplay:email': generateCdataString(feed.email),
     'googleplay:owner': generateCdataString(feed.owner),
-    'googleplay:category': parseArrayItems(feed.categories, generateCategory),
+    'googleplay:category': trimArray(feed.categories, generateCategory),
   })
 }

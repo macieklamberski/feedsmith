@@ -1,7 +1,6 @@
 import { isPlainObject, trimObject } from 'trousse'
 import type { DateAny, ParseMainOptions, ParseUtilPartial } from '../../../common/types.js'
 import {
-  parseArrayItems,
   parseArrayOf,
   parseBoolean,
   parseDate,
@@ -10,6 +9,7 @@ import {
   parseString,
   parseYesNoBoolean,
   retrieveText,
+  trimArray,
 } from '../../../common/utils.js'
 import type { PodcastNs } from '../common/types.js'
 
@@ -272,7 +272,7 @@ export const parseImages: ParseUtilPartial<Array<PodcastNs.Image>> = (value) => 
     images.push(image)
   }
 
-  return parseArrayItems(images, trimObject)
+  return trimArray(images, trimObject)
 }
 
 export const retrieveImages: ParseUtilPartial<Array<PodcastNs.Image>> = (value) => {

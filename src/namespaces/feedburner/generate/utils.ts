@@ -4,7 +4,7 @@ import {
   generateCdataString,
   generatePlainString,
   generateTextOrCdataString,
-  parseArrayItems,
+  trimArray,
 } from '../../../common/utils.js'
 import type { FeedBurnerNs } from '../common/types.js'
 
@@ -53,7 +53,7 @@ export const generateFeed: GenerateUtil<FeedBurnerNs.Feed> = (feed) => {
 
   const value = {
     'feedburner:info': generateInfo(feed.info),
-    'feedburner:feedFlare': parseArrayItems(feed.feedFlares, generateFeedFlare),
+    'feedburner:feedFlare': trimArray(feed.feedFlares, generateFeedFlare),
     'feedburner:browserFriendly': generateCdataString(feed.browserFriendly),
     'feedburner:emailServiceId': generateCdataString(feed.emailServiceId),
     'feedburner:feedburnerHostname': generateCdataString(feed.feedburnerHostname),

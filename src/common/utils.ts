@@ -82,7 +82,7 @@ export const retrieveRdfResourceOrText = <T>(
   return parse(retrieveText(value))
 }
 
-export const parseArrayItems = <T, R = T>(
+export const trimArray = <T, R = T>(
   value: Array<T> | undefined,
   parse?: ParseUtilExact<R>,
 ): Array<R> | undefined => {
@@ -327,7 +327,7 @@ export const parseArrayOf = <R>(
   }
 
   if (array) {
-    return parseArrayItems(limitArray(array, limit), parse)
+    return trimArray(limitArray(array, limit), parse)
   }
 }
 
@@ -362,7 +362,7 @@ export const parseCsvOf = <T>(
   const items = parseString(value)?.split(',')
 
   if (items) {
-    return parseArrayItems(items, parse)
+    return trimArray(items, parse)
   }
 }
 
@@ -374,7 +374,7 @@ export const generateCsvOf = <T>(
     return
   }
 
-  return parseArrayItems(value, generate)?.join()
+  return trimArray(value, generate)?.join()
 }
 
 export const generateXmlStylesheet = (stylesheet: XmlStylesheet): string | undefined => {

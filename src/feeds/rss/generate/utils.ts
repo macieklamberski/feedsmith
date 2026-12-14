@@ -9,7 +9,7 @@ import {
   generatePlainString,
   generateRfc822Date,
   generateTextOrCdataString,
-  parseArrayItems,
+  trimArray,
 } from '../../../common/utils.js'
 import {
   generateFeed as generateAcastFeed,
@@ -176,7 +176,7 @@ export const generateEnclosure: GenerateUtil<RssFeed.Enclosure> = (enclosure) =>
 
 export const generateSkipHours: GenerateUtil<RssFeed.SkipHours> = (skipHours) => {
   const value = {
-    hour: parseArrayItems(skipHours, generateNumber),
+    hour: trimArray(skipHours, generateNumber),
   }
 
   return trimObject(value)
@@ -184,7 +184,7 @@ export const generateSkipHours: GenerateUtil<RssFeed.SkipHours> = (skipHours) =>
 
 export const generateSkipDays: GenerateUtil<RssFeed.SkipDays> = (skipDays) => {
   const value = {
-    day: parseArrayItems(skipDays, generateCdataString),
+    day: trimArray(skipDays, generateCdataString),
   }
 
   return trimObject(value)
@@ -221,10 +221,10 @@ export const generateItem: GenerateUtil<RssFeed.Item<DateLike>> = (item) => {
     title: generateCdataString(item.title),
     link: generateCdataString(item.link),
     description: generateCdataString(item.description),
-    author: parseArrayItems(item.authors, generatePerson),
-    category: parseArrayItems(item.categories, generateCategory),
+    author: trimArray(item.authors, generatePerson),
+    category: trimArray(item.categories, generateCategory),
     comments: generateCdataString(item.comments),
-    enclosure: parseArrayItems(item.enclosures, generateEnclosure),
+    enclosure: trimArray(item.enclosures, generateEnclosure),
     guid: generateGuid(item.guid),
     pubDate: generateRfc822Date(item.pubDate),
     expirationDate: generateRfc822Date(item.expirationDate),
@@ -275,7 +275,7 @@ export const generateFeed: GenerateUtil<RssFeed.Feed<DateLike>> = (feed) => {
     webMaster: generatePerson(feed.webMaster),
     pubDate: generateRfc822Date(feed.pubDate),
     lastBuildDate: generateRfc822Date(feed.lastBuildDate),
-    category: parseArrayItems(feed.categories, generateCategory),
+    category: trimArray(feed.categories, generateCategory),
     generator: generateCdataString(feed.generator),
     docs: generateCdataString(feed.docs),
     cloud: generateCloud(feed.cloud),
@@ -308,7 +308,7 @@ export const generateFeed: GenerateUtil<RssFeed.Feed<DateLike>> = (feed) => {
     ...generateBlogChannelFeed(feed.blogChannel),
     ...generateGeoItemOrFeed(feed.geo),
     ...generateGeoRssItemOrFeed(feed.georss),
-    item: parseArrayItems(feed.items, generateItem),
+    item: trimArray(feed.items, generateItem),
   }
 
   const trimmedValue = trimObject(value)

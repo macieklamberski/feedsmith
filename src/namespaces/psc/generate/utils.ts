@@ -1,6 +1,6 @@
 import { isPlainObject, trimObject } from 'trousse'
 import type { GenerateUtil } from '../../../common/types.js'
-import { generatePlainString, parseArrayItems } from '../../../common/utils.js'
+import { generatePlainString, trimArray } from '../../../common/utils.js'
 import type { PscNs } from '../common/types.js'
 
 export const generateChapter: GenerateUtil<PscNs.Chapter> = (chapter) => {
@@ -20,7 +20,7 @@ export const generateChapter: GenerateUtil<PscNs.Chapter> = (chapter) => {
 
 export const generateChapters: GenerateUtil<Array<PscNs.Chapter>> = (chapters) => {
   const value = {
-    'psc:chapter': parseArrayItems(chapters, generateChapter),
+    'psc:chapter': trimArray(chapters, generateChapter),
   }
 
   return trimObject(value)

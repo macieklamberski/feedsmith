@@ -24,7 +24,6 @@ import {
   isNonEmptyStringOrNumber,
   limitArray,
   parseArray,
-  parseArrayItems,
   parseArrayOf,
   parseBoolean,
   parseCsvOf,
@@ -38,6 +37,7 @@ import {
   parseYesNoBoolean,
   retrieveRdfResourceOrText,
   retrieveText,
+  trimArray,
 } from './utils.js'
 
 type ItemGroup = {
@@ -446,56 +446,56 @@ describe('retrieveRdfResourceOrText', () => {
   })
 })
 
-describe('parseArrayItems', () => {
+describe('trimArray', () => {
   it('should filter out null and undefined values', () => {
-    expect(parseArrayItems([1, null, 2, undefined, 3])).toEqual([1, 2, 3])
-    expect(parseArrayItems(['a', null, 'b', undefined])).toEqual(['a', 'b'])
+    expect(trimArray([1, null, 2, undefined, 3])).toEqual([1, 2, 3])
+    expect(trimArray(['a', null, 'b', undefined])).toEqual(['a', 'b'])
   })
 
   it('should keep falsy values that are not null or undefined', () => {
     const value = [0, '', false, null, undefined, Number.NaN]
     const expected = [0, '', false, Number.NaN]
 
-    expect(parseArrayItems(value)).toEqual(expected)
+    expect(trimArray(value)).toEqual(expected)
   })
 
   it('should work with complex objects', () => {
     const value1 = { id: 1 }
     const value2 = { id: 2 }
 
-    expect(parseArrayItems([value1, null, value2, undefined])).toEqual([value1, value2])
+    expect(trimArray([value1, null, value2, undefined])).toEqual([value1, value2])
   })
 
   it('should preserve the order of non-nullish elements', () => {
     const value = ['first', null, 'second', undefined, 'third']
     const expected = ['first', 'second', 'third']
 
-    expect(parseArrayItems(value)).toEqual(expected)
+    expect(trimArray(value)).toEqual(expected)
   })
 
   it('should handle mixed type arrays', () => {
     const value = [1, 'string', true, null, { key: 'value' }, undefined, []]
     const expected = [1, 'string', true, { key: 'value' }, []]
 
-    expect(parseArrayItems(value)).toEqual(expected)
+    expect(trimArray(value)).toEqual(expected)
   })
 
   it('should return undefined for empty arrays', () => {
-    expect(parseArrayItems([])).toBeUndefined()
+    expect(trimArray([])).toBeUndefined()
   })
 
   it('should handle arrays with only nullish values', () => {
-    expect(parseArrayItems([null, undefined, null])).toBeUndefined()
+    expect(trimArray([null, undefined, null])).toBeUndefined()
   })
 
   it('should return undefined for non-array inputs', () => {
-    expect(parseArrayItems(undefined)).toBeUndefined()
+    expect(trimArray(undefined)).toBeUndefined()
     // @ts-expect-error: This is for testing purposes.
-    expect(parseArrayItems('not an array')).toBeUndefined()
+    expect(trimArray('not an array')).toBeUndefined()
     // @ts-expect-error: This is for testing purposes.
-    expect(parseArrayItems({ 0: 'first', 1: 'second' })).toBeUndefined()
+    expect(trimArray({ 0: 'first', 1: 'second' })).toBeUndefined()
     // @ts-expect-error: This is for testing purposes.
-    expect(parseArrayItems(42)).toBeUndefined()
+    expect(trimArray(42)).toBeUndefined()
   })
 
   describe('with parsing function', () => {
@@ -503,7 +503,7 @@ describe('parseArrayItems', () => {
       const value = [1, 2, 3]
       const expected = ['1', '2', '3']
 
-      expect(parseArrayItems(value, parseString)).toEqual(expected)
+      expect(trimArray(value, parseString)).toEqual(expected)
     })
 
     it('should filter out values that become null or undefined after parsing', () => {
@@ -511,7 +511,7 @@ describe('parseArrayItems', () => {
       const expected = [2, 4]
       const parseEvenNumbers = (item: number) => (item % 2 === 0 ? item : null)
 
-      expect(parseArrayItems(value, parseEvenNumbers)).toEqual(expected)
+      expect(trimArray(value, parseEvenNumbers)).toEqual(expected)
     })
 
     it('should handle type transformations', () => {
@@ -519,7 +519,7 @@ describe('parseArrayItems', () => {
       const expected = [{ value: 1 }, { value: 2 }, { value: 3 }]
       const parseToObject = (item: number) => ({ value: item })
 
-      expect(parseArrayItems(value, parseToObject)).toEqual(expected)
+      expect(trimArray(value, parseToObject)).toEqual(expected)
     })
 
     it('should combine parsing and filtering of nullish values', () => {
@@ -529,14 +529,14 @@ describe('parseArrayItems', () => {
         return item !== null && item !== undefined ? item * 2 : item
       }
 
-      expect(parseArrayItems(value, double)).toEqual(expected)
+      expect(trimArray(value, double)).toEqual(expected)
     })
 
     it('should return undefined when parsing results in empty array', () => {
       const value = [1, 2, 3]
       const parseToAllNull = () => null
 
-      expect(parseArrayItems(value, parseToAllNull)).toBeUndefined()
+      expect(trimArray(value, parseToAllNull)).toBeUndefined()
     })
 
     it('should handle complex parsing logic', () => {
@@ -558,7 +558,7 @@ describe('parseArrayItems', () => {
         return item
       }
 
-      expect(parseArrayItems(value, parseWithConditions)).toEqual(expected)
+      expect(trimArray(value, parseWithConditions)).toEqual(expected)
     })
 
     it('should handle nested data structures with parsing', () => {
@@ -568,7 +568,7 @@ describe('parseArrayItems', () => {
         return obj.items && obj.items.length > 0 ? obj.items[0] : null
       }
 
-      expect(parseArrayItems(value, extractFirstItem)).toEqual(expected)
+      expect(trimArray(value, extractFirstItem)).toEqual(expected)
     })
   })
 })

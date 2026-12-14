@@ -4,7 +4,7 @@ import {
   generateNumber,
   generatePlainString,
   generateRfc3339Date,
-  parseArrayItems,
+  trimArray,
 } from '../../../common/utils.js'
 import type { ThrNs } from '../common/types.js'
 
@@ -43,7 +43,7 @@ export const generateItem: GenerateUtil<ThrNs.Item> = (item) => {
 
   const value = {
     'thr:total': generateNumber(item.total),
-    'thr:in-reply-to': parseArrayItems(item.inReplyTos, generateInReplyTo),
+    'thr:in-reply-to': trimArray(item.inReplyTos, generateInReplyTo),
   }
 
   return trimObject(value)
