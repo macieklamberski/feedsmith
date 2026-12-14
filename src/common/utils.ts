@@ -964,10 +964,7 @@ export const parseJsonObject = (value: unknown): unknown => {
     return
   }
 
-  // JSON.parse rejects a leading BOM, which UTF-8 feed exports carry.
-  const json = value.startsWith('\ufeff') ? value.slice(1) : value
-
-  const parsed = parseJson(json)
+  const parsed = parseJson(value)
 
   if (isPlainObject(parsed)) {
     return parsed
