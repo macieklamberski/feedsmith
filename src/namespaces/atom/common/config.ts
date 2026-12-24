@@ -67,5 +67,5 @@ export const entryPaths = [
 // Prefixes are canonicalized to `atom:` during parsing (createNamespaceHooks), so alternates like
 // `a10:` match these entries too.
 export const stopNodes = [...new Set([...feedPaths, ...entryPaths])].map((path) => {
-  return `*.atom:${path.replaceAll('.', '.atom:')}`
+  return `*.atom:${path.split('.').join('.atom:')}`
 })
