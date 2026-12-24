@@ -1069,6 +1069,29 @@ describe('parse', () => {
       expect(parse(value)).toEqual(expected)
     })
 
+    it('should keep the items around a plain date closed in another letter case', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>Blog</title>
+            <item>
+              <title>First</title>
+              <Date>2024-01-01</date>
+            </item>
+            <item>
+              <title>Second</title>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Blog',
+        items: [{ title: 'First' }, { title: 'Second' }],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
     it('should read a creator with its own namespace beside a prefixed one', () => {
       const value = `
         <rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/">
