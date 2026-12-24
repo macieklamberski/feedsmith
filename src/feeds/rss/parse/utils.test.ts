@@ -1232,9 +1232,27 @@ describe('parseSkipHours', () => {
     expect(parseSkipHours(value)).toEqual([0, 5])
   })
 
-  it('should return undefined for non-array hour', () => {
+  it('should parse a single hour object (with #text)', () => {
     const value = {
       hour: { '#text': '0' },
+    }
+    const expected = [0]
+
+    expect(parseSkipHours(value)).toEqual(expected)
+  })
+
+  it('should parse a single hour (without #text)', () => {
+    const value = {
+      hour: '0',
+    }
+    const expected = [0]
+
+    expect(parseSkipHours(value)).toEqual(expected)
+  })
+
+  it('should return undefined for a single empty hour', () => {
+    const value = {
+      hour: '',
     }
 
     expect(parseSkipHours(value)).toBeUndefined()
@@ -1279,9 +1297,27 @@ describe('parseSkipDays', () => {
     expect(parseSkipDays(value)).toEqual(['Monday', '123'])
   })
 
-  it('should return undefined for non-array day', () => {
+  it('should parse a single day object (with #text)', () => {
     const value = {
       day: { '#text': 'Monday' },
+    }
+    const expected = ['Monday']
+
+    expect(parseSkipDays(value)).toEqual(expected)
+  })
+
+  it('should parse a single day (without #text)', () => {
+    const value = {
+      day: 'Monday',
+    }
+    const expected = ['Monday']
+
+    expect(parseSkipDays(value)).toEqual(expected)
+  })
+
+  it('should return undefined for a single empty day', () => {
+    const value = {
+      day: '',
     }
 
     expect(parseSkipDays(value)).toBeUndefined()
