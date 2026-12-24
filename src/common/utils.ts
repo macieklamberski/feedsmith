@@ -621,6 +621,11 @@ export const generateNamespaceAttrs = (
 
 const reservedPrefixes = ['xmlns', 'xml']
 
+// Read by their namespace when they declare it on themselves, as `<creator xmlns="...dc">`. Add no
+// element with children, which keep their plain names, none whose plain name a format reads, and
+// none read as a single value, such as `itunes:duration`: it can hide the feed's prefixed copy.
+const ownNamespaceElements = ['dc:creator', 'dc:date', 'media:thumbnail']
+
 // Read from right after an `xmlns` token: an optional prefix, then the quoted value. An attribute
 // value cannot hold `<`, so a stray quote never reads past the next tag.
 const declarationValueRegex = /(?::[\w.-]*)?\s*=\s*(?:"([^"<]*)"|'([^'<]*)')/y
@@ -910,16 +915,20 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
     // usually already canonical, so every unchanged path returns the same string without
     // allocating.
     const updateTag = (tagName: string, _path: unknown, attributes: Unreliable) => {
-      // An unprefixed `<link xmlns="...atom" rel="hub" href="..."/>` is an Atom link, and read as
-      // the RSS one it hides the feed's own. Other elements that declare a default namespace keep
-      // their name: a renamed parent would leave its children behind.
-      if (
-        tagName === 'link' &&
-        attributes?.['@href'] &&
-        isString(attributes['@xmlns']) &&
-        resolveUri(attributes['@xmlns']) === 'atom'
-      ) {
-        return 'atom:link'
+      if (isString(attributes?.['@xmlns'])) {
+        const canonical = resolveUri(attributes['@xmlns'])
+
+        // An unprefixed `<link xmlns="...atom" rel="hub" href="..."/>` is an Atom link, and read as
+        // the RSS one it hides the feed's own.
+        if (canonical === 'atom' && tagName === 'link' && attributes['@href']) {
+          return 'atom:link'
+        }
+
+        const canonicalName = `${canonical}:${tagName}`
+
+        if (ownNamespaceElements.includes(canonicalName)) {
+          return canonicalName
+        }
       }
 
       if (!hasRemapping) {
