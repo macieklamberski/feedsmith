@@ -350,8 +350,8 @@ export const parseSingularOf = <R>(value: Unreliable, parse: ParseUtilExact<R>):
   return parse(parseSingular(value))
 }
 
-// Reads the first occurrence that holds a value, for an element whose first copy is often empty. Not
-// for one of a pair, such as geo:lat and geo:long, where skipping a copy would mix two pairs.
+// Reads the first occurrence that holds a value, for an element whose first copy can be empty. Do
+// not use it on one of a pair, such as geo:lat and geo:long: skipping a copy would mix two pairs.
 export const parseFirstOf = <R>(value: Unreliable, parse: ParseUtilExact<R>): R | undefined => {
   return parseArrayOf(value, parse)?.[0]
 }
