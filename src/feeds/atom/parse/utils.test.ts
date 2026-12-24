@@ -579,6 +579,21 @@ describe('parseText', () => {
       expect(parseText(value)).toEqual(expected)
     })
 
+    it('should let an empty wrapper div lang reset the element lang', () => {
+      const value = {
+        '#text': '<div xmlns="http://www.w3.org/1999/xhtml" xml:lang=""><p>Text</p></div>',
+        '@type': 'xhtml',
+        '@xml:lang': 'en',
+      }
+      const expected = {
+        value: '<p>Text</p>',
+        type: 'xhtml',
+        xml: { lang: '' },
+      }
+
+      expect(parseText(value)).toEqual(expected)
+    })
+
     it('should let an absolute wrapper div base replace the element base', () => {
       const value = {
         '#text':

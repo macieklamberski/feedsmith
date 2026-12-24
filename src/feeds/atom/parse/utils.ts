@@ -52,7 +52,11 @@ import {
 import { retrieveItem as retrieveTrackbackItem } from '../../../namespaces/trackback/parse/utils.js'
 import { retrieveItem as retrieveWfwItem } from '../../../namespaces/wfw/parse/utils.js'
 import type { XmlNs } from '../../../namespaces/xml/common/types.js'
-import { retrieveItemOrFeed as retrieveXmlItemOrFeed } from '../../../namespaces/xml/parse/utils.js'
+import {
+  mergeItemOrFeed as mergeXmlItemOrFeed,
+  parseLang,
+  retrieveItemOrFeed as retrieveXmlItemOrFeed,
+} from '../../../namespaces/xml/parse/utils.js'
 import {
   retrieveFeed as retrieveYtFeed,
   retrieveItem as retrieveYtItem,
@@ -199,7 +203,7 @@ export const retrieveXhtmlDivXml = (
       const attributes = child[':@']
       const xml = {
         base: parseString(attributes?.['@base']),
-        lang: parseString(attributes?.['@lang']),
+        lang: parseLang(attributes?.['@lang']),
       }
 
       return trimObject(xml)
@@ -214,23 +218,16 @@ export const mergeXhtmlDivXml = (
   elementXml: XmlNs.ItemOrFeed | undefined,
   divXml: XmlNs.ItemOrFeed | undefined,
 ): XmlNs.ItemOrFeed | undefined => {
-  if (!divXml) {
-    return elementXml
+  const merged = mergeXmlItemOrFeed(elementXml, divXml)
+
+  if (!divXml?.base || !elementXml?.base) {
+    return merged
   }
 
-  let base = divXml.base ?? elementXml?.base
-
-  if (divXml.base && elementXml?.base) {
-    base = parseUrl(divXml.base, elementXml.base)?.href ?? base
+  return {
+    ...merged,
+    base: parseUrl(divXml.base, elementXml.base)?.href ?? divXml.base,
   }
-
-  const merged = {
-    ...elementXml,
-    lang: divXml.lang ?? elementXml?.lang,
-    base,
-  }
-
-  return trimObject(merged)
 }
 
 // A CDATA section is XML's other spelling for literal text, so its content becomes entities in the

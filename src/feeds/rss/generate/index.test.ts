@@ -1180,6 +1180,24 @@ describe('generate', () => {
     expect(generate(value)).toEqual(expected)
   })
 
+  it('should generate RSS with an empty xml:lang', () => {
+    const value = {
+      title: 'Feed with xml namespace',
+      description: 'Test feed with XML namespace attributes',
+      xml: { lang: '' },
+    }
+    const expected = `<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xml:lang="">
+  <channel>
+    <title>Feed with xml namespace</title>
+    <description>Test feed with XML namespace attributes</description>
+  </channel>
+</rss>
+`
+
+    expect(generate(value)).toEqual(expected)
+  })
+
   it('should generate atom xhtml content as markup inside a div wrapper', () => {
     const value = {
       title: 'Feed with Atom xhtml',
