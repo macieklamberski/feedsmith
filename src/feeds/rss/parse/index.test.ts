@@ -1268,6 +1268,38 @@ describe('parse', () => {
         expect(parse(value)).toEqual(expected)
       })
 
+      it('should preserve XML comments inside CDATA (RW-C15)', () => {
+        const value = `
+          <?xml version="1.0" encoding="UTF-8"?>
+          <rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+            <channel>
+              <title>Test</title>
+              <link>https://example.com</link>
+              <description>Test</description>
+              <item>
+                <title>Post</title>
+                <content:encoded><![CDATA[<p>Intro</p><!--more--><p>Rest</p>]]></content:encoded>
+              </item>
+            </channel>
+          </rss>
+        `
+        const expected = {
+          title: 'Test',
+          link: 'https://example.com',
+          description: 'Test',
+          items: [
+            {
+              title: 'Post',
+              content: {
+                encoded: '<p>Intro</p><!--more--><p>Rest</p>',
+              },
+            },
+          ],
+        }
+
+        expect(parse(value)).toEqual(expected)
+      })
+
       it('should handle CDATA preceded by whitespace and newlines (RW-C11)', () => {
         const value = `
           <?xml version="1.0" encoding="UTF-8"?>
