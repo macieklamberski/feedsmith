@@ -89,7 +89,9 @@ describe('generateXhtmlValue', () => {
   it('should return undefined for malformed character references', () => {
     expect(generateXhtmlValue('<p>a&#;b</p>')).toBeUndefined()
     expect(generateXhtmlValue('<p>a&#x;b</p>')).toBeUndefined()
-    // XML allows only a lowercase x in a character reference.
+  })
+
+  it('should return undefined for a character reference with an uppercase x', () => {
     expect(generateXhtmlValue('<p>a&#X41;b</p>')).toBeUndefined()
   })
 

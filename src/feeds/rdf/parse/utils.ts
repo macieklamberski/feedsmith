@@ -36,16 +36,6 @@ import { retrieveItem as retrieveWfwItem } from '../../../namespaces/wfw/parse/u
 import { retrieveItemOrFeed as retrieveXmlItemOrFeed } from '../../../namespaces/xml/parse/utils.js'
 import type { ParseUtilPartial, RdfFeed } from '../common/types.js'
 
-const retrieveByAbout = (elements: Unreliable, resourceUri: string | undefined): unknown => {
-  if (!resourceUri) {
-    return
-  }
-
-  const array = coerceArray(elements)
-
-  return array.find((el) => parseString(el?.['@about']) === resourceUri)
-}
-
 const findByTocReference = (value: unknown, property: string): unknown => {
   if (!isPlainObject(value)) {
     return
@@ -55,7 +45,13 @@ const findByTocReference = (value: unknown, property: string): unknown => {
   const resourceRef = parseSingular(channel?.[property])
   const resourceUri = parseString(resourceRef?.['@resource'])
 
-  return retrieveByAbout(value[property], resourceUri)
+  if (!resourceUri) {
+    return
+  }
+
+  return coerceArray(value[property] as Unreliable).find((element) => {
+    return parseString(element?.['@about']) === resourceUri
+  })
 }
 
 export const parseImage: ParseUtilPartial<RdfFeed.Image<DateAny>> = (value, options) => {

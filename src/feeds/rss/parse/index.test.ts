@@ -1526,9 +1526,6 @@ describe('parse', () => {
         expect(parse(value)).toEqual(expected)
       })
 
-      // A hosting platform emits this shape: a default namespace declared on an element
-      // inside the channel. Honoring it beyond that element renamed every later element
-      // and left the feed with no items.
       it('should keep items when a nested element declares a default namespace', () => {
         const value = `
           <?xml version="1.0" encoding="UTF-8"?>
@@ -2291,8 +2288,6 @@ describe('parse', () => {
         expect(parse(value)).toEqual(expected)
       })
 
-      // An unrecognized default namespace on the root leaves every unprefixed element
-      // where it is; only a default namespace matching a known URI renames them.
       it('should handle unrecognized default namespace on the RSS root', () => {
         const value = `
           <?xml version="1.0" encoding="UTF-8"?>

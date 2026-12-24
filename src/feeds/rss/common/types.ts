@@ -172,7 +172,7 @@ export namespace RssFeed {
   export type Feed<TDate, TStrict extends boolean = false> = Strict<
     {
       title: Requirable<string> // Required in spec
-      link: Requirable<string> // Required in spec (but may be missing when atom:link rel="self" is present)
+      link: Requirable<string> // Required in spec (may be missing beside atom:link rel="self")
       description: Requirable<string> // Required in spec
       language?: string
       copyright?: string

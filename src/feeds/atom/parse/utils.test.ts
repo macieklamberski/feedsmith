@@ -397,8 +397,6 @@ describe('parseTypedText', () => {
     expect(parseTypedText(value, 'xhtml')).toBe(expected)
   })
 
-  // Escaped markup labelled as xhtml violates the spec, but publishers ship it; without a
-  // wrapper to prove the construct is genuine, decoding stays the better guess.
   it('should decode entities when an xhtml construct has no wrapper', () => {
     const value = { '#text': '&lt;p&gt;Hello&lt;/p&gt;' }
     const expected = '<p>Hello</p>'
@@ -689,8 +687,6 @@ describe('parseContent', () => {
     expect(parseContent(value)).toEqual(expected)
   })
 
-  // Unlike parseText, which drops the whole construct when nothing is left, parseContent
-  // keeps the remaining attributes, so an empty wrapper yields a content without a value.
   it('should keep the type but drop the value for a self-closing div wrapper', () => {
     const value = {
       '#text': '<xhtml:div/>',
