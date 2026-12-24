@@ -403,7 +403,17 @@ export const generateXmlStylesheet = (stylesheet: XmlStylesheet): string | undef
   return `<?xml-stylesheet${attributes}?>`
 }
 
-const aposEntityRegex = /&apos;/g
+// Matches the entities the builder writes, and first the places where one is the author's text: a
+// CDATA section, and a single-quoted attribute value in raw xhtml.
+const aposEntityRegex = /<!\[CDATA\[[\s\S]*?(?:\]\]>|$)|=\s*'[^'<]*'|&apos;/g
+// The characters XML 1.0 allows in no document, not even as a character reference.
+// See: https://www.w3.org/TR/xml/#charsets.
+// biome-ignore lint/suspicious/noControlCharactersInRegex: These characters are the ones replaced.
+const forbiddenCharsRegex = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g
+
+export const replaceForbiddenChars = (value: string): string => {
+  return value.replace(forbiddenCharsRegex, '\uFFFD')
+}
 
 export const generateXml = (
   builder: XMLBuilder,
@@ -413,8 +423,12 @@ export const generateXml = (
   let body = builder.build(value)
 
   if (body.includes('&apos;')) {
-    body = body.replace(aposEntityRegex, "'")
+    body = body.replace(aposEntityRegex, (match) => {
+      return match === '&apos;' ? "'" : match
+    })
   }
+
+  body = replaceForbiddenChars(body)
 
   let declaration = '<?xml version="1.0" encoding="utf-8"?>'
 

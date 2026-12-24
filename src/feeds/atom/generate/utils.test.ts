@@ -77,6 +77,21 @@ describe('generateXhtmlValue', () => {
     expect(generateXhtmlValue('</div><p>injected</p>')).toBeUndefined()
   })
 
+  it('should return undefined when a control character breaks a tag name', () => {
+    const value = '<p\u000C>Text</p>'
+
+    expect(generateXhtmlValue(value)).toBeUndefined()
+  })
+
+  it('should replace a control character in a well-formed value', () => {
+    const value = '<p>a\u000Bb</p>'
+    const expected = {
+      '#text': '<div xmlns="http://www.w3.org/1999/xhtml"><p>a\uFFFDb</p></div>\n',
+    }
+
+    expect(generateXhtmlValue(value)).toEqual(expected)
+  })
+
   it('should return undefined when the value carries an HTML-only entity', () => {
     expect(generateXhtmlValue('<p>a&nbsp;b</p>')).toBeUndefined()
   })
