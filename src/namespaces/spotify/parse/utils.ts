@@ -26,13 +26,11 @@ export const parsePartner: ParseUtilPartial<SpotifyNs.Partner> = (value) => {
     return
   }
 
-  const id = parseString(value['@id'])
-
-  if (!id) {
-    return
+  const partner = {
+    id: parseString(value['@id']),
   }
 
-  return { id }
+  return trimObject(partner)
 }
 
 export const parseSandbox: ParseUtilPartial<SpotifyNs.Sandbox> = (value) => {
@@ -40,13 +38,11 @@ export const parseSandbox: ParseUtilPartial<SpotifyNs.Sandbox> = (value) => {
     return
   }
 
-  const enabled = parseBoolean(value['@enabled'])
-
-  if (enabled === undefined) {
-    return
+  const sandbox = {
+    enabled: parseBoolean(value['@enabled']),
   }
 
-  return { enabled }
+  return trimObject(sandbox)
 }
 
 export const parseFeedAccess: ParseUtilPartial<SpotifyNs.FeedAccess> = (value) => {
@@ -67,13 +63,11 @@ export const parseEntitlement: ParseUtilPartial<SpotifyNs.Entitlement> = (value)
     return
   }
 
-  const name = parseString(value['@name'])
-
-  if (!name) {
-    return
+  const entitlement = {
+    name: parseString(value['@name']),
   }
 
-  return { name }
+  return trimObject(entitlement)
 }
 
 export const parseItemAccess: ParseUtilPartial<SpotifyNs.ItemAccess> = (value) => {

@@ -1,6 +1,6 @@
 import { isPlainObject, trimObject } from 'trousse'
 import type { GenerateUtil } from '../../../common/types.js'
-import { generatePlainString, trimArray } from '../../../common/utils.js'
+import { generatePlainString, generateRdfResource, trimArray } from '../../../common/utils.js'
 import type { RdfNs } from '../common/types.js'
 
 export const generateAbout: GenerateUtil<RdfNs.About> = (about) => {
@@ -21,7 +21,6 @@ export const generateElement: GenerateUtil<RdfNs.Element> = (element) => {
     return
   }
 
-  const type = generatePlainString(element.type)
   const value = {
     '@rdf:about': generatePlainString(element.about),
     '@rdf:resource': generatePlainString(element.resource),
@@ -29,7 +28,7 @@ export const generateElement: GenerateUtil<RdfNs.Element> = (element) => {
     '@rdf:nodeID': generatePlainString(element.nodeId),
     '@rdf:parseType': generatePlainString(element.parseType),
     '@rdf:datatype': generatePlainString(element.datatype),
-    'rdf:type': trimObject({ '@rdf:resource': type }),
+    'rdf:type': generateRdfResource(element.type, generatePlainString),
     'rdf:value': trimArray(element.value),
   }
 
