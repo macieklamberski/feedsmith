@@ -10,6 +10,7 @@ import {
   generateRfc3339Date,
   generateTextOrCdataString,
   isXmlAttributeKey,
+  replaceForbiddenChars,
   trimArray,
 } from '../../../common/utils.js'
 import { generateFeed as generateAdminFeed } from '../../../namespaces/admin/generate/utils.js'
@@ -85,7 +86,9 @@ export const generateXhtmlValue: GenerateUtil<string> = (value) => {
 
   // A literal carriage return would be normalized away by the reading XML parser (XML §2.11); the
   // character reference survives, so the value round-trips exactly.
-  const inner = value.trim().replace(carriageReturnRegex, '&#13;')
+  const trimmed = value.trim().replace(carriageReturnRegex, '&#13;')
+  // The validator reads a form feed in a tag as whitespace, and an XML parser does not.
+  const inner = replaceForbiddenChars(trimmed)
   const wrapped = `<div xmlns="http://www.w3.org/1999/xhtml">${inner}</div>`
 
   if (XMLValidator.validate(wrapped) !== true || nonXmlEntityRegex.test(wrapped)) {

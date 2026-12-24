@@ -411,6 +411,10 @@ const aposEntityRegex = /<!\[CDATA\[[\s\S]*?(?:\]\]>|$)|=\s*'[^'<]*'|&apos;/g
 // biome-ignore lint/suspicious/noControlCharactersInRegex: These characters are the ones replaced.
 const forbiddenCharsRegex = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g
 
+export const replaceForbiddenChars = (value: string): string => {
+  return value.replace(forbiddenCharsRegex, '\uFFFD')
+}
+
 export const generateXml = (
   builder: XMLBuilder,
   value: string,
@@ -424,7 +428,7 @@ export const generateXml = (
     })
   }
 
-  body = body.replace(forbiddenCharsRegex, '\uFFFD')
+  body = replaceForbiddenChars(body)
 
   let declaration = '<?xml version="1.0" encoding="utf-8"?>'
 
