@@ -1025,6 +1025,50 @@ describe('parse', () => {
       expect(parse(value)).toEqual(expected)
     })
 
+    it('should keep markup inside a creator that declares its own namespace', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>Blog</title>
+            <item>
+              <title>Post</title>
+              <creator xmlns="http://purl.org/dc/elements/1.1/">Ada <ada@example.com></creator>
+              <guid>1</guid>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Blog',
+        items: [
+          { title: 'Post', guid: { value: '1' }, dc: { creators: ['Ada <ada@example.com>'] } },
+        ],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should keep an entity in the CDATA of a creator that declares its own namespace', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>Blog</title>
+            <item>
+              <title>Post</title>
+              <creator xmlns="http://purl.org/dc/elements/1.1/"><![CDATA[Tom &amp; Jerry]]></creator>
+              <guid>1</guid>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Blog',
+        items: [{ title: 'Post', guid: { value: '1' }, dc: { creators: ['Tom &amp; Jerry'] } }],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
     it('should read a creator with its own namespace beside a prefixed one', () => {
       const value = `
         <rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/">
