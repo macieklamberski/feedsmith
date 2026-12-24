@@ -328,6 +328,40 @@ describe('parse', () => {
     expect(parse(value)).toEqual(expected)
   })
 
+  describe('broken prolog', () => {
+    const feed =
+      '<rss version="2.0"><channel><title>Café</title><item><title>Post</title></item></channel></rss>'
+    const expected = {
+      title: 'Café',
+      items: [{ title: 'Post' }],
+    }
+
+    it('should parse a feed behind a stylesheet instruction with an odd quote', () => {
+      const value = `<?xml version="1.0"?><?xml-stylesheet href="/rss.xsl" type="text/xsl media="all"?>${feed}`
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should parse a feed behind a DOCTYPE with a parameter entity', () => {
+      const value = `<?xml version="1.0"?><!DOCTYPE rss [<!ENTITY % HTMLlat1 PUBLIC "-//W3C//ENTITIES Latin 1 for XHTML//EN" "xhtml-lat1.ent">]>${feed}`
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should parse a feed behind a stray tag before the XML declaration', () => {
+      const value = `<br><?xml version="1.0"?>${feed}`
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should refuse a web page that shows a feed', () => {
+      const value = `<!DOCTYPE html><html><body><br><pre>${feed}</pre></body></html>`
+      const throwing = () => parse(value)
+
+      expect(throwing).toThrowError(ParseError)
+    })
+  })
+
   describe('namespace normalization integration', () => {
     it('should handle feeds with no namespaces', () => {
       const value = `

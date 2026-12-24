@@ -19,6 +19,7 @@ import {
   trimObject,
   trimString,
 } from 'trousse'
+import { MalformedError, ParseError } from './errors.js'
 import type {
   DateAny,
   DateLike,
@@ -935,6 +936,45 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
     }
 
     return { transformTagName, transformAttributeName, attributeValueProcessor, updateTag }
+  }
+}
+
+// An unclosed comment runs to the end of the document, which also keeps a run of openers linear.
+const rootElementRegex = /<!--[\s\S]*?(?:-->|$)|<(?:[\w.-]+:)?(rss|feed|rdf|opml)[\s>]/gi
+// A web page, PHP or ASP source, or an XSLT template: each can hold a feed's markup without being one.
+const nonFeedDocumentRegex =
+  /<(?:(?:!doctype\s+html|html|head|body)[\s>]|\?php\b|\?\s(?!\s*xml)|%|xsl:)/i
+
+const findFeedRootIndex = (document: string): number => {
+  for (const match of document.matchAll(rootElementRegex)) {
+    if (match[1]) {
+      return match.index
+    }
+  }
+
+  return -1
+}
+
+// Some prologs break the XML parser or hide the root from it: a stylesheet instruction with an odd
+// quote, a DOCTYPE with parameter entities, a stray `<br>`. The feed below is fine, so a document
+// that failed is parsed once more from its root element.
+export const parseFromRootOnError = <T>(document: string, parse: (document: string) => T): T => {
+  try {
+    return parse(document)
+  } catch (error) {
+    const isUnreadable = error instanceof MalformedError || error instanceof ParseError
+
+    if (!isUnreadable || !isString(document)) {
+      throw error
+    }
+
+    const rootIndex = findFeedRootIndex(document)
+
+    if (rootIndex < 1 || nonFeedDocumentRegex.test(document.slice(0, rootIndex))) {
+      throw error
+    }
+
+    return parse(document.slice(rootIndex))
   }
 }
 

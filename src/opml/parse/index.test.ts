@@ -98,6 +98,14 @@ describe('parse', () => {
     expect(parse(value)).toEqual(expected)
   })
 
+  it('should parse a document behind a stray tag before the XML declaration', () => {
+    const value =
+      '<br><?xml version="1.0"?><opml version="2.0"><body><outline text="First"/></body></opml>'
+    const expected = { body: { outlines: [{ text: 'First' }] } }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   describe('error types', () => {
     it('should throw ParseError for empty string input', () => {
       const throwing = () => parse('')
