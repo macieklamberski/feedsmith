@@ -87,8 +87,14 @@ const trailingSeparatorsRegex = /^([\s\S]*[^\s,\-|/:;])[\s,\-|/:;]*$/
 const mailtoQueryRegex =
   /^(?<lines>[\s\S]*[\n\r\u2028\u2029])?(?<address>[^?\n\r\u2028\u2029]*)\?.*$/
 const closingTagRegex = /<\/[a-z][a-z0-9]*\s*>/i
-const tagRegex = /<\/?[a-z][a-z0-9]*(?:\s[^<>]*)?\/?>/gi
-const anchorHrefRegex = /<a\s[^<>]*?href\s*=\s*(?:"([^"]*)"|'([^']*)')/gi
+// A quoted attribute value is taken whole, since it may hold a `>`. Outside quotes a `<` ends the
+// tag, so a run of unclosed openings stays linear.
+const tagRegex = /<\/?[a-z][a-z0-9]*(?:\s(?:"[^"]*"|'[^']*'|[^<>"'])*)?\/?>/gi
+const anchorHrefRegex = /<a\s(?:"[^"]*"|'[^']*'|[^<>"'])*?href\s*=\s*(?:"([^"]*)"|'([^']*)')/gi
+// Cloudflare replaces an address with an anchor whose text is `[email protected]`. The lookahead
+// finds the class once: a second attribute run after it is quadratic on a repeated class.
+const cloudflareAnchorRegex =
+  /<a\s(?=(?:"[^"]*"|'[^']*'|[^<>"'])*?class\s*=\s*["']__cf_email__["'])(?:"[^"]*"|'[^']*'|[^<>"'])*>[^<]*<\/a\s*>/gi
 
 export const stripMailto = (value: string): string => {
   const stripped = value.replace(mailtoRegex, '')
@@ -281,8 +287,9 @@ const parsePlainPerson = (raw: string): RssFeed.Person | undefined => {
 const parseMarkupPerson = (raw: string): RssFeed.Person | undefined => {
   const emails: Array<string> = []
   const links: Array<string> = []
+  const markup = raw.replace(cloudflareAnchorRegex, ' ')
 
-  for (const match of raw.matchAll(anchorHrefRegex)) {
+  for (const match of markup.matchAll(anchorHrefRegex)) {
     const href = (match[1] ?? match[2]).trim()
     const email = stripMailto(href)
 
@@ -296,7 +303,7 @@ const parseMarkupPerson = (raw: string): RssFeed.Person | undefined => {
     }
   }
 
-  const text = raw.replace(tagRegex, ' ').split(whitespaceRegex).join(' ').trim()
+  const text = markup.replace(tagRegex, ' ').split(whitespaceRegex).join(' ').trim()
   const person = text ? parsePlainPerson(text) : undefined
   const anchorEmail = emails.length === 1 ? emails[0] : undefined
   const anchorLink = links.length === 1 ? links[0] : undefined
