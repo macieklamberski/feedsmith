@@ -939,12 +939,14 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
   }
 }
 
-// An unclosed comment runs to the end of the document, which also keeps a run of openers linear.
-const rootElementRegex = /<!--[\s\S]*?(?:-->|$)|<(?:[\w.-]+:)?(rss|feed|rdf|opml)[\s>]/gi
-// A web page, PHP or ASP source and an XSLT template can each hold a feed's markup without being
-// one.
+// Skips comments and CDATA, where a root is only quoted. An unclosed one runs to the end of the
+// document, which also keeps a run of openers linear.
+const rootElementRegex =
+  /<!--[\s\S]*?(?:-->|$)|<!\[CDATA\[[\s\S]*?(?:\]\]>|$)|<(?:[\w.-]+:)?(rss|feed|rdf|opml)[\s>]/gi
+// A web page, a sample in preformatted text, PHP or ASP source and an XSLT template can each hold a
+// feed's markup without being one.
 const nonFeedDocumentRegex =
-  /<(?:(?:!doctype\s+html|html|head|body)[\s>]|\?php\b|\?\s(?!\s*xml)|%|xsl:)/i
+  /<(?:(?:!doctype\s+html|(?:[\w.-]+:)?(?:html|head|body)|pre|code|textarea|xmp)[\s>]|\?(?!\s*xml)|%)|1999\/XSL\/Transform/i
 
 const findFeedRootIndex = (document: string): number => {
   for (const match of document.matchAll(rootElementRegex)) {

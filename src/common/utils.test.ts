@@ -3856,9 +3856,19 @@ describe('parseFromRootOnError', () => {
     { label: 'a web page', value: '<html><body><rss>a</rss></body></html>' },
     { label: 'a page with only a doctype', value: '<!DOCTYPE html><p>Feed</p><rss>a</rss>' },
     { label: 'PHP source', value: "<?php echo '<rss>a</rss>' ?>" },
-    { label: 'PHP source with a short tag', value: "<? echo '<rss>a</rss>' ?>" },
+    { label: 'PHP source with a short tag', value: "<?echo '<rss>a</rss>' ?>" },
     { label: 'ASP source', value: '<% Response.Buffer = true %><rss>a</rss>' },
-    { label: 'an XSLT template', value: '<xsl:template match="/"><rss>a</rss></xsl:template>' },
+    {
+      label: 'an XHTML page with a prefix',
+      value: '<h:html><h:body><rss>a</rss></h:body></h:html>',
+    },
+    { label: 'a sample in preformatted text', value: '<p>Feed</p><pre><rss>a</rss></pre>' },
+    {
+      label: 'an XSLT template',
+      value:
+        '<t:transform xmlns:t="http://www.w3.org/1999/XSL/Transform"><rss>a</rss></t:transform>',
+    },
+    { label: 'a root quoted in CDATA', value: '<channel><![CDATA[<rss>a</rss>]]></channel>' },
     { label: 'a document with no root element', value: '<br><channel>a</channel>' },
     { label: 'a root inside an unclosed comment', value: '<br><!-- <rss>a</rss>' },
   ]
@@ -3879,8 +3889,10 @@ describe('parseFromRootOnError', () => {
     expect(throwing).toThrow(RangeError)
   })
 
-  it('should refuse a long run of comment openers in linear time', () => {
-    const value = '<!--'.repeat(200000)
+  const openers = ['<!--', '<![CDATA[']
+
+  it.each(openers)('should refuse a long run of %s in linear time', (opener) => {
+    const value = opener.repeat(200000)
     const throwing = () => parseFromRootOnError(value, parseClean)
 
     expect(throwing).toThrow(MalformedError)
