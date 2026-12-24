@@ -2,7 +2,7 @@ import { XMLParser } from 'fast-xml-parser'
 import { namespacePrefixes, namespaceUris, parserConfig } from '../../../common/config.js'
 import { DetectError, MalformedError, ParseError } from '../../../common/errors.js'
 import type { ParseMainOptions, Unreliable } from '../../../common/types.js'
-import { createNamespaceResolver } from '../../../common/utils.js'
+import { createNamespaceResolver, parseFromRootOnError } from '../../../common/utils.js'
 import locales from '../../../locales.json' with { type: 'json' }
 import type { AtomFeed } from '../common/types.js'
 import { detect as detectAtomFeed } from '../detect/index.js'
@@ -28,14 +28,10 @@ const parser = new XMLParser({
   updateTag: (name) => namespaceOptions.updateTag(name),
 })
 
-export const parse = <TDate = string>(
-  value: unknown,
+const parseContent = <TDate>(
+  value: string,
   options?: ParseMainOptions<TDate>,
 ): AtomFeed.Feed<TDate> => {
-  if (!detectAtomFeed(value)) {
-    throw new DetectError(locales.errors.invalidFeedFormat)
-  }
-
   let normalized: Unreliable
 
   try {
@@ -52,4 +48,15 @@ export const parse = <TDate = string>(
   }
 
   return parsed as AtomFeed.Feed<TDate>
+}
+
+export const parse = <TDate = string>(
+  value: unknown,
+  options?: ParseMainOptions<TDate>,
+): AtomFeed.Feed<TDate> => {
+  if (!detectAtomFeed(value)) {
+    throw new DetectError(locales.errors.invalidFeedFormat)
+  }
+
+  return parseFromRootOnError(value, (document) => parseContent(document, options))
 }

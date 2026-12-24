@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import { type XMLBuilder, XMLParser } from 'fast-xml-parser'
 import type { Nullish } from 'trousse'
 import { namespacePrefixes, namespaceUris } from './config.js'
+import { MalformedError } from './errors.js'
 import type { ParseUtilExact } from './types.js'
 import {
   createNamespaceResolver,
@@ -28,6 +29,7 @@ import {
   parseBoolean,
   parseCsvOf,
   parseDate,
+  parseFromRootOnError,
   parseJsonObject,
   parseNumber,
   parseSingular,
@@ -3825,6 +3827,75 @@ describe('hasNamespaceDeclaration', () => {
     const value = `<feed ${'xmlns:'.repeat(1000000)} xmlns="http://www.w3.org/2005/Atom"></feed>`
 
     expect(hasNamespaceDeclaration(value, uris)).toBe(true)
+  })
+})
+
+describe('parseFromRootOnError', () => {
+  const parseClean = (document: string) => {
+    if (!document.startsWith('<rss>')) {
+      throw new MalformedError('Broken')
+    }
+
+    return document
+  }
+
+  it('should keep the result of a document that parses', () => {
+    const value = '<rss>a</rss>'
+
+    expect(parseFromRootOnError(value, parseClean)).toBe(value)
+  })
+
+  it('should parse a document that failed again from its root element', () => {
+    const value = '<br><!-- <rss> --><?xml version="1.0"?><rss>a</rss>'
+    const expected = '<rss>a</rss>'
+
+    expect(parseFromRootOnError(value, parseClean)).toBe(expected)
+  })
+
+  const refused = [
+    { label: 'a web page', value: '<html><body><rss>a</rss></body></html>' },
+    { label: 'a page with only a doctype', value: '<!DOCTYPE html><p>Feed</p><rss>a</rss>' },
+    { label: 'PHP source', value: "<?php echo '<rss>a</rss>' ?>" },
+    { label: 'PHP source with a short tag', value: "<?echo '<rss>a</rss>' ?>" },
+    { label: 'ASP source', value: '<% Response.Buffer = true %><rss>a</rss>' },
+    {
+      label: 'an XHTML page with a prefix',
+      value: '<h:html><h:body><rss>a</rss></h:body></h:html>',
+    },
+    { label: 'a sample in preformatted text', value: '<p>Feed</p><pre><rss>a</rss></pre>' },
+    {
+      label: 'an XSLT template',
+      value:
+        '<t:transform xmlns:t="http://www.w3.org/1999/XSL/Transform"><rss>a</rss></t:transform>',
+    },
+    { label: 'a root quoted in CDATA', value: '<channel><![CDATA[<rss>a</rss>]]></channel>' },
+    { label: 'a document with no root element', value: '<br><channel>a</channel>' },
+    { label: 'a root inside an unclosed comment', value: '<br><!-- <rss>a</rss>' },
+  ]
+
+  it.each(refused)('should refuse $label', ({ value }) => {
+    const throwing = () => parseFromRootOnError(value, parseClean)
+
+    expect(throwing).toThrow(MalformedError)
+  })
+
+  it('should pass on an error the parser did not raise', () => {
+    const throwing = () => {
+      parseFromRootOnError('<br><rss>a</rss>', () => {
+        throw new RangeError('Invalid date')
+      })
+    }
+
+    expect(throwing).toThrow(RangeError)
+  })
+
+  const openers = ['<!--', '<![CDATA[']
+
+  it.each(openers)('should refuse a long run of %s in linear time', (opener) => {
+    const value = opener.repeat(200000)
+    const throwing = () => parseFromRootOnError(value, parseClean)
+
+    expect(throwing).toThrow(MalformedError)
   })
 })
 

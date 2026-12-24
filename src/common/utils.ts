@@ -19,6 +19,7 @@ import {
   trimObject,
   trimString,
 } from 'trousse'
+import { MalformedError, ParseError } from './errors.js'
 import type {
   DateAny,
   DateLike,
@@ -935,6 +936,48 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
     }
 
     return { transformTagName, transformAttributeName, attributeValueProcessor, updateTag }
+  }
+}
+
+// Skips comments and CDATA, where a root is only quoted. An unclosed one runs to the end of the
+// document, which also keeps a run of openers linear.
+const rootElementRegex =
+  /<!--[\s\S]*?(?:-->|$)|<!\[CDATA\[[\s\S]*?(?:\]\]>|$)|<(?:[\w.-]+:)?(rss|feed|rdf|opml)[\s>]/gi
+// A web page, a sample in preformatted text, PHP or ASP source and an XSLT template can each hold a
+// feed's markup without being one.
+const nonFeedDocumentRegex =
+  /<(?:(?:!doctype\s+html|(?:[\w.-]+:)?(?:html|head|body)|pre|code|textarea|xmp)[\s>]|\?(?!\s*xml)|%)|1999\/XSL\/Transform/i
+
+const findFeedRootIndex = (document: string): number => {
+  for (const match of document.matchAll(rootElementRegex)) {
+    if (match[1]) {
+      return match.index
+    }
+  }
+
+  return -1
+}
+
+// Some prologs break the XML parser or hide the root from it: a stylesheet instruction with an odd
+// quote, a DOCTYPE with parameter entities, a stray `<br>`. The feed below is fine, so a document
+// that failed is parsed once more from its root element.
+export const parseFromRootOnError = <T>(document: string, parse: (document: string) => T): T => {
+  try {
+    return parse(document)
+  } catch (error) {
+    const isUnreadable = error instanceof MalformedError || error instanceof ParseError
+
+    if (!isUnreadable || !isString(document)) {
+      throw error
+    }
+
+    const rootIndex = findFeedRootIndex(document)
+
+    if (rootIndex < 1 || nonFeedDocumentRegex.test(document.slice(0, rootIndex))) {
+      throw error
+    }
+
+    return parse(document.slice(rootIndex))
   }
 }
 

@@ -288,6 +288,13 @@ describe('parse', () => {
     expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
   })
 
+  it('should parse a feed behind a stylesheet instruction with an odd quote', () => {
+    const value = `<?xml-stylesheet href="/atom.xsl" type="text/xsl media="all"?><feed xmlns="http://www.w3.org/2005/Atom"><id>urn:uuid:1</id></feed>`
+    const expected = { id: 'urn:uuid:1' }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   describe('error types', () => {
     it('should throw DetectError for non-feed input', () => {
       const throwing = () => parse('not a feed')
