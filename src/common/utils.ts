@@ -85,8 +85,8 @@ export const retrieveRdfResourceOrText = <T>(
 const valueNodeRegex = /^\s*<[a-z_][\w.-]*:[a-z_][\w.-]*[\s/>]/i
 
 // A Dublin Core property can hold a value node in place of a literal: an rdf:Description or a typed
-// node such as foaf:Person, with the value string in rdf:value.
-// See: https://web.archive.org/web/20110101182532/http://dublincore.org/documents/dc-rdf/, section 4.6.
+// node such as foaf:Person, with the value string in rdf:value (DC-RDF §4.6).
+// See: https://web.archive.org/web/20110101182532/http://dublincore.org/documents/dc-rdf/.
 export const retrieveRdfValueNode = (value: Unreliable): Unreliable => {
   const text = retrieveText(value)
 

@@ -4517,6 +4517,43 @@ describe('parse', () => {
 
         expect(parse(value)).toEqual(expected)
       })
+
+      it('should read rdf:value from rdf:Description in dc:subject (RW-NS30)', () => {
+        const value = `
+          <?xml version="1.0" encoding="UTF-8"?>
+          <rss version="2.0"
+            xmlns:dc="http://purl.org/dc/elements/1.1/"
+            xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+            xmlns:taxo="http://purl.org/rss/1.0/modules/taxonomy/"
+          >
+            <channel>
+              <title>Normativa</title>
+              <item>
+                <title>Ley 1/2024</title>
+                <dc:subject>
+                  <rdf:Description>
+                    <taxo:topic rdf:resource="https://example.com/category/leyes" />
+                    <rdf:value>Leyes ordinarias</rdf:value>
+                  </rdf:Description>
+                </dc:subject>
+              </item>
+            </channel>
+          </rss>
+        `
+        const expected = {
+          title: 'Normativa',
+          items: [
+            {
+              title: 'Ley 1/2024',
+              dc: {
+                subjects: ['Leyes ordinarias'],
+              },
+            },
+          ],
+        }
+
+        expect(parse(value)).toEqual(expected)
+      })
     })
 
     describe('concatenated and malformed XML', () => {
