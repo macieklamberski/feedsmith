@@ -2245,6 +2245,72 @@ describe('generateXml', () => {
     expect(generateXml(mockBuilder, value)).toBe(expected)
   })
 
+  it('should keep an apostrophe entity inside CDATA', () => {
+    const value = '<![CDATA[Don&apos;t]]>'
+    const expected = '<?xml version="1.0" encoding="utf-8"?>\n<root><![CDATA[Don&apos;t]]></root>'
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
+  it('should replace an apostrophe entity after a CDATA section', () => {
+    const value = '<![CDATA[Don&apos;t]]>don&apos;t'
+    const expected =
+      '<?xml version="1.0" encoding="utf-8"?>\n<root><![CDATA[Don&apos;t]]>don\'t</root>'
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
+  it('should keep an apostrophe entity in a single-quoted attribute of raw markup', () => {
+    const value = "<p title='Don&apos;t'>don&apos;t</p>"
+    const expected =
+      '<?xml version="1.0" encoding="utf-8"?>\n<root><p title=\'Don&apos;t\'>don\'t</p></root>'
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
+  it('should remove a control character from text', () => {
+    const value = 'a\u0008b'
+    const expected = '<?xml version="1.0" encoding="utf-8"?>\n<root>ab</root>'
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
+  it('should remove a control character inside CDATA', () => {
+    const value = '<![CDATA[a\u0008b]]>'
+    const expected = '<?xml version="1.0" encoding="utf-8"?>\n<root><![CDATA[ab]]></root>'
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
+  it('should keep CDATA closed when a control character splits its terminator', () => {
+    const value = '<![CDATA[a]]\u0008>b]]>'
+    const expected =
+      '<?xml version="1.0" encoding="utf-8"?>\n<root><![CDATA[a]]]]><![CDATA[>b]]></root>'
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
+  it('should remove a noncharacter', () => {
+    const value = 'a\uFFFEb\uFFFFc'
+    const expected = '<?xml version="1.0" encoding="utf-8"?>\n<root>abc</root>'
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
+  it('should keep tabs and line breaks', () => {
+    const value = 'a\tb\nc\rd'
+    const expected = '<?xml version="1.0" encoding="utf-8"?>\n<root>a\tb\nc\rd</root>'
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
+  it('should handle a long run of unclosed CDATA openings', () => {
+    const openings = '<![CDATA['.repeat(100000)
+    const value = `don&apos;t\u0008${openings}`
+
+    expect(generateXml(mockBuilder, value)).toContain(openings)
+  })
+
   it('should handle empty value input', () => {
     const value = ''
     const expected = '<?xml version="1.0" encoding="utf-8"?>\n<root></root>'
