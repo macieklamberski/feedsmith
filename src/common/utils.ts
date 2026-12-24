@@ -28,11 +28,6 @@ import type {
   XmlStylesheet,
 } from './types.js'
 
-// Elements read through their children. Renaming one for its own default namespace would leave the
-// children behind under names no parser reads: an RSS item with `<author xmlns="...atom"><name>`
-// would lose its author.
-const containerTagNames = new Set(['author', 'channel', 'entry', 'item', 'owner'])
-
 type NamespaceHooks = {
   transformTagName: (name: string) => string
   transformAttributeName: (name: string) => string
@@ -833,10 +828,10 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
       const attrName = rawAttrName.toLowerCase()
 
       if (attrName === 'xmlns') {
-        // Only the root's default namespace is recorded. One declared deeper scopes to its subtree,
-        // and applying it document wide would rename every later element: a feed carrying
-        // `<link xmlns="...atom"/>` in its channel would lose the items after it. updateTag
-        // resolves such a default for the declaring element alone.
+        // Only the root's default namespace is honored. A default declared deeper scopes to its own
+        // subtree, which the parser gives no way to track, and applying it document wide would
+        // rename every later element: a feed carrying `<atom:link xmlns="...atom"/>` inside its
+        // channel would lose the items after it.
         if (tagsSeen === 1 && defaultCanonical === undefined) {
           defaultCanonical = resolveUri(value)
 
@@ -915,16 +910,16 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
     // usually already canonical, so every unchanged path returns the same string without
     // allocating.
     const updateTag = (tagName: string, _path: unknown, attributes: Unreliable) => {
-      // A default namespace declared below the root renames the element that declares it and no
-      // other: the parser gives no way to track its scope over the children.
-      const ownDefault = attributes?.['@xmlns']
-
-      if (isString(ownDefault) && !tagName.includes(':') && !containerTagNames.has(tagName)) {
-        const canonical = resolveUri(ownDefault)
-
-        if (canonical) {
-          return `${canonical}:${tagName}`
-        }
+      // An unprefixed `<link xmlns="...atom" rel="hub" href="..."/>` is an Atom link, and read as
+      // the RSS one it hides the feed's own. Other elements that declare a default namespace keep
+      // their name: a renamed parent would leave its children behind.
+      if (
+        tagName === 'link' &&
+        attributes?.['@href'] &&
+        isString(attributes['@xmlns']) &&
+        resolveUri(attributes['@xmlns']) === 'atom'
+      ) {
+        return 'atom:link'
       }
 
       if (!hasRemapping) {
