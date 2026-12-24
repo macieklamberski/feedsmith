@@ -954,6 +954,30 @@ describe('parse', () => {
         expect(parse(value)).toEqual(expected)
       })
     })
+
+    it('should keep the channel link beside a link that declares the Atom namespace on itself', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>Blog</title>
+            <link xmlns="http://www.w3.org/2005/Atom" rel="hub" href="https://hub.example.com"/>
+            <link>https://example.com/</link>
+            <item>
+              <title>Post</title>
+              <author xmlns="http://www.w3.org/2005/Atom"><name>Ada</name></author>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Blog',
+        link: 'https://example.com/',
+        items: [{ title: 'Post', authors: [{ name: 'Ada' }] }],
+        atom: { links: [{ href: 'https://hub.example.com', rel: 'hub' }] },
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
   })
 
   // Edge cases and quirks observed in feeds found in the wild.
