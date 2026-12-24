@@ -1025,6 +1025,37 @@ describe('parse', () => {
       expect(parse(value)).toEqual(expected)
     })
 
+    it('should read an element that names a prefix as its namespace', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>News</title>
+            <link>https://example.com</link>
+            <link xmlns="atom" href="https://example.com/feed" rel="self"/>
+            <item>
+              <title>Post</title>
+              <creator xmlns="dc">Ann</creator>
+              <thumbnail xmlns="media" url="https://example.com/a.jpg"/>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'News',
+        link: 'https://example.com',
+        items: [
+          {
+            title: 'Post',
+            dc: { creators: ['Ann'] },
+            media: { thumbnails: [{ url: 'https://example.com/a.jpg' }] },
+          },
+        ],
+        atom: { links: [{ href: 'https://example.com/feed', rel: 'self' }] },
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
     it('should keep markup inside a creator that declares its own namespace', () => {
       const value = `
         <rss version="2.0">

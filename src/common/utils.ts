@@ -916,7 +916,9 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
     // allocating.
     const updateTag = (tagName: string, _path: unknown, attributes: Unreliable) => {
       if (isString(attributes?.['@xmlns'])) {
-        const canonical = resolveUri(attributes['@xmlns'])
+        // Some feeds write the prefix where the URI goes, as `<thumbnail xmlns="media">`.
+        const canonical =
+          resolveUri(attributes['@xmlns']) ?? attributes['@xmlns'].trim().toLowerCase()
 
         // An unprefixed `<link xmlns="...atom" rel="hub" href="..."/>` is an Atom link, and read as
         // the RSS one it hides the feed's own.
