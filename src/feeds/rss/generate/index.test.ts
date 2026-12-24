@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import { GenerateError } from '../../../common/errors.js'
 import type { DateLike } from '../../../common/types.js'
 import locales from '../../../locales.json' with { type: 'json' }
+import type { PodcastNs } from '../../../namespaces/podcast/common/types.js'
 import type { RssFeed } from '../common/types.js'
 import { parse } from '../parse/index.js'
 import { generate } from './index.js'
@@ -305,6 +306,85 @@ describe('generate', () => {
       <title>Episode 1</title>
       <podcast:episode>1</podcast:episode>
     </item>
+  </channel>
+</rss>
+`
+
+    expect(generate(value)).toEqual(expected)
+  })
+
+  it('should generate RSS item elements inside podcast:liveItem', () => {
+    const value = {
+      title: 'Live Podcast',
+      description: 'Test feed with a live stream',
+      podcast: {
+        liveItems: [
+          {
+            title: 'Live Show',
+            guid: {
+              value: 'https://example.com/live',
+            },
+            enclosures: [
+              {
+                url: 'https://example.com/livestream.mp3',
+                length: 312,
+                type: 'audio/mpeg',
+              },
+            ],
+            itunes: {
+              image: 'https://example.com/live.jpg',
+            },
+            status: 'live',
+            start: new Date('2021-09-26T13:30:00.000Z'),
+            contentLinks: [
+              {
+                href: 'https://example.com/html/livestream',
+                display: 'Listen Live!',
+              },
+            ],
+          },
+        ],
+      },
+    }
+    const expected = `<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:podcast="https://podcastindex.org/namespace/1.0">
+  <channel>
+    <title>Live Podcast</title>
+    <description>Test feed with a live stream</description>
+    <podcast:liveItem status="live" start="2021-09-26T13:30:00.000Z">
+      <title>Live Show</title>
+      <enclosure url="https://example.com/livestream.mp3" length="312" type="audio/mpeg"/>
+      <guid>https://example.com/live</guid>
+      <itunes:image href="https://example.com/live.jpg"/>
+      <podcast:contentLink href="https://example.com/html/livestream">Listen Live!</podcast:contentLink>
+    </podcast:liveItem>
+  </channel>
+</rss>
+`
+
+    expect(generate(value)).toEqual(expected)
+  })
+
+  it('should accept a PodcastNs.LiveItem with an unresolved date type', () => {
+    const composePodcast = <TDate extends DateLike>(
+      liveItem: PodcastNs.LiveItem<TDate>,
+    ): RssFeed.Feed<TDate>['podcast'] => {
+      return { liveItems: [liveItem] }
+    }
+    const value = {
+      title: 'Live Podcast',
+      description: 'Test feed with a live stream',
+      podcast: composePodcast({
+        status: 'live',
+        start: new Date('2021-09-26T13:30:00.000Z'),
+      }),
+    }
+    const expected = `<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:podcast="https://podcastindex.org/namespace/1.0">
+  <channel>
+    <title>Live Podcast</title>
+    <description>Test feed with a live stream</description>
+    <podcast:liveItem status="live" start="2021-09-26T13:30:00.000Z"/>
   </channel>
 </rss>
 `

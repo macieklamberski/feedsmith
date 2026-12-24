@@ -1198,15 +1198,27 @@
     ],
     "liveItems": [
       {
+        "title": "Live Episode",
+        "enclosures": [
+          {
+            "url": "https://example.com/live/stream.mp3",
+            "length": 0,
+            "type": "audio/mpeg"
+          }
+        ],
+        "guid": {
+          "value": "live-episode-2025-04-30",
+          "isPermaLink": false
+        },
+        "itunes": {
+          "image": "https://example.com/images/live-episode.jpg"
+        },
         "persons": [
           {
             "display": "Jane Smith",
             "group": "host"
           }
         ],
-        "status": "live",
-        "start": "2025-04-30T08:00:00.000Z",
-        "end": "2025-04-30T09:00:00.000Z",
         "contentLinks": [
           {
             "href": "https://example.com/live/chat",
@@ -1218,7 +1230,10 @@
           "protocol": "matrix",
           "accountId": "@livepodcast:live.example.com",
           "space": "#live-episode"
-        }
+        },
+        "status": "live",
+        "start": "2025-04-30T08:00:00.000Z",
+        "end": "2025-04-30T09:00:00.000Z"
       }
     ],
     "blocks": [{ "value": true }, { "value": false, "id": "test" }],
