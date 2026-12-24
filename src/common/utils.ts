@@ -941,7 +941,8 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
 
 // An unclosed comment runs to the end of the document, which also keeps a run of openers linear.
 const rootElementRegex = /<!--[\s\S]*?(?:-->|$)|<(?:[\w.-]+:)?(rss|feed|rdf|opml)[\s>]/gi
-// A web page, PHP or ASP source, or an XSLT template: each can hold a feed's markup without being one.
+// A web page, PHP or ASP source and an XSLT template can each hold a feed's markup without being
+// one.
 const nonFeedDocumentRegex =
   /<(?:(?:!doctype\s+html|html|head|body)[\s>]|\?php\b|\?\s(?!\s*xml)|%|xsl:)/i
 
