@@ -514,17 +514,16 @@ export const detectNamespaces = (value: unknown, recursive = false): Set<string>
     if (isPlainObject(current)) {
       // biome-ignore lint/suspicious/noForIn: Plain object; avoids per-call Object.keys allocation.
       for (const key in current) {
-        if (seenKeys?.has(key)) {
-          continue
-        }
+        // A repeated key adds no prefix of its own, but its value can still hold a new one.
+        if (!seenKeys?.has(key)) {
+          seenKeys?.add(key)
 
-        seenKeys?.add(key)
+          const keyWithoutAt = isXmlAttributeKey(key) ? key.slice(1) : key
+          const colonIndex = keyWithoutAt.indexOf(':')
 
-        const keyWithoutAt = isXmlAttributeKey(key) ? key.slice(1) : key
-        const colonIndex = keyWithoutAt.indexOf(':')
-
-        if (colonIndex > 0) {
-          namespaces.add(keyWithoutAt.slice(0, colonIndex))
+          if (colonIndex > 0) {
+            namespaces.add(keyWithoutAt.slice(0, colonIndex))
+          }
         }
 
         if (recursive) {
