@@ -872,6 +872,27 @@ describe('parseString', () => {
     )
   })
 
+  it('should ignore a CDATA start inside a comment', () => {
+    const value = '<!-- <![CDATA[ --><!-- remove --><![CDATA[content]]>'
+    const expected = 'content'
+
+    expect(parseString(value)).toBe(expected)
+  })
+
+  it('should ignore a CDATA end inside a comment', () => {
+    const value = '<!-- ]]> --><![CDATA[<!-- keep -->]]>'
+    const expected = '<!-- keep -->'
+
+    expect(parseString(value)).toBe(expected)
+  })
+
+  it('should ignore a CDATA end in the text before CDATA', () => {
+    const value = 'before ]]> <![CDATA[<!-- keep -->]]>'
+    const expected = 'before ]]> <!-- keep -->'
+
+    expect(parseString(value)).toBe(expected)
+  })
+
   it('should return number as string', () => {
     const value = 420
 

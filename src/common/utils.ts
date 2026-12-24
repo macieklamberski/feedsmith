@@ -168,11 +168,7 @@ const stripComments = (text: string): string => {
 
     if (cdataEndIndex === -1) {
       // Malformed CDATA: keep scanning the remainder as ordinary text.
-      const nextIndex = cdataIndex + cdataStartTag.length
-      if (commentIndex !== -1 && commentIndex < nextIndex) {
-        commentIndex = text.indexOf(commentStartTag, nextIndex)
-      }
-      cdataIndex = text.indexOf(cdataStartTag, nextIndex)
+      cdataIndex = text.indexOf(cdataStartTag, cdataIndex + cdataStartTag.length)
       continue
     }
 
