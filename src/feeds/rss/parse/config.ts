@@ -30,7 +30,6 @@ const sharedStopNodes = [
   'textinput.name',
   'textinput.link',
   ...itemStopNodes.map((node) => `item.${node}`),
-  ...itemStopNodes.map((node) => `podcast:liveitem.${node}`),
 ]
 
 export const stopNodes = [
@@ -54,4 +53,5 @@ export const stopNodes = [
   'rss.channel.skipdays.day',
   ...sharedStopNodes.map((node) => `rss.channel.${node}`),
   ...sharedStopNodes.map((node) => `rss.${node}`),
+  ...itemStopNodes.map((node) => `rss.channel.podcast:liveitem.${node}`),
 ]
