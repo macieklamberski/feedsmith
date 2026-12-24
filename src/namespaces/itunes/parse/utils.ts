@@ -3,11 +3,11 @@ import type { ParseUtilPartial } from '../../../common/types.js'
 import {
   isNonEmptyStringOrNumber,
   parseArrayOf,
-  parseBoolean,
   parseCsvOf,
   parseNumber,
   parseSingularOf,
   parseString,
+  parseWordBoolean,
   parseYesNoBoolean,
   retrieveText,
 } from '../../../common/utils.js'
@@ -43,24 +43,14 @@ export const parseOwner: ParseUtilPartial<ItunesNs.Owner> = (value) => {
 }
 
 export const parseExplicit: ParseUtilPartial<boolean> = (value) => {
-  const boolean = parseBoolean(value)
+  // There are also cases of "clean" and "f", but those are considered false.
+  const explicit = parseWordBoolean(value, explicitOrYesRegex)
 
-  if (boolean !== undefined) {
-    return boolean
-  }
-
-  if (!isString(value)) {
-    return
-  }
-
-  const string = parseString(value)
-
-  if (!string) {
+  if (explicit === undefined && isString(value)) {
     return false
   }
 
-  // There are also cases of "clean" and "f", but those are considered false.
-  return explicitOrYesRegex.test(string)
+  return explicit
 }
 
 export const parseDuration: ParseUtilPartial<number> = (value) => {
@@ -76,7 +66,6 @@ export const parseDuration: ParseUtilPartial<number> = (value) => {
     return
   }
 
-  // Handle HH:MM:SS and MM:SS format.
   const match = durationRegex.exec(string)
 
   if (match) {
@@ -86,8 +75,7 @@ export const parseDuration: ParseUtilPartial<number> = (value) => {
 }
 
 export const parseImage: ParseUtilPartial<string> = (value) => {
-  // Support non-standard format of the image tag where href is not provided in the @href attribute
-  // but rather provided as a node value.
+  // Some feeds write the image URL as the element's text, not in its href attribute.
   if (isNonEmptyStringOrNumber(value)) {
     return parseString(value)
   }

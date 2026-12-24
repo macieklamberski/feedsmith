@@ -22,7 +22,6 @@ import {
   hasEntities,
   hasNamespaceDeclaration,
   isNonEmptyStringOrNumber,
-  limitArray,
   parseArray,
   parseArrayOf,
   parseBoolean,
@@ -1796,6 +1795,13 @@ describe('parseArrayOf', () => {
     expect(parseArrayOf(value, parser, 10)).toEqual(expected)
   })
 
+  it('should return all items when limit is negative', () => {
+    const value = ['John', 'Jane', 'Jack']
+    const expected = ['John', 'Jane', 'Jack']
+
+    expect(parseArrayOf(value, parser, -1)).toEqual(expected)
+  })
+
   it('should return undefined when limit is 0', () => {
     const value = ['John', 'Jane', 'Jack']
 
@@ -1818,67 +1824,6 @@ describe('parseArrayOf', () => {
     const value = undefined
 
     expect(parseArrayOf(value, parser)).toBeUndefined()
-  })
-})
-
-describe('limitArray', () => {
-  it('should return original array when limit is undefined', () => {
-    const value = [1, 2, 3, 4, 5]
-    const expected = [1, 2, 3, 4, 5]
-
-    expect(limitArray(value, undefined)).toEqual(expected)
-  })
-
-  it('should return first N items when limit is provided', () => {
-    const value = [1, 2, 3, 4, 5]
-    const expected = [1, 2, 3]
-
-    expect(limitArray(value, 3)).toEqual(expected)
-  })
-
-  it('should return empty array when limit is 0', () => {
-    const value = [1, 2, 3, 4, 5]
-
-    expect(limitArray(value, 0)).toHaveLength(0)
-  })
-
-  it('should return all items when limit exceeds array length', () => {
-    const value = [1, 2, 3]
-    const expected = [1, 2, 3]
-
-    expect(limitArray(value, 10)).toEqual(expected)
-  })
-
-  it('should handle empty array', () => {
-    const value: Array<number> = []
-
-    expect(limitArray(value, 5)).toHaveLength(0)
-  })
-
-  it('should handle single item array with limit 1', () => {
-    const value = [1]
-
-    expect(limitArray(value, 1)).toEqual([1])
-  })
-
-  it('should handle single item array with limit 0', () => {
-    const value = [1]
-
-    expect(limitArray(value, 0)).toHaveLength(0)
-  })
-
-  it('should return original array when limit is negative', () => {
-    const value = [1, 2, 3, 4, 5]
-    const expected = [1, 2, 3, 4, 5]
-
-    expect(limitArray(value, -1)).toEqual(expected)
-  })
-
-  it('should return original array when limit is large negative number', () => {
-    const value = [1, 2, 3, 4, 5]
-    const expected = [1, 2, 3, 4, 5]
-
-    expect(limitArray(value, -10)).toEqual(expected)
   })
 })
 
@@ -3309,7 +3254,6 @@ describe('generateRdfResource', () => {
 describe('createNamespaceResolver', () => {
   const createParser = (primary?: Array<keyof typeof namespaceUris>, stopNodes?: Array<string>) => {
     const createNamespaceOptions = createNamespaceResolver({
-      namespaceUris,
       namespacePrefixes,
       primaryNamespaces: primary,
     })
@@ -3324,13 +3268,8 @@ describe('createNamespaceResolver', () => {
     }
   }
 
-  // One spelling per namespace, so a match can only come from folding.
   const parseFolded = (value: string) => {
     const createNamespaceOptions = createNamespaceResolver({
-      namespaceUris: {
-        ex: ['http://example.com/ns/'],
-        urnex: ['urn:example:ns'],
-      },
       namespacePrefixes: {
         'http://example.com/ns/': 'ex',
         'urn:example:ns': 'urnex',
@@ -3414,9 +3353,6 @@ describe('createNamespaceResolver', () => {
     expect(value).toEqual(expected)
   })
 
-  // A default namespace declared below the root scopes to its own subtree, which the
-  // parser gives no way to track; honoring it document wide would rename every later
-  // element and drop the entries that follow.
   it('should ignore a default namespace declared below the root', () => {
     const parse = createParser()
     const value = parse(
@@ -3530,11 +3466,8 @@ describe('createNamespaceResolver', () => {
     expect(parse(value)).toEqual(expected)
   })
 
-  it('should not seed a declaration past the scan cap', () => {
+  it('should rename an element but miss its stop node past the scan cap', () => {
     const parse = createParser(undefined, ['*.content:encoded'])
-    // The comment pushes the declaration past the 64KB seed window. The element still
-    // renames, since its own declaration arrives with its attributes, but the stop node
-    // missed it, so the content parses as structure instead of raw text.
     const value = `
       <rss>
         <!-- ${'x'.repeat(70000)} -->
@@ -3554,9 +3487,7 @@ describe('createNamespaceResolver', () => {
   })
 
   it('should fall back to a whole-document scan when no root element is found', () => {
-    const createNamespaceOptions = createNamespaceResolver({ namespaceUris, namespacePrefixes })
-    // Markup, but no element to anchor on, so the scan covers the whole string. Such a
-    // document is not a feed and never reaches the parser in practice.
+    const createNamespaceOptions = createNamespaceResolver({ namespacePrefixes })
     const options = createNamespaceOptions('<!-- xmlns:a="http://purl.org/dc/elements/1.1/" -->')
     const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: '@', ...options })
     const expected = { rss: { 'dc:title': 'T' } }
@@ -3564,15 +3495,10 @@ describe('createNamespaceResolver', () => {
     expect(parser.parse('<rss><a:title>T</a:title></rss>')).toEqual(expected)
   })
 
-  // A default namespace is an attribute value, which fast-xml-parser does not sanitize, so
-  // `constructor` and `__proto__` reach the prefix table as keys. Answering with an inherited
-  // member renames every element after the uri and the document stops being a feed.
   const inheritedMemberUris = ['constructor', '__proto__']
 
   it.each(inheritedMemberUris)('should not resolve %s to an inherited member', (uri) => {
-    const options = createNamespaceResolver({ namespaceUris, namespacePrefixes })(
-      `<rss xmlns="${uri}">`,
-    )
+    const options = createNamespaceResolver({ namespacePrefixes })(`<rss xmlns="${uri}">`)
     const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: '@', ...options })
     const expected = { rss: { '@xmlns': uri, title: 'T' } }
 
@@ -3580,9 +3506,7 @@ describe('createNamespaceResolver', () => {
   })
 
   it('should fall back to a whole-document scan when a comment never closes', () => {
-    const createNamespaceOptions = createNamespaceResolver({ namespaceUris, namespacePrefixes })
-    // The comment never closes, so no root can be found and the scan falls back to the
-    // whole string.
+    const createNamespaceOptions = createNamespaceResolver({ namespacePrefixes })
     const options = createNamespaceOptions('<!-- xmlns:a="http://purl.org/dc/elements/1.1/"')
     const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: '@', ...options })
     const expected = { rss: { 'dc:title': 'T' } }
@@ -3590,10 +3514,7 @@ describe('createNamespaceResolver', () => {
     expect(parser.parse('<rss><a:title>T</a:title></rss>')).toEqual(expected)
   })
 
-  // The scan matches `xmlns:` case-sensitively, so an uppercased declaration is only seen
-  // by the streaming recorder, after the element's own name was transformed; updateTag is
-  // what repairs the name afterwards.
-  it('should canonicalize a self-declared prefix the scan cannot see', () => {
+  it('should canonicalize an uppercased self-declared prefix the scan cannot see', () => {
     const parse = createParser()
     const value =
       '<rss><FOO:creator XMLNS:FOO="http://purl.org/dc/elements/1.1/">A</FOO:creator></rss>'
@@ -3638,7 +3559,11 @@ describe('createNamespaceResolver', () => {
       </rdf:RDF>
     `
 
-    expect(Object.keys(parse(value) as Record<string, unknown>)).toContain('rdf')
+    const expected = {
+      rdf: { '@xmlns:rdf': 'http://www.w3.org/1999/02/22-rdf-syntax-ns#', channel: 'T' },
+    }
+
+    expect(parse(value)).toEqual(expected)
   })
 
   it('should not leak declarations between parses', () => {
