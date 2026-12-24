@@ -1,15 +1,23 @@
-import { decodeHTML } from 'entities'
+import { decodeHTMLStrict } from 'entities'
 import type { XMLBuilder } from 'fast-xml-parser'
 import {
   coerceBoolean,
   coerceNumber,
   coerceSingular,
+  foldUri,
+  isBoolean,
+  isFiniteNumber,
   isJsonLike,
   isNonEmptyString,
   isNumber,
   isPlainObject,
   isPresent,
+  isString,
+  isValidDate,
+  parseJson,
+  setKey,
   trimObject,
+  trimString,
 } from 'trousse'
 import type {
   DateAny,
@@ -20,11 +28,30 @@ import type {
   XmlStylesheet,
 } from './types.js'
 
+type NamespaceHooks = {
+  transformTagName: (name: string) => string
+  transformAttributeName: (name: string) => string
+  attributeValueProcessor: (attrName: string, value: unknown) => unknown
+  updateTag: (tagName: string) => string
+}
+
+type NamespaceHooksFactory = (document?: string) => NamespaceHooks
+
+type NamespaceResolverOptions<T extends Record<string, Array<string>>> = {
+  namespaceUris: T
+  namespacePrefixes: Record<string, string>
+  primaryNamespaces?: Array<keyof T>
+}
+
+type GenerateXmlOptions = {
+  stylesheets?: Array<XmlStylesheet>
+}
+
 export const isNonEmptyStringOrNumber = (value: Unreliable): value is string | number => {
   return isNumber(value) || isNonEmptyString(value)
 }
 
-export const isXmlAttributeKey = (key: string) => {
+export const isXmlAttributeKey = (key: string): boolean => {
   // Matches the `@` (charCode 64) from attributeNamePrefix in config.ts.
   return key.charCodeAt(0) === 64
 }
@@ -74,7 +101,7 @@ export const trimArray = <T, R = T>(
     }
 
     if (!needsTrimming) {
-      return value as unknown as Array<R>
+      return value as Array<T & R>
     }
   }
 
@@ -90,7 +117,11 @@ export const trimArray = <T, R = T>(
     }
   }
 
-  return result.length > 0 ? result : undefined
+  if (result.length === 0) {
+    return
+  }
+
+  return result
 }
 
 const cdataStartTag = '<![CDATA['
@@ -98,7 +129,7 @@ const cdataEndTag = ']]>'
 const commentStartTag = '<!--'
 const commentEndTag = '-->'
 
-export const hasEntities = (text: string) => {
+export const hasEntities = (text: string): boolean => {
   const ampIndex = text.indexOf('&')
   return ampIndex !== -1 && text.indexOf(';', ampIndex) !== -1
 }
@@ -137,7 +168,7 @@ const decodeWithCdata = (text: string): string => {
   let currentIndex = text.indexOf(cdataStartTag)
 
   if (currentIndex === -1) {
-    return hasEntities(text) ? decodeHTML(text) : text
+    return hasEntities(text) ? decodeHTMLStrict(text) : text
   }
 
   let result = ''
@@ -146,14 +177,14 @@ const decodeWithCdata = (text: string): string => {
   while (currentIndex !== -1) {
     // Decode entities in text before CDATA.
     const textBefore = text.slice(lastIndex, currentIndex)
-    result += hasEntities(textBefore) ? decodeHTML(textBefore) : textBefore
+    result += hasEntities(textBefore) ? decodeHTMLStrict(textBefore) : textBefore
 
     // Find end of CDATA section.
     const endIndex = text.indexOf(cdataEndTag, currentIndex + cdataStartTag.length)
 
     if (endIndex === -1) {
       // Malformed - return original text decoded.
-      return hasEntities(text) ? decodeHTML(text) : text
+      return hasEntities(text) ? decodeHTMLStrict(text) : text
     }
 
     // Add CDATA content verbatim (without markers).
@@ -164,23 +195,21 @@ const decodeWithCdata = (text: string): string => {
 
   // Decode entities in remaining text after last CDATA.
   const textAfter = text.slice(lastIndex)
-  result += hasEntities(textAfter) ? decodeHTML(textAfter) : textAfter
+  result += hasEntities(textAfter) ? decodeHTMLStrict(textAfter) : textAfter
 
   return result
 }
 
 export const parseString: ParseUtilExact<string> = (value) => {
-  if (typeof value === 'string') {
-    if (value === '') {
+  if (isString(value)) {
+    if (!value) {
       return
     }
 
-    const string = decodeWithCdata(stripComments(value)).trim()
-
-    return string || undefined
+    return trimString(decodeWithCdata(stripComments(value)))
   }
 
-  if (typeof value === 'number') {
+  if (isNumber(value)) {
     return value.toString()
   }
 }
@@ -190,28 +219,36 @@ export const parseString: ParseUtilExact<string> = (value) => {
 // it: JSON Feed's `content_html`, whose string comes straight out of JSON.parse, and Atom's xhtml
 // constructs, whose entities stand for literal characters.
 export const parseVerbatimString: ParseUtilExact<string> = (value) => {
-  if (typeof value === 'string') {
-    if (value === '') {
+  if (isString(value)) {
+    if (!value) {
       return
     }
 
-    const string = value.trim()
-
-    return string || undefined
+    return trimString(value)
   }
 
-  if (typeof value === 'number') {
+  if (isNumber(value)) {
     return value.toString()
   }
 }
 
+// A raw XML value still carries its CDATA markers, comments and entities, so a string is read
+// through parseString before it is coerced.
 export const parseNumber: ParseUtilExact<number> = (value) => {
+  if (isString(value)) {
+    return coerceNumber(parseString(value))
+  }
+
   return coerceNumber(value)
 }
 
 const yesRegex = /^\p{White_Space}*yes\p{White_Space}*$/iu
 
 export const parseBoolean: ParseUtilExact<boolean> = (value) => {
+  if (isString(value)) {
+    return coerceBoolean(parseString(value))
+  }
+
   return coerceBoolean(value)
 }
 
@@ -222,8 +259,14 @@ export const parseYesNoBoolean: ParseUtilExact<boolean> = (value) => {
     return boolean
   }
 
-  if (isNonEmptyString(value)) {
-    return yesRegex.test(value)
+  if (!isString(value)) {
+    return
+  }
+
+  const string = parseString(value)
+
+  if (string) {
+    return yesRegex.test(string)
   }
 }
 
@@ -299,7 +342,7 @@ export const limitArray = <T>(array: Array<T>, limit: number | undefined): Array
   return array.slice(0, limit)
 }
 
-export const parseSingular = <T>(value: T | Array<T>): T => {
+export const parseSingular = <T>(value: T | Array<T>): T | undefined => {
   return coerceSingular(value)
 }
 
@@ -360,15 +403,17 @@ export const generateXmlStylesheet = (stylesheet: XmlStylesheet): string | undef
   return `<?xml-stylesheet${attributes}?>`
 }
 
+const aposEntityRegex = /&apos;/g
+
 export const generateXml = (
   builder: XMLBuilder,
   value: string,
-  options?: { stylesheets?: Array<XmlStylesheet> },
+  options?: GenerateXmlOptions,
 ): string => {
   let body = builder.build(value)
 
   if (body.includes('&apos;')) {
-    body = body.replace(/&apos;/g, "'")
+    body = body.replace(aposEntityRegex, "'")
   }
 
   let declaration = '<?xml version="1.0" encoding="utf-8"?>'
@@ -393,20 +438,20 @@ export const generateRfc822Date: GenerateUtil<DateLike> = (value) => {
     return
   }
 
-  const isString = typeof value === 'string'
+  const isStringValue = isString(value)
 
-  if (isString && !isNonEmptyString(value)) {
+  if (isStringValue && !isNonEmptyString(value)) {
     return
   }
 
-  const date = isString ? new Date(value) : value
-  const isValid = !Number.isNaN(date.getTime())
+  const date = isStringValue ? new Date(value) : value
+  const isValid = isValidDate(date)
 
   if (isValid) {
     return date.toUTCString()
   }
 
-  if (isString) {
+  if (isStringValue) {
     return value
   }
 }
@@ -421,32 +466,32 @@ export const generateRfc3339Date: GenerateUtil<DateLike> = (value) => {
     return
   }
 
-  const isString = typeof value === 'string'
+  const isStringValue = isString(value)
 
-  if (isString && !isNonEmptyString(value)) {
+  if (isStringValue && !isNonEmptyString(value)) {
     return
   }
 
-  const date = isString ? new Date(value) : value
-  const isValid = !Number.isNaN(date.getTime())
+  const date = isStringValue ? new Date(value) : value
+  const isValid = isValidDate(date)
 
   if (isValid) {
     return date.toISOString()
   }
 
-  if (isString) {
+  if (isStringValue) {
     return value
   }
 }
 
 export const generateBoolean: GenerateUtil<boolean> = (value) => {
-  if (typeof value === 'boolean') {
+  if (isBoolean(value)) {
     return value
   }
 }
 
 export const generateYesNoBoolean: GenerateUtil<boolean> = (value) => {
-  if (typeof value !== 'boolean') {
+  if (!isBoolean(value)) {
     return
   }
 
@@ -527,7 +572,7 @@ export const generatePlainString: GenerateUtil<string> = (value) => {
 }
 
 export const generateNumber: GenerateUtil<number> = (value) => {
-  if (typeof value === 'number' && Number.isFinite(value)) {
+  if (isFiniteNumber(value)) {
     return value
   }
 }
@@ -568,10 +613,61 @@ export const generateNamespaceAttrs = (
       namespaceAttrs = {}
     }
 
-    namespaceAttrs[`@xmlns:${prefix}`] = namespaceUris[prefix][0]
+    setKey(namespaceAttrs, `@xmlns:${prefix}`, namespaceUris[prefix][0])
   }
 
   return namespaceAttrs
+}
+
+const reservedPrefixes = ['xmlns', 'xml']
+
+// Read from right after an `xmlns` token: an optional prefix, then the quoted value. An attribute
+// value cannot hold `<`, so a stray quote never reads past the next tag.
+const declarationValueRegex = /(?::[\w.-]*)?\s*=\s*(?:"([^"<]*)"|'([^'<]*)')/y
+
+type UriSets = {
+  exact: Set<string>
+  folded: Set<string>
+}
+
+// Callers pass the same config lists on every call, so each list is folded once.
+const uriSetsCache = new WeakMap<Array<string>, UriSets>()
+
+// Whether the document declares one of the URIs as a namespace, in any spelling the fold covers.
+// Most declarations spell a listed URI as written, so the exact lookup spares them the fold.
+export const hasNamespaceDeclaration = (document: string, uris: Array<string>): boolean => {
+  let uriSets = uriSetsCache.get(uris)
+
+  if (!uriSets) {
+    uriSets = {
+      exact: new Set(uris.map((uri) => uri.toLowerCase())),
+      folded: new Set(uris.map(foldUri)),
+    }
+    uriSetsCache.set(uris, uriSets)
+  }
+
+  let index = document.indexOf('xmlns')
+
+  while (index !== -1) {
+    declarationValueRegex.lastIndex = index + 5
+    const match = declarationValueRegex.exec(document)
+
+    if (match) {
+      const value = match[1] ?? match[2]
+
+      if (uriSets.exact.has(value.trim().toLowerCase())) {
+        return true
+      }
+
+      if (uriSets.folded.has(foldUri(value))) {
+        return true
+      }
+    }
+
+    index = document.indexOf('xmlns', index + 5)
+  }
+
+  return false
 }
 
 // Renames namespace prefixes to their canonical form while the document is being parsed, so stop
@@ -586,29 +682,46 @@ export const generateNamespaceAttrs = (
 //
 // The map is flat and first-wins: real feeds declare namespaces once, on the root, and re-binding a
 // prefix deeper in a document has no observed usage. Add scope tracking if such feeds ever appear.
-export const createNamespaceResolver = <T extends Record<string, Array<string>>>(options: {
-  namespaceUris: T
-  namespacePrefixes: Record<string, string>
-  primaryNamespaces?: Array<keyof T>
-}) => {
+export const createNamespaceResolver = <T extends Record<string, Array<string>>>(
+  options: NamespaceResolverOptions<T>,
+): NamespaceHooksFactory => {
   const { namespaceUris, namespacePrefixes, primaryNamespaces } = options
 
-  const primaryUris = new Set(
-    primaryNamespaces?.flatMap((key) => {
-      return namespaceUris[key]?.map((uri) => uri.toLowerCase()) ?? []
-    }),
-  )
+  const exactPrefixes: Record<string, string> = Object.create(null)
+  const foldedPrefixes: Record<string, string> = Object.create(null)
+
+  for (const [uri, prefix] of Object.entries(namespacePrefixes)) {
+    setKey(exactPrefixes, uri.toLowerCase(), prefix)
+    setKey(foldedPrefixes, foldUri(uri), prefix)
+  }
+
+  const primaryKeys = primaryNamespaces?.flatMap((key) => namespaceUris[key] ?? []) ?? []
+  const exactPrimaryUris = new Set(primaryKeys.map((uri) => uri.toLowerCase()))
+  const primaryUris = new Set(primaryKeys.map(foldUri))
 
   // Canonical prefix for the URI, or an empty string when the URI is a primary namespace, whose
-  // elements go unprefixed. Undefined means the URI is not recognized.
+  // elements go unprefixed. Undefined means the URI is not recognized. Most declarations spell a
+  // listed URI as written, so the exact lookup spares them the fold.
   const resolveUri = (uri: string): string | undefined => {
-    const normalized = uri.trim().toLowerCase()
+    const lowercased = uri.trim().toLowerCase()
 
-    if (primaryUris.has(normalized)) {
+    if (exactPrimaryUris.has(lowercased)) {
       return ''
     }
 
-    return namespacePrefixes[normalized]
+    const exact = exactPrefixes[lowercased]
+
+    if (exact !== undefined) {
+      return exact
+    }
+
+    const folded = foldUri(uri)
+
+    if (primaryUris.has(folded)) {
+      return ''
+    }
+
+    return foldedPrefixes[folded]
   }
 
   // Far above the deepest alternate-prefix declaration observed in real feeds.
@@ -708,7 +821,7 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
       // written, so both cases are checked.
       const firstCharCode = rawAttrName.charCodeAt(0)
 
-      if ((firstCharCode !== 120 && firstCharCode !== 88) || typeof value !== 'string') {
+      if ((firstCharCode !== 120 && firstCharCode !== 88) || !isString(value)) {
         return
       }
 
@@ -762,7 +875,7 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
 
       const prefix = lowered.slice(0, colonIndex)
 
-      if (prefix === 'xmlns' || prefix === 'xml') {
+      if (reservedPrefixes.includes(prefix)) {
         return lowered
       }
 
@@ -774,7 +887,7 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
 
       const local = lowered.slice(colonIndex + 1)
 
-      return canonical === '' ? local : `${canonical}:${local}`
+      return canonical ? `${canonical}:${local}` : local
     }
 
     const transformTagName = (name: string) => {
@@ -818,7 +931,7 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
 
       const local = tagName.slice(colonIndex + 1)
 
-      return canonical === '' ? local : `${canonical}:${local}`
+      return canonical ? `${canonical}:${local}` : local
     }
 
     return { transformTagName, transformAttributeName, attributeValueProcessor, updateTag }
@@ -834,11 +947,9 @@ export const parseJsonObject = (value: unknown): unknown => {
     return
   }
 
-  try {
-    const parsed = JSON.parse(value)
+  const parsed = parseJson(value)
 
-    if (isPlainObject(parsed)) {
-      return parsed
-    }
-  } catch {}
+  if (isPlainObject(parsed)) {
+    return parsed
+  }
 }

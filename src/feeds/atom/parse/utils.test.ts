@@ -243,6 +243,19 @@ describe('escapeCdataSections', () => {
     expect(escapeCdataSections(value)).toBe(value)
   })
 
+  it('should leave an unterminated CDATA section after a terminated one untouched', () => {
+    const value = '<![CDATA[a < b]]> and <![CDATA[c < d'
+    const expected = 'a &lt; b and <![CDATA[c < d'
+
+    expect(escapeCdataSections(value)).toBe(expected)
+  })
+
+  it('should leave a long run of unterminated CDATA openers untouched in linear time', () => {
+    const value = '<![CDATA['.repeat(50000)
+
+    expect(escapeCdataSections(value)).toBe(value)
+  })
+
   it('should return a value without CDATA sections unchanged', () => {
     const value = '<p>a &lt; b</p>'
 
@@ -414,6 +427,10 @@ describe('parseTypedText', () => {
 })
 
 describe('parseText', () => {
+  it('should return undefined for a string holding only a comment', () => {
+    expect(parseText('<!-- note -->')).toBeUndefined()
+  })
+
   it('should parse simple string value', () => {
     const value = 'Simple text'
     const expected = { value: 'Simple text' }
@@ -429,8 +446,14 @@ describe('parseText', () => {
   })
 
   it('should parse object with text and type', () => {
-    const value = { '#text': 'HTML content', '@type': 'html' }
-    const expected = { value: 'HTML content', type: 'html' }
+    const value = {
+      '#text': 'HTML content',
+      '@type': 'html',
+    }
+    const expected = {
+      value: 'HTML content',
+      type: 'html',
+    }
 
     expect(parseText(value)).toEqual(expected)
   })
@@ -440,13 +463,19 @@ describe('parseText', () => {
       '#text': '<div xmlns="http://www.w3.org/1999/xhtml"><p>Rich content</p></div>',
       '@type': 'xhtml',
     }
-    const expected = { value: '<p>Rich content</p>', type: 'xhtml' }
+    const expected = {
+      value: '<p>Rich content</p>',
+      type: 'xhtml',
+    }
 
     expect(parseText(value)).toEqual(expected)
   })
 
   it('should return undefined for xhtml type with an empty div wrapper', () => {
-    const value = { '#text': '<xhtml:div/>', '@type': 'xhtml' }
+    const value = {
+      '#text': '<xhtml:div/>',
+      '@type': 'xhtml',
+    }
 
     expect(parseText(value)).toBeUndefined()
   })
@@ -627,6 +656,10 @@ describe('parseText', () => {
 })
 
 describe('parseContent', () => {
+  it('should return undefined for a string holding only a comment', () => {
+    expect(parseContent('<!-- note -->')).toBeUndefined()
+  })
+
   it('should parse simple string value', () => {
     const value = 'Simple content'
     const expected = { value: 'Simple content' }
@@ -659,7 +692,10 @@ describe('parseContent', () => {
   // Unlike parseText, which drops the whole construct when nothing is left, parseContent
   // keeps the remaining attributes, so an empty wrapper yields a content without a value.
   it('should keep the type but drop the value for a self-closing div wrapper', () => {
-    const value = { '#text': '<xhtml:div/>', '@type': 'xhtml' }
+    const value = {
+      '#text': '<xhtml:div/>',
+      '@type': 'xhtml',
+    }
     const expected = { type: 'xhtml' }
 
     expect(parseContent(value)).toEqual(expected)
@@ -1633,43 +1669,6 @@ describe('parseEntry', () => {
     expect(parseEntry(value)).toEqual(expected)
   })
 
-  it('should handle psc namespace', () => {
-    const value = {
-      id: { '#text': 'urn:uuid:1225c695-cfb8-4ebb-aaaa-80da344efa6a' },
-      title: { '#text': 'Podcast Episode Entry' },
-      'psc:chapters': {
-        'psc:chapter': [
-          {
-            '@start': '00:00:00.000',
-            '@title': 'Introduction',
-          },
-          {
-            '@start': '00:03:15.000',
-            '@title': 'Discussion',
-          },
-        ],
-      },
-    }
-    const expected = {
-      id: 'urn:uuid:1225c695-cfb8-4ebb-aaaa-80da344efa6a',
-      title: { value: 'Podcast Episode Entry' },
-      psc: {
-        chapters: [
-          {
-            start: '00:00:00.000',
-            title: 'Introduction',
-          },
-          {
-            start: '00:03:15.000',
-            title: 'Discussion',
-          },
-        ],
-      },
-    }
-
-    expect(parseEntry(value)).toEqual(expected)
-  })
-
   it('should handle dcterms namespace in entry', () => {
     const value = {
       id: { '#text': 'urn:uuid:1225c695-cfb8-4ebb-aaaa-80da344efa6a' },
@@ -1723,6 +1722,43 @@ describe('parseEntry', () => {
     expect(parseEntry(value)).toEqual(expected)
   })
 
+  it('should handle psc namespace', () => {
+    const value = {
+      id: { '#text': 'urn:uuid:1225c695-cfb8-4ebb-aaaa-80da344efa6a' },
+      title: { '#text': 'Podcast Episode Entry' },
+      'psc:chapters': {
+        'psc:chapter': [
+          {
+            '@start': '00:00:00.000',
+            '@title': 'Introduction',
+          },
+          {
+            '@start': '00:03:15.000',
+            '@title': 'Discussion',
+          },
+        ],
+      },
+    }
+    const expected = {
+      id: 'urn:uuid:1225c695-cfb8-4ebb-aaaa-80da344efa6a',
+      title: { value: 'Podcast Episode Entry' },
+      psc: {
+        chapters: [
+          {
+            start: '00:00:00.000',
+            title: 'Introduction',
+          },
+          {
+            start: '00:03:15.000',
+            title: 'Discussion',
+          },
+        ],
+      },
+    }
+
+    expect(parseEntry(value)).toEqual(expected)
+  })
+
   it('should handle media namespace', () => {
     const value = {
       id: { '#text': 'urn:uuid:1225c695-cfb8-4ebb-aaaa-80da344efa6a' },
@@ -1740,17 +1776,19 @@ describe('parseEntry', () => {
     expect(parseEntry(value)).toEqual(expected)
   })
 
-  it('should handle georss namespace', () => {
+  it('should handle prism namespace', () => {
     const value = {
       id: { '#text': 'urn:uuid:1225c695-cfb8-4ebb-aaaa-80da344efa6a' },
       title: { '#text': 'Example Entry' },
-      'georss:point': { '#text': '42.3601 -71.0589' },
+      'prism:volume': { '#text': '24' },
+      'prism:startingpage': { '#text': '975' },
     }
     const expected = {
       id: 'urn:uuid:1225c695-cfb8-4ebb-aaaa-80da344efa6a',
       title: { value: 'Example Entry' },
-      georss: {
-        point: { lat: 42.3601, lng: -71.0589 },
+      prism: {
+        volume: '24',
+        startingPage: '975',
       },
     }
 
@@ -1809,6 +1847,23 @@ describe('parseEntry', () => {
       yt: {
         videoId: 'abc123',
         channelId: 'UCexample',
+      },
+    }
+
+    expect(parseEntry(value)).toEqual(expected)
+  })
+
+  it('should handle georss namespace', () => {
+    const value = {
+      id: { '#text': 'urn:uuid:1225c695-cfb8-4ebb-aaaa-80da344efa6a' },
+      title: { '#text': 'Example Entry' },
+      'georss:point': { '#text': '42.3601 -71.0589' },
+    }
+    const expected = {
+      id: 'urn:uuid:1225c695-cfb8-4ebb-aaaa-80da344efa6a',
+      title: { value: 'Example Entry' },
+      georss: {
+        point: { lat: 42.3601, lng: -71.0589 },
       },
     }
 
@@ -2136,21 +2191,6 @@ describe('parseFeed', () => {
     expect(parseFeed(value)).toEqual(expected)
   })
 
-  it('should handle sy namespace', () => {
-    const value = {
-      id: { '#text': 'urn:uuid:1225c695-cfb8-4ebb-aaaa-80da344efa6a' },
-      title: { '#text': 'Example Feed' },
-      'sy:updatefrequency': { '#text': '5' },
-    }
-    const expected = {
-      id: 'urn:uuid:1225c695-cfb8-4ebb-aaaa-80da344efa6a',
-      title: { value: 'Example Feed' },
-      sy: { updateFrequency: 5 },
-    }
-
-    expect(parseFeed(value)).toEqual(expected)
-  })
-
   it('should handle dcterms namespace in feed', () => {
     const value = {
       id: { '#text': 'urn:uuid:1225c695-cfb8-4ebb-aaaa-80da344efa6a' },
@@ -2170,18 +2210,31 @@ describe('parseFeed', () => {
     expect(parseFeed(value)).toEqual(expected)
   })
 
-  it('should handle yt namespace', () => {
+  it('should handle sy namespace', () => {
     const value = {
       id: { '#text': 'urn:uuid:1225c695-cfb8-4ebb-aaaa-80da344efa6a' },
       title: { '#text': 'Example Feed' },
-      'yt:channelid': { '#text': 'UCexample' },
+      'sy:updatefrequency': { '#text': '5' },
     }
     const expected = {
       id: 'urn:uuid:1225c695-cfb8-4ebb-aaaa-80da344efa6a',
       title: { value: 'Example Feed' },
-      yt: {
-        channelId: 'UCexample',
-      },
+      sy: { updateFrequency: 5 },
+    }
+
+    expect(parseFeed(value)).toEqual(expected)
+  })
+
+  it('should handle prism namespace', () => {
+    const value = {
+      id: { '#text': 'urn:uuid:1225c695-cfb8-4ebb-aaaa-80da344efa6a' },
+      title: { '#text': 'Example Feed' },
+      'prism:issn': { '#text': '1100-9233' },
+    }
+    const expected = {
+      id: 'urn:uuid:1225c695-cfb8-4ebb-aaaa-80da344efa6a',
+      title: { value: 'Example Feed' },
+      prism: { issn: '1100-9233' },
     }
 
     expect(parseFeed(value)).toEqual(expected)
@@ -2204,6 +2257,23 @@ describe('parseFeed', () => {
       admin: {
         errorReportsTo: 'mailto:webmaster@example.com',
         generatorAgent: 'https://example.com/generator?v=3.2',
+      },
+    }
+
+    expect(parseFeed(value)).toEqual(expected)
+  })
+
+  it('should handle yt namespace', () => {
+    const value = {
+      id: { '#text': 'urn:uuid:1225c695-cfb8-4ebb-aaaa-80da344efa6a' },
+      title: { '#text': 'Example Feed' },
+      'yt:channelid': { '#text': 'UCexample' },
+    }
+    const expected = {
+      id: 'urn:uuid:1225c695-cfb8-4ebb-aaaa-80da344efa6a',
+      title: { value: 'Example Feed' },
+      yt: {
+        channelId: 'UCexample',
       },
     }
 

@@ -1,5 +1,5 @@
 import { XMLValidator } from 'fast-xml-parser'
-import { escapeHtml, isNonEmptyString, isPlainObject, trimObject } from 'trousse'
+import { escapeHtml, isNonEmptyString, isPlainObject, isString, setKey, trimObject } from 'trousse'
 import { namespaceUris } from '../../../common/config.js'
 import type { DateLike } from '../../../common/types.js'
 import {
@@ -22,6 +22,10 @@ import { generateItemOrFeed as generateCc } from '../../../namespaces/cc/generat
 import { generateItemOrFeed as generateCreativeCommonsItemOrFeed } from '../../../namespaces/creativecommons/generate/utils.js'
 import { generateItemOrFeed as generateDcItemOrFeed } from '../../../namespaces/dc/generate/utils.js'
 import { generateItemOrFeed as generateDcTermsItemOrFeed } from '../../../namespaces/dcterms/generate/utils.js'
+import {
+  generateFeed as generateFeedBurnerFeed,
+  generateItem as generateFeedBurnerItem,
+} from '../../../namespaces/feedburner/generate/utils.js'
 import { generateItemOrFeed as generateGeoItemOrFeed } from '../../../namespaces/geo/generate/utils.js'
 import { generateItemOrFeed as generateGeoRssItemOrFeed } from '../../../namespaces/georss/generate/utils.js'
 import {
@@ -38,6 +42,7 @@ import {
   generateFeed as generatePingbackFeed,
   generateItem as generatePingbackItem,
 } from '../../../namespaces/pingback/generate/utils.js'
+import { generateItemOrFeed as generatePrismItemOrFeed } from '../../../namespaces/prism/generate/utils.js'
 import { generateItem as generatePscItem } from '../../../namespaces/psc/generate/utils.js'
 import { generateItem as generateSlashItem } from '../../../namespaces/slash/generate/utils.js'
 import { generateFeed as generateSyFeed } from '../../../namespaces/sy/generate/utils.js'
@@ -54,7 +59,9 @@ import {
 } from '../../../namespaces/yt/generate/utils.js'
 import type { AtomFeed, GenerateUtil } from '../common/types.js'
 
-export const createNamespaceSetter = (prefix: string | undefined) => {
+type NamespaceSetter = (key: string) => string
+
+export const createNamespaceSetter = (prefix: string | undefined): NamespaceSetter => {
   return (key: string) => (prefix ? `${prefix}${key}` : key)
 }
 
@@ -69,6 +76,7 @@ export const createNamespaceSetter = (prefix: string | undefined) => {
 // flagging one too many only routes the value to the escaped fallback while missing one emits
 // markup that will not parse.
 const nonXmlEntityRegex = /&(?!(?:amp|lt|gt|quot|apos);|#\d+;|#x[0-9a-fA-F]+;)[^;\s&<]+;/
+const carriageReturnRegex = /\r/g
 
 export const generateXhtmlValue: GenerateUtil<string> = (value) => {
   if (!isNonEmptyString(value)) {
@@ -77,7 +85,7 @@ export const generateXhtmlValue: GenerateUtil<string> = (value) => {
 
   // A literal carriage return would be normalized away by the reading XML parser (XML §2.11); the
   // character reference survives, so the value round-trips exactly.
-  const inner = value.trim().replace(/\r/g, '&#13;')
+  const inner = value.trim().replace(carriageReturnRegex, '&#13;')
   const wrapped = `<div xmlns="http://www.w3.org/1999/xhtml">${inner}</div>`
 
   if (XMLValidator.validate(wrapped) !== true || nonXmlEntityRegex.test(wrapped)) {
@@ -103,8 +111,11 @@ const escapeStopNodeAttributes = <T extends Record<string, unknown>>(value: T): 
   for (const key in value) {
     const attribute = value[key]
 
-    escaped[key] =
-      isXmlAttributeKey(key) && typeof attribute === 'string' ? escapeHtml(attribute) : attribute
+    setKey(
+      escaped,
+      key,
+      isXmlAttributeKey(key) && isString(attribute) ? escapeHtml(attribute) : attribute,
+    )
   }
 
   return escaped as T
@@ -275,7 +286,7 @@ export const generateEntry: GenerateUtil<AtomFeed.Entry<DateLike>> = (entry, opt
     [key('link')]: trimArray(entry.links, (link) => generateLink(link, options)),
     [key('published')]: generateRfc3339Date(entry.published),
     [key('rights')]: generateText(entry.rights),
-    [key('source')]: generateSource(entry.source),
+    [key('source')]: generateSource(entry.source, options),
     [key('summary')]: generateText(entry.summary),
     [key('title')]: generateText(entry.title),
     [key('updated')]: generateRfc3339Date(entry.updated),
@@ -289,24 +300,26 @@ export const generateEntry: GenerateUtil<AtomFeed.Entry<DateLike>> = (entry, opt
 
   const fullValue = {
     ...trimmedValue,
-    ...generateAppEntry(entry.app),
-    ...generateArxivEntry(entry.arxiv),
-    ...generateCc(entry.cc),
     ...generateDcItemOrFeed(entry.dc),
+    ...generateDcTermsItemOrFeed(entry.dcterms),
     ...generateSlashItem(entry.slash),
     ...generateItunesItem(entry.itunes),
-    ...generateGooglePlayItem(entry.googleplay),
     ...generatePscItem(entry.psc),
     ...generateMediaItemOrFeed(entry.media),
-    ...generateGeoRssItemOrFeed(entry.georss),
-    ...generateGeoItemOrFeed(entry.geo),
-    ...generateThrItem(entry.thr),
-    ...generateDcTermsItemOrFeed(entry.dcterms),
+    ...generateGooglePlayItem(entry.googleplay),
+    ...generateFeedBurnerItem(entry.feedburner),
+    ...generateArxivEntry(entry.arxiv),
+    ...generatePrismItemOrFeed(entry.prism),
+    ...generateCc(entry.cc),
     ...generateCreativeCommonsItemOrFeed(entry.creativeCommons),
+    ...generateThrItem(entry.thr),
+    ...generateAppEntry(entry.app),
     ...generateWfwItem(entry.wfw),
-    ...generateYtItem(entry.yt),
     ...generatePingbackItem(entry.pingback),
     ...generateTrackbackItem(entry.trackback),
+    ...generateYtItem(entry.yt),
+    ...generateGeoItemOrFeed(entry.geo),
+    ...generateGeoRssItemOrFeed(entry.georss),
     ...generateXmlItemOrFeed(entry.xml),
   }
 
@@ -361,20 +374,22 @@ export const generateFeed: GenerateUtil<AtomFeed.Feed<DateLike>> = (feed, option
 
   const fullValue = trimObject({
     ...valueFeed,
-    ...generateCc(feed.cc),
     ...generateDcItemOrFeed(feed.dc),
+    ...generateDcTermsItemOrFeed(feed.dcterms),
     ...generateSyFeed(feed.sy),
     ...generateItunesFeed(feed.itunes),
-    ...generateGooglePlayFeed(feed.googleplay),
     ...generateMediaItemOrFeed(feed.media),
-    ...generateGeoRssItemOrFeed(feed.georss),
-    ...generateGeoItemOrFeed(feed.geo),
-    ...generateDcTermsItemOrFeed(feed.dcterms),
-    ...generateCreativeCommonsItemOrFeed(feed.creativeCommons),
+    ...generateGooglePlayFeed(feed.googleplay),
+    ...generateFeedBurnerFeed(feed.feedburner),
     ...generateOpenSearchFeed(feed.opensearch),
-    ...generateYtFeed(feed.yt),
+    ...generatePrismItemOrFeed(feed.prism),
+    ...generateCc(feed.cc),
+    ...generateCreativeCommonsItemOrFeed(feed.creativeCommons),
     ...generateAdminFeed(feed.admin),
     ...generatePingbackFeed(feed.pingback),
+    ...generateYtFeed(feed.yt),
+    ...generateGeoItemOrFeed(feed.geo),
+    ...generateGeoRssItemOrFeed(feed.georss),
     ...generateXmlItemOrFeed(feed.xml),
     ...valueEntries,
   })

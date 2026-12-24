@@ -1,5 +1,5 @@
 import { XMLParser } from 'fast-xml-parser'
-import { isNonEmptyString, isPlainObject, parseUrl, trimObject } from 'trousse'
+import { isNonEmptyString, isPlainObject, isString, parseUrl, trimObject } from 'trousse'
 import type { DateAny, Unreliable } from '../../../common/types.js'
 import {
   detectNamespaces,
@@ -21,6 +21,10 @@ import { retrieveItemOrFeed as retrieveCc } from '../../../namespaces/cc/parse/u
 import { retrieveItemOrFeed as retrieveCreativeCommonsItemOrFeed } from '../../../namespaces/creativecommons/parse/utils.js'
 import { retrieveItemOrFeed as retrieveDcItemOrFeed } from '../../../namespaces/dc/parse/utils.js'
 import { retrieveItemOrFeed as retrieveDcTermsItemOrFeed } from '../../../namespaces/dcterms/parse/utils.js'
+import {
+  retrieveFeed as retrieveFeedBurnerFeed,
+  retrieveItem as retrieveFeedBurnerItem,
+} from '../../../namespaces/feedburner/parse/utils.js'
 import { retrieveItemOrFeed as retrieveGeoItemOrFeed } from '../../../namespaces/geo/parse/utils.js'
 import { retrieveItemOrFeed as retrieveGeoRssItemOrFeed } from '../../../namespaces/georss/parse/utils.js'
 import {
@@ -37,6 +41,7 @@ import {
   retrieveFeed as retrievePingbackFeed,
   retrieveItem as retrievePingbackItem,
 } from '../../../namespaces/pingback/parse/utils.js'
+import { retrieveItemOrFeed as retrievePrismItemOrFeed } from '../../../namespaces/prism/parse/utils.js'
 import { retrieveItem as retrievePscItem } from '../../../namespaces/psc/parse/utils.js'
 import { retrieveItem as retrieveSlashItem } from '../../../namespaces/slash/parse/utils.js'
 import { retrieveFeed as retrieveSyFeed } from '../../../namespaces/sy/parse/utils.js'
@@ -54,10 +59,12 @@ import {
 } from '../../../namespaces/yt/parse/utils.js'
 import type { AtomFeed, ParseUtilPartial } from '../common/types.js'
 
+type NamespaceGetter = (key: string) => Unreliable
+
 export const createNamespaceGetter = (
   value: Record<string, Unreliable>,
   prefix: string | undefined,
-) => {
+): NamespaceGetter => {
   if (!prefix) {
     return (key: string) => value[key]
   }
@@ -75,6 +82,7 @@ export const createNamespaceGetter = (
 // SVG/MathML inside xhtml constructs has no observed real-world usage; extend to those bindings if
 // such feeds ever appear.
 const xhtmlDivStartRegex = /^\s*<(?:([a-zA-Z][\w.-]*):)?div[\s/>]/
+const dotRegex = /\./g
 
 // The wrapper is located by re-parsing the value with the div as a stop node, which hands back its
 // raw inner markup byte for byte while a real tag scan deals with a `>` inside a quoted attribute,
@@ -100,7 +108,7 @@ export const unwrapXhtmlDiv = (value: Unreliable): Unreliable => {
     return value
   }
 
-  const match = value.match(xhtmlDivStartRegex)
+  const match = xhtmlDivStartRegex.exec(value)
 
   if (!match) {
     return value
@@ -128,7 +136,7 @@ export const unwrapXhtmlDiv = (value: Unreliable): Unreliable => {
       continue
     }
 
-    if (typeof child['#text'] === 'string' && child['#text'].trim() === '') {
+    if (isString(child['#text']) && !isNonEmptyString(child['#text'])) {
       continue
     }
 
@@ -142,7 +150,7 @@ export const unwrapXhtmlDiv = (value: Unreliable): Unreliable => {
   const inner = divTexts[0]
 
   // A self-closing or empty wrapper is a construct with no content.
-  if (inner === '') {
+  if (!inner) {
     return
   }
 
@@ -150,7 +158,7 @@ export const unwrapXhtmlDiv = (value: Unreliable): Unreliable => {
 
   if (prefix) {
     // A prefix may contain dots, which are regex metacharacters when interpolated.
-    const escapedPrefix = prefix.replace(/\./g, '\\.')
+    const escapedPrefix = prefix.replace(dotRegex, '\\.')
 
     return inner.replace(new RegExp(`(</?)${escapedPrefix}:`, 'g'), '$1')
   }
@@ -158,12 +166,14 @@ export const unwrapXhtmlDiv = (value: Unreliable): Unreliable => {
   return inner
 }
 
+const xhtmlTypes = ['xhtml', 'application/xhtml+xml']
+
 // The wrapper div is excluded from the content (RFC 4287 §3.1.1.3), so xml:base and xml:lang
 // declared on it would vanish with it. They are read here through the same mini-parse that located
 // the wrapper, only when it was actually stripped: a value kept verbatim still carries its div,
 // declarations included. Atom 0.3 spelled the construct type as `application/xhtml+xml`.
 const isXhtmlType = (type: string | undefined): boolean => {
-  return type === 'xhtml' || type === 'application/xhtml+xml'
+  return type !== undefined && xhtmlTypes.includes(type)
 }
 
 export const retrieveXhtmlDivXml = (
@@ -228,15 +238,26 @@ export const mergeXhtmlDivXml = (
 // the same corruption the verbatim path exists to avoid. A section without its `]]>` terminator is
 // malformed XML and is left untouched.
 const cdataSectionRegex = /<!\[CDATA\[([\s\S]*?)\]\]>/g
+const ampersandRegex = /&/g
+const lessThanRegex = /</g
 
 export const escapeCdataSections = (value: Unreliable): Unreliable => {
   if (!isNonEmptyString(value)) {
     return value
   }
 
-  return value.replace(cdataSectionRegex, (_, content: string) => {
-    return content.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+  // `includes` goes first: `lastIndexOf` walks backward, far slower on a value without `]]>`.
+  if (!value.includes(']]>')) {
+    return value
+  }
+
+  const closedEnd = value.lastIndexOf(']]>') + 3
+  const closed = value.slice(0, closedEnd)
+  const escaped = closed.replace(cdataSectionRegex, (_, content: string) => {
+    return content.replace(ampersandRegex, '&amp;').replace(lessThanRegex, '&lt;')
   })
+
+  return `${escaped}${value.slice(closedEnd)}`
 }
 
 // Inside a genuine xhtml construct an escaped `&lt;` stands for that character and not for markup
@@ -277,7 +298,11 @@ export const parseText: ParseUtilPartial<AtomFeed.Text> = (value) => {
   if (isNonEmptyString(value)) {
     const parsed = parseString(value)
 
-    return parsed ? { value: parsed } : undefined
+    if (!parsed) {
+      return
+    }
+
+    return { value: parsed }
   }
 
   if (!isPlainObject(value)) {
@@ -304,7 +329,11 @@ export const parseContent: ParseUtilPartial<AtomFeed.Content> = (value) => {
   if (isNonEmptyString(value)) {
     const parsed = parseString(value)
 
-    return parsed ? { value: parsed } : undefined
+    if (!parsed) {
+      return
+    }
+
+    return { value: parsed }
   }
 
   if (!isPlainObject(value)) {
@@ -351,7 +380,7 @@ export const retrievePersonUri: ParseUtilPartial<string> = (value, options) => {
   const uri = parseSingularOf(get('uri'), (value) => parseString(retrieveText(value))) // Atom 1.0
   const url = parseSingularOf(get('url'), (value) => parseString(retrieveText(value))) // Atom 0.3
 
-  return uri || url
+  return uri ?? url
 }
 
 export const parsePerson: ParseUtilPartial<AtomFeed.Person> = (value, options) => {
@@ -393,7 +422,7 @@ export const retrieveGeneratorUri: ParseUtilPartial<string> = (value) => {
   const uri = parseString(value['@uri']) // Atom 1.0
   const url = parseString(value['@url']) // Atom 0.3
 
-  return uri || url
+  return uri ?? url
 }
 
 export const parseGenerator: ParseUtilPartial<AtomFeed.Generator> = (value) => {
@@ -449,6 +478,7 @@ export const retrievePublished: ParseUtilPartial<DateAny> = (value, options) => 
   // The "created" date is not entirely valid as "published date", but if it's there when no other
   // date is present, it's a good-enough fallback especially that it's not present in 1.0 version of
   // the specfication.
+  // biome-ignore lint/nursery/useNullishCoalescing: A custom parseDateFn can return a falsy date, which falls through to the Atom 0.3 one.
   return published || issued || created
 }
 
@@ -465,6 +495,7 @@ export const retrieveUpdated: ParseUtilPartial<DateAny> = (value, options) => {
     parseDate(retrieveText(value), options?.parseDateFn),
   ) // Atom 0.3.
 
+  // biome-ignore lint/nursery/useNullishCoalescing: A custom parseDateFn can return a falsy date, which falls through to the Atom 0.3 one.
   return updated || modified
 }
 
@@ -477,7 +508,7 @@ export const retrieveSubtitle: ParseUtilPartial<AtomFeed.Text> = (value, options
   const subtitle = parseSingularOf(get('subtitle'), parseText) // Atom 1.0
   const tagline = parseSingularOf(get('tagline'), parseText) // Atom 0.3
 
-  return subtitle || tagline
+  return subtitle ?? tagline
 }
 
 export const parseEntry: ParseUtilPartial<AtomFeed.Entry<DateAny>> = (value, options) => {
@@ -500,26 +531,28 @@ export const parseEntry: ParseUtilPartial<AtomFeed.Entry<DateAny>> = (value, opt
     summary: parseSingularOf(get('summary'), parseText),
     title: parseSingularOf(get('title'), parseText),
     updated: retrieveUpdated(value, options),
-    app: namespaces?.has('app') ? retrieveAppEntry(value, options) : undefined,
-    arxiv: namespaces?.has('arxiv') ? retrieveArxivEntry(value) : undefined,
-    cc: namespaces?.has('cc') ? retrieveCc(value) : undefined,
     dc: namespaces?.has('dc') ? retrieveDcItemOrFeed(value, options) : undefined,
+    dcterms: namespaces?.has('dcterms') ? retrieveDcTermsItemOrFeed(value, options) : undefined,
     slash: namespaces?.has('slash') ? retrieveSlashItem(value) : undefined,
     itunes: namespaces?.has('itunes') ? retrieveItunesItem(value) : undefined,
-    googleplay: namespaces?.has('googleplay') ? retrieveGooglePlayItem(value) : undefined,
     psc: namespaces?.has('psc') ? retrievePscItem(value) : undefined,
     media: namespaces?.has('media') ? retrieveMediaItemOrFeed(value) : undefined,
-    georss: namespaces?.has('georss') ? retrieveGeoRssItemOrFeed(value) : undefined,
-    geo: namespaces?.has('geo') ? retrieveGeoItemOrFeed(value) : undefined,
-    thr: namespaces?.has('thr') ? retrieveThrItem(value) : undefined,
-    dcterms: namespaces?.has('dcterms') ? retrieveDcTermsItemOrFeed(value, options) : undefined,
+    googleplay: namespaces?.has('googleplay') ? retrieveGooglePlayItem(value) : undefined,
+    feedburner: namespaces?.has('feedburner') ? retrieveFeedBurnerItem(value) : undefined,
+    arxiv: namespaces?.has('arxiv') ? retrieveArxivEntry(value) : undefined,
+    prism: namespaces?.has('prism') ? retrievePrismItemOrFeed(value, options) : undefined,
+    cc: namespaces?.has('cc') ? retrieveCc(value) : undefined,
     creativeCommons: namespaces?.has('creativecommons')
       ? retrieveCreativeCommonsItemOrFeed(value)
       : undefined,
+    thr: namespaces?.has('thr') ? retrieveThrItem(value) : undefined,
+    app: namespaces?.has('app') ? retrieveAppEntry(value, options) : undefined,
     wfw: namespaces?.has('wfw') ? retrieveWfwItem(value) : undefined,
-    yt: namespaces?.has('yt') ? retrieveYtItem(value) : undefined,
     pingback: namespaces?.has('pingback') ? retrievePingbackItem(value) : undefined,
     trackback: namespaces?.has('trackback') ? retrieveTrackbackItem(value) : undefined,
+    yt: namespaces?.has('yt') ? retrieveYtItem(value) : undefined,
+    geo: namespaces?.has('geo') ? retrieveGeoItemOrFeed(value) : undefined,
+    georss: namespaces?.has('georss') ? retrieveGeoRssItemOrFeed(value) : undefined,
     xml: options?.asNamespace ? undefined : retrieveXmlItemOrFeed(value),
   }
 
@@ -547,22 +580,24 @@ export const parseFeed: ParseUtilPartial<AtomFeed.Feed<DateAny>> = (value, optio
     title: parseSingularOf(get('title'), parseText),
     updated: retrieveUpdated(value, options),
     entries: parseArrayOf(get('entry'), (value) => parseEntry(value, options), options?.maxItems),
-    cc: namespaces?.has('cc') ? retrieveCc(value) : undefined,
     dc: namespaces?.has('dc') ? retrieveDcItemOrFeed(value, options) : undefined,
+    dcterms: namespaces?.has('dcterms') ? retrieveDcTermsItemOrFeed(value, options) : undefined,
     sy: namespaces?.has('sy') ? retrieveSyFeed(value, options) : undefined,
     itunes: namespaces?.has('itunes') ? retrieveItunesFeed(value) : undefined,
-    googleplay: namespaces?.has('googleplay') ? retrieveGooglePlayFeed(value) : undefined,
     media: namespaces?.has('media') ? retrieveMediaItemOrFeed(value) : undefined,
-    georss: namespaces?.has('georss') ? retrieveGeoRssItemOrFeed(value) : undefined,
-    geo: namespaces?.has('geo') ? retrieveGeoItemOrFeed(value) : undefined,
-    dcterms: namespaces?.has('dcterms') ? retrieveDcTermsItemOrFeed(value, options) : undefined,
+    googleplay: namespaces?.has('googleplay') ? retrieveGooglePlayFeed(value) : undefined,
+    feedburner: namespaces?.has('feedburner') ? retrieveFeedBurnerFeed(value) : undefined,
+    opensearch: namespaces?.has('opensearch') ? retrieveOpenSearchFeed(value) : undefined,
+    prism: namespaces?.has('prism') ? retrievePrismItemOrFeed(value, options) : undefined,
+    cc: namespaces?.has('cc') ? retrieveCc(value) : undefined,
     creativeCommons: namespaces?.has('creativecommons')
       ? retrieveCreativeCommonsItemOrFeed(value)
       : undefined,
-    opensearch: namespaces?.has('opensearch') ? retrieveOpenSearchFeed(value) : undefined,
-    yt: namespaces?.has('yt') ? retrieveYtFeed(value) : undefined,
     admin: namespaces?.has('admin') ? retrieveAdminFeed(value) : undefined,
     pingback: namespaces?.has('pingback') ? retrievePingbackFeed(value) : undefined,
+    yt: namespaces?.has('yt') ? retrieveYtFeed(value) : undefined,
+    geo: namespaces?.has('geo') ? retrieveGeoItemOrFeed(value) : undefined,
+    georss: namespaces?.has('georss') ? retrieveGeoRssItemOrFeed(value) : undefined,
     xml: options?.asNamespace ? undefined : retrieveXmlItemOrFeed(value),
   }
 
@@ -575,5 +610,5 @@ export const retrieveFeed: ParseUtilPartial<AtomFeed.Feed<DateAny>> = (value, op
     parseFeed(value, { ...options, prefix: 'atom:' }),
   )
 
-  return notNamespaced || namespaced
+  return notNamespaced ?? namespaced
 }

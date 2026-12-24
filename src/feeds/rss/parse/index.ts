@@ -1,14 +1,19 @@
 import { XMLParser } from 'fast-xml-parser'
-import { locales, namespacePrefixes, namespaceUris, parserConfig } from '../../../common/config.js'
+import { namespacePrefixes, namespaceUris, parserConfig } from '../../../common/config.js'
 import { DetectError, MalformedError, ParseError } from '../../../common/errors.js'
 import type { ParseMainOptions, Unreliable } from '../../../common/types.js'
 import { createNamespaceResolver } from '../../../common/utils.js'
-import { detectRssFeed } from '../../../index.js'
+import locales from '../../../locales.json' with { type: 'json' }
 import type { RssFeed } from '../common/types.js'
+import { detect as detectRssFeed } from '../detect/index.js'
 import { stopNodes } from './config.js'
 import { retrieveFeed } from './utils.js'
 
-const createNamespaceOptions = createNamespaceResolver({ namespaceUris, namespacePrefixes })
+const createNamespaceOptions = createNamespaceResolver({
+  namespaceUris,
+  namespacePrefixes,
+  primaryNamespaces: ['rss2'],
+})
 
 // Replaced per document, so the hooks below always read the declarations of the feed being parsed
 // and nothing survives into the next one.
@@ -28,7 +33,7 @@ export const parse = <TDate = string>(
   options?: ParseMainOptions<TDate>,
 ): RssFeed.Feed<TDate> => {
   if (!detectRssFeed(value)) {
-    throw new DetectError(locales.invalidFeedFormat)
+    throw new DetectError(locales.errors.invalidFeedFormat)
   }
 
   let normalized: Unreliable
@@ -37,13 +42,13 @@ export const parse = <TDate = string>(
     namespaceOptions = createNamespaceOptions(value)
     normalized = parser.parse(value)
   } catch (error) {
-    throw new MalformedError(locales.invalidFeedFormat, { cause: error })
+    throw new MalformedError(locales.errors.invalidFeedFormat, { cause: error })
   }
 
   const parsed = retrieveFeed(normalized, options)
 
   if (!parsed) {
-    throw new ParseError(locales.invalidFeedFormat)
+    throw new ParseError(locales.errors.invalidFeedFormat)
   }
 
   return parsed as RssFeed.Feed<TDate>

@@ -61,6 +61,27 @@ describe('stripMailto', () => {
 
     expect(stripMailto(value)).toBe(expected)
   })
+
+  it('should keep a query string that a line break follows', () => {
+    const value = 'mailto:john@example.com?subject=feedback\nJohn Doe'
+    const expected = 'john@example.com?subject=feedback\nJohn Doe'
+
+    expect(stripMailto(value)).toBe(expected)
+  })
+
+  it('should strip a query string on the last line', () => {
+    const value = 'mailto:John Doe\njohn@example.com?subject=feedback'
+    const expected = 'John Doe\njohn@example.com'
+
+    expect(stripMailto(value)).toBe(expected)
+  })
+
+  it('should treat a carriage return as a line break before the query string', () => {
+    const value = 'mailto:John Doe?\rjohn@example.com?subject=feedback'
+    const expected = 'John Doe?\rjohn@example.com'
+
+    expect(stripMailto(value)).toBe(expected)
+  })
 })
 
 describe('parsePerson', () => {
@@ -154,6 +175,27 @@ describe('parsePerson', () => {
     it('should strip mailto: query string parameters', () => {
       const value = 'mailto:john@example.com?subject=feedback'
       const expected = { email: 'john@example.com' }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should parse an email whose domain starts with a dot', () => {
+      const value = 'john@.example.com'
+      const expected = { email: 'john@.example.com' }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should parse a long run of question marks before a line break in linear time', () => {
+      const value = `mailto:${'?'.repeat(100000)}\nJohn Doe`
+      const expected = { name: value }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should parse a long dotted value holding a second @ as a name in linear time', () => {
+      const value = `john@example${'.com'.repeat(100000)}.@..com`
+      const expected = { name: value }
 
       expect(parsePerson(value)).toEqual(expected)
     })
@@ -617,6 +659,23 @@ describe('parsePerson', () => {
         expect(parsePerson(value)).toEqual(expected)
       })
 
+      it('should not close a bracket with a closer of another type', () => {
+        const value = 'John (Doe] <john@example.com>'
+        const expected = {
+          name: 'John (Doe]',
+          email: 'john@example.com',
+        }
+
+        expect(parsePerson(value)).toEqual(expected)
+      })
+
+      it('should preserve a long run of unmatched parentheses in linear time', () => {
+        const value = `${'( '.repeat(99999)}(`
+        const expected = { name: value }
+
+        expect(parsePerson(value)).toEqual(expected)
+      })
+
       it('should skip empty brackets and extract email', () => {
         const value = 'John () <john@example.com>'
         const expected = {
@@ -770,6 +829,38 @@ describe('parsePerson', () => {
       const value = 'John Doe mailto:john@example.com?subject=feedback'
       const expected = {
         name: 'John Doe',
+        email: 'john@example.com',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should strip a separator ahead of the name when the email comes first', () => {
+      const value = 'john@example.com - John Doe'
+      const expected = {
+        name: 'John Doe',
+        email: 'john@example.com',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should parse a long run of dots after www. in linear time', () => {
+      const link = `www.${'.'.repeat(200000)}`
+      const value = `${link} John`
+      const expected = {
+        name: 'John',
+        link,
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should keep a long run of separators inside the name in linear time', () => {
+      const name = `John${','.repeat(200000)}Doe`
+      const value = `john@example.com ${name}`
+      const expected = {
+        name,
         email: 'john@example.com',
       }
 
@@ -963,6 +1054,40 @@ describe('parseImage', () => {
 
     expect(parseImage(value)).toBeUndefined()
   })
+
+  it('should handle prism namespace', () => {
+    const value = {
+      url: { '#text': 'https://example.com/image.jpg' },
+      'prism:publicationname': { '#text': 'Nature' },
+      'prism:coverdate': { '#text': '2023-03-15' },
+      'prism:aggregationtype': { '#text': 'journal' },
+    }
+    const expected = {
+      url: 'https://example.com/image.jpg',
+      prism: {
+        publicationName: 'Nature',
+        coverDate: '2023-03-15',
+        aggregationType: 'journal',
+      },
+    }
+
+    expect(parseImage(value)).toEqual(expected)
+  })
+
+  it('should handle cc namespace', () => {
+    const value = {
+      url: { '#text': 'https://example.com/image.jpg' },
+      'cc:license': { '#text': 'https://creativecommons.org/licenses/by/4.0/' },
+    }
+    const expected = {
+      url: 'https://example.com/image.jpg',
+      cc: {
+        license: 'https://creativecommons.org/licenses/by/4.0/',
+      },
+    }
+
+    expect(parseImage(value)).toEqual(expected)
+  })
 })
 
 describe('parseTextInput', () => {
@@ -1045,6 +1170,38 @@ describe('parseTextInput', () => {
     }
 
     expect(parseTextInput(value)).toEqual(expected)
+  })
+
+  it('should handle prism namespace', () => {
+    const value = {
+      title: { '#text': 'Search Title' },
+      'prism:publicationname': { '#text': 'Nature' },
+      'prism:coverdate': { '#text': '2023-03-15' },
+    }
+    const expected = {
+      title: 'Search Title',
+      prism: {
+        publicationName: 'Nature',
+        coverDate: '2023-03-15',
+      },
+    }
+
+    expect(parseTextInput(value)).toEqual(expected)
+  })
+
+  it('should apply custom parseDateFn to prism namespace dates', () => {
+    const value = {
+      title: { '#text': 'Search Title' },
+      'prism:coverdate': { '#text': '2023-03-15T12:00:00Z' },
+    }
+    const expected = {
+      title: 'Search Title',
+      prism: {
+        coverDate: new Date('2023-03-15T12:00:00Z'),
+      },
+    }
+
+    expect(parseTextInput(value, { parseDateFn: (raw) => new Date(raw) })).toEqual(expected)
   })
 })
 
@@ -1460,6 +1617,21 @@ describe('parseItem', () => {
     expect(parseItem(value)).toEqual(expected)
   })
 
+  it('should handle item with expirationDate', () => {
+    const value = {
+      title: { '#text': 'Item Title' },
+      pubdate: { '#text': 'Thu, 05 Sep 2002 00:00:01 GMT' },
+      expirationdate: { '#text': 'Fri, 06 Sep 2002 00:00:01 GMT' },
+    }
+    const expected = {
+      title: 'Item Title',
+      pubDate: 'Thu, 05 Sep 2002 00:00:01 GMT',
+      expirationDate: 'Fri, 06 Sep 2002 00:00:01 GMT',
+    }
+
+    expect(parseItem(value)).toEqual(expected)
+  })
+
   it('should handle minimal item with description only', () => {
     const value = {
       description: { '#text': 'Item Description' },
@@ -1495,19 +1667,6 @@ describe('parseItem', () => {
     expect(parseItem(undefined)).toBeUndefined()
   })
 
-  it('should handle content namespace', () => {
-    const value = {
-      title: { '#text': 'Example Entry' },
-      'content:encoded': { '#text': '<![CDATA[<div>John Doe</div>]]>' },
-    }
-    const expected = {
-      title: 'Example Entry',
-      content: { encoded: '<div>John Doe</div>' },
-    }
-
-    expect(parseItem(value)).toEqual(expected)
-  })
-
   it('should handle atom namespace', () => {
     const value = {
       title: { '#text': 'Item 1' },
@@ -1536,41 +1695,6 @@ describe('parseItem', () => {
     expect(parseItem(value)).toEqual(expected)
   })
 
-  it('should handle psc namespace', () => {
-    const value = {
-      title: { '#text': 'Podcast Episode 1' },
-      'psc:chapters': {
-        'psc:chapter': [
-          {
-            '@start': '00:00:00.000',
-            '@title': 'Introduction',
-          },
-          {
-            '@start': '00:05:30.000',
-            '@title': 'Main Topic',
-          },
-        ],
-      },
-    }
-    const expected = {
-      title: 'Podcast Episode 1',
-      psc: {
-        chapters: [
-          {
-            start: '00:00:00.000',
-            title: 'Introduction',
-          },
-          {
-            start: '00:05:30.000',
-            title: 'Main Topic',
-          },
-        ],
-      },
-    }
-
-    expect(parseItem(value)).toEqual(expected)
-  })
-
   it('should handle dcterms namespace', () => {
     const value = {
       title: { '#text': 'Example Entry' },
@@ -1583,6 +1707,19 @@ describe('parseItem', () => {
         licenses: ['MIT License'],
         created: ['2023-02-01T00:00:00Z'],
       },
+    }
+
+    expect(parseItem(value)).toEqual(expected)
+  })
+
+  it('should handle content namespace', () => {
+    const value = {
+      title: { '#text': 'Example Entry' },
+      'content:encoded': { '#text': '<![CDATA[<div>John Doe</div>]]>' },
+    }
+    const expected = {
+      title: 'Example Entry',
+      content: { encoded: '<div>John Doe</div>' },
     }
 
     expect(parseItem(value)).toEqual(expected)
@@ -1633,6 +1770,41 @@ describe('parseItem', () => {
     expect(parseItem(value)).toEqual(expected)
   })
 
+  it('should handle psc namespace', () => {
+    const value = {
+      title: { '#text': 'Podcast Episode 1' },
+      'psc:chapters': {
+        'psc:chapter': [
+          {
+            '@start': '00:00:00.000',
+            '@title': 'Introduction',
+          },
+          {
+            '@start': '00:05:30.000',
+            '@title': 'Main Topic',
+          },
+        ],
+      },
+    }
+    const expected = {
+      title: 'Podcast Episode 1',
+      psc: {
+        chapters: [
+          {
+            start: '00:00:00.000',
+            title: 'Introduction',
+          },
+          {
+            start: '00:05:30.000',
+            title: 'Main Topic',
+          },
+        ],
+      },
+    }
+
+    expect(parseItem(value)).toEqual(expected)
+  })
+
   it('should handle media namespace', () => {
     const value = {
       title: { '#text': 'Media Item' },
@@ -1642,21 +1814,6 @@ describe('parseItem', () => {
       title: 'Media Item',
       media: {
         contents: [{ url: 'https://example.com/video.mp4', type: 'video/mp4' }],
-      },
-    }
-
-    expect(parseItem(value)).toEqual(expected)
-  })
-
-  it('should handle georss namespace', () => {
-    const value = {
-      title: { '#text': 'Location Item' },
-      'georss:point': { '#text': '42.3601 -71.0589' },
-    }
-    const expected = {
-      title: 'Location Item',
-      georss: {
-        point: { lat: 42.3601, lng: -71.0589 },
       },
     }
 
@@ -1703,12 +1860,29 @@ describe('parseItem', () => {
       title: { '#text': 'Source Item' },
       'source:markdown': { '#text': '# Example markdown content' },
       'source:inreplyto': { '@ispermalink': 'false', '#text': 'did:plc:iwl32vekohccji6khfdt3clw' },
+      'source:comments': { '@count': '2', '@feedurl': 'http://example.org/item/1/comments.xml' },
     }
     const expected = {
       title: 'Source Item',
       sourceNs: {
         markdown: '# Example markdown content',
         inReplyTo: { value: 'did:plc:iwl32vekohccji6khfdt3clw', isPermaLink: false },
+        comments: { count: 2, feedUrl: 'http://example.org/item/1/comments.xml' },
+      },
+    }
+
+    expect(parseItem(value)).toEqual(expected)
+  })
+
+  it('should handle georss namespace', () => {
+    const value = {
+      title: { '#text': 'Location Item' },
+      'georss:point': { '#text': '42.3601 -71.0589' },
+    }
+    const expected = {
+      title: 'Location Item',
+      georss: {
+        point: { lat: 42.3601, lng: -71.0589 },
       },
     }
 
@@ -2127,22 +2301,6 @@ describe('parseFeed', () => {
     expect(parseFeed(value)).toEqual(expected)
   })
 
-  it('should handle sy namespace', () => {
-    const channel = {
-      title: { '#text': 'Example Feed' },
-      link: { '#text': 'https://example.com' },
-      'sy:updatefrequency': { '#text': '5' },
-    }
-    const value = { channel }
-    const expected = {
-      title: 'Example Feed',
-      link: 'https://example.com',
-      sy: { updateFrequency: 5 },
-    }
-
-    expect(parseFeed(value)).toEqual(expected)
-  })
-
   it('should handle dcterms namespace', () => {
     const channel = {
       title: { '#text': 'Example Feed' },
@@ -2158,6 +2316,22 @@ describe('parseFeed', () => {
         licenses: ['Creative Commons Attribution 4.0'],
         created: ['2023-01-01T00:00:00Z'],
       },
+    }
+
+    expect(parseFeed(value)).toEqual(expected)
+  })
+
+  it('should handle sy namespace', () => {
+    const channel = {
+      title: { '#text': 'Example Feed' },
+      link: { '#text': 'https://example.com' },
+      'sy:updatefrequency': { '#text': '5' },
+    }
+    const value = { channel }
+    const expected = {
+      title: 'Example Feed',
+      link: 'https://example.com',
+      sy: { updateFrequency: 5 },
     }
 
     expect(parseFeed(value)).toEqual(expected)
@@ -2219,18 +2393,24 @@ describe('parseFeed', () => {
     expect(parseFeed(value)).toEqual(expected)
   })
 
-  it('should handle georss namespace', () => {
+  it('should handle admin namespace', () => {
     const channel = {
-      title: { '#text': 'Location Feed' },
+      title: { '#text': 'Admin Feed' },
       link: { '#text': 'https://example.com' },
-      'georss:point': { '#text': '37.7749 -122.4194' },
+      'admin:errorreportsto': {
+        '@rdf:resource': 'mailto:webmaster@example.com',
+      },
+      'admin:generatoragent': {
+        '@rdf:resource': 'https://example.com/generator?v=3.2',
+      },
     }
     const value = { channel }
     const expected = {
-      title: 'Location Feed',
+      title: 'Admin Feed',
       link: 'https://example.com',
-      georss: {
-        point: { lat: 37.7749, lng: -122.4194 },
+      admin: {
+        errorReportsTo: 'mailto:webmaster@example.com',
+        generatorAgent: 'https://example.com/generator?v=3.2',
       },
     }
 
@@ -2259,77 +2439,105 @@ describe('parseFeed', () => {
     expect(parseFeed(value)).toEqual(expected)
   })
 
-  it('should handle admin namespace', () => {
+  it('should handle georss namespace', () => {
     const channel = {
-      title: { '#text': 'Admin Feed' },
+      title: { '#text': 'Location Feed' },
       link: { '#text': 'https://example.com' },
-      'admin:errorreportsto': {
-        '@rdf:resource': 'mailto:webmaster@example.com',
-      },
-      'admin:generatoragent': {
-        '@rdf:resource': 'https://example.com/generator?v=3.2',
-      },
+      'georss:point': { '#text': '37.7749 -122.4194' },
     }
     const value = { channel }
     const expected = {
-      title: 'Admin Feed',
+      title: 'Location Feed',
       link: 'https://example.com',
-      admin: {
-        errorReportsTo: 'mailto:webmaster@example.com',
-        generatorAgent: 'https://example.com/generator?v=3.2',
+      georss: {
+        point: { lat: 37.7749, lng: -122.4194 },
       },
     }
 
     expect(parseFeed(value)).toEqual(expected)
   })
 
-  // xml:* attributes may sit on <rss>, on <channel>, or on both, and each attribute scopes on its
-  // own, so a declaration on <channel> overrides only the attribute it repeats.
   describe('xml attributes on the root and the channel', () => {
     it('should read them from the rss element', () => {
-      const value = { '@xml:base': 'https://example.com/root/', channel: { title: 'T' } }
-      const expected = { base: 'https://example.com/root/' }
+      const value = {
+        '@xml:base': 'https://example.com/root/',
+        channel: { title: 'Example Feed' },
+      }
+      const expected = {
+        title: 'Example Feed',
+        xml: { base: 'https://example.com/root/' },
+      }
 
-      expect(parseFeed(value)?.xml).toEqual(expected)
+      expect(parseFeed(value)).toEqual(expected)
     })
 
     it('should read them from the channel element', () => {
-      const value = { channel: { title: 'T', '@xml:base': 'https://example.com/chan/' } }
-      const expected = { base: 'https://example.com/chan/' }
+      const value = {
+        channel: {
+          title: 'Example Feed',
+          '@xml:base': 'https://example.com/chan/',
+        },
+      }
+      const expected = {
+        title: 'Example Feed',
+        xml: { base: 'https://example.com/chan/' },
+      }
 
-      expect(parseFeed(value)?.xml).toEqual(expected)
+      expect(parseFeed(value)).toEqual(expected)
     })
 
     it('should let the channel override the rss element per attribute', () => {
       const value = {
         '@xml:base': 'https://example.com/root/',
         '@xml:lang': 'en',
-        channel: { title: 'T', '@xml:base': 'https://example.com/chan/' },
+        channel: {
+          title: 'Example Feed',
+          '@xml:base': 'https://example.com/chan/',
+        },
       }
-      const expected = { base: 'https://example.com/chan/', lang: 'en' }
+      const expected = {
+        title: 'Example Feed',
+        xml: {
+          base: 'https://example.com/chan/',
+          lang: 'en',
+        },
+      }
 
-      expect(parseFeed(value)?.xml).toEqual(expected)
+      expect(parseFeed(value)).toEqual(expected)
     })
 
-    it('should return undefined when neither element carries one', () => {
-      const value = { channel: { title: 'T' } }
+    it('should return no xml when neither element carries one', () => {
+      const value = {
+        channel: { title: 'Example Feed' },
+      }
+      const expected = {
+        title: 'Example Feed',
+      }
 
-      expect(parseFeed(value)?.xml).toBeUndefined()
+      expect(parseFeed(value)).toEqual(expected)
     })
   })
 
   it('should parse managingEditor with name and email (RFC 2822 format)', () => {
     const value = { channel: { managingeditor: { '#text': 'editor@example.com (Editor Name)' } } }
-    const expected = { email: 'editor@example.com', name: 'Editor Name' }
+    const expected = {
+      email: 'editor@example.com',
+      name: 'Editor Name',
+    }
 
-    expect(parseFeed(value)?.managingEditor).toEqual(expected)
+    const managingEditor = parseFeed(value)?.managingEditor
+    expect(managingEditor).toEqual(expected)
   })
 
   it('should parse webMaster with name and email (RFC 2822 format)', () => {
     const value = { channel: { webmaster: { '#text': 'webmaster@example.com (Webmaster Name)' } } }
-    const expected = { email: 'webmaster@example.com', name: 'Webmaster Name' }
+    const expected = {
+      email: 'webmaster@example.com',
+      name: 'Webmaster Name',
+    }
 
-    expect(parseFeed(value)?.webMaster).toEqual(expected)
+    const webMaster = parseFeed(value)?.webMaster
+    expect(webMaster).toEqual(expected)
   })
 })
 

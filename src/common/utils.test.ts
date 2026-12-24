@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import { type XMLBuilder, XMLParser } from 'fast-xml-parser'
+import type { Nullish } from 'trousse'
 import { namespacePrefixes, namespaceUris } from './config.js'
 import type { ParseUtilExact } from './types.js'
 import {
@@ -19,6 +20,7 @@ import {
   generateXmlStylesheet,
   generateYesNoBoolean,
   hasEntities,
+  hasNamespaceDeclaration,
   isNonEmptyStringOrNumber,
   limitArray,
   parseArray,
@@ -37,6 +39,10 @@ import {
   retrieveText,
   trimArray,
 } from './utils.js'
+
+type ItemGroup = {
+  items: Array<number>
+}
 
 describe('isNonEmptyStringOrNumber', () => {
   it('should return true for non-empty strings', () => {
@@ -127,8 +133,14 @@ describe('retrieveText', () => {
   })
 
   it('should return original value when #text property is null or undefined', () => {
-    const valueWithNullText = { '#text': null, other: 'property' }
-    const valueWithUndefinedText = { '#text': undefined, other: 'property' }
+    const valueWithNullText = {
+      '#text': null,
+      other: 'property',
+    }
+    const valueWithUndefinedText = {
+      '#text': undefined,
+      other: 'property',
+    }
 
     expect(retrieveText(valueWithNullText)).toEqual(valueWithNullText)
     expect(retrieveText(valueWithUndefinedText)).toEqual(valueWithUndefinedText)
@@ -167,7 +179,11 @@ describe('retrieveText', () => {
   })
 
   it('should handle object with #text property among others', () => {
-    const value = { '#text': 'Main text', title: 'Title', count: 42 }
+    const value = {
+      '#text': 'Main text',
+      title: 'Title',
+      count: 42,
+    }
 
     expect(retrieveText(value)).toBe('Main text')
   })
@@ -402,8 +418,12 @@ describe('retrieveRdfResourceOrText', () => {
   describe('with custom parse function', () => {
     it('should apply custom parse logic', () => {
       const customParse = (value: unknown): string | undefined => {
-        const str = parseString(value)
-        return str ? str.toUpperCase() : undefined
+        const parsed = parseString(value)
+        if (!parsed) {
+          return
+        }
+
+        return parsed.toUpperCase()
       }
 
       const value = {
@@ -489,7 +509,7 @@ describe('trimArray', () => {
     it('should filter out values that become null or undefined after parsing', () => {
       const value = [1, 2, 3, 4]
       const expected = [2, 4]
-      const parseEvenNumbers = (val: number) => (val % 2 === 0 ? val : null)
+      const parseEvenNumbers = (item: number) => (item % 2 === 0 ? item : null)
 
       expect(trimArray(value, parseEvenNumbers)).toEqual(expected)
     })
@@ -497,7 +517,7 @@ describe('trimArray', () => {
     it('should handle type transformations', () => {
       const value = [1, 2, 3]
       const expected = [{ value: 1 }, { value: 2 }, { value: 3 }]
-      const parseToObject = (val: number) => ({ value: val })
+      const parseToObject = (item: number) => ({ value: item })
 
       expect(trimArray(value, parseToObject)).toEqual(expected)
     })
@@ -505,8 +525,8 @@ describe('trimArray', () => {
     it('should combine parsing and filtering of nullish values', () => {
       const value = [1, null, 2, undefined, 3]
       const expected = [2, 4, 6]
-      const double = (val: number | null | undefined) => {
-        return val !== null && val !== undefined ? val * 2 : val
+      const double = (item: Nullish<number>) => {
+        return item !== null && item !== undefined ? item * 2 : item
       }
 
       expect(trimArray(value, double)).toEqual(expected)
@@ -522,20 +542,20 @@ describe('trimArray', () => {
     it('should handle complex parsing logic', () => {
       const value = ['a', 3, 'b', 6, null, true]
       const expected = ['A', 'B', 12, true]
-      const parseWithConditions = (val: unknown) => {
-        if (typeof val === 'string') {
-          return val.toUpperCase()
+      const parseWithConditions = (item: unknown) => {
+        if (typeof item === 'string') {
+          return item.toUpperCase()
         }
 
-        if (typeof val === 'number' && val > 5) {
-          return val * 2
+        if (typeof item === 'number' && item > 5) {
+          return item * 2
         }
 
-        if (typeof val === 'number') {
-          return null
+        if (typeof item === 'number') {
+          return
         }
 
-        return val
+        return item
       }
 
       expect(trimArray(value, parseWithConditions)).toEqual(expected)
@@ -544,7 +564,7 @@ describe('trimArray', () => {
     it('should handle nested data structures with parsing', () => {
       const value = [{ items: [1, 2] }, { items: [3, 4] }]
       const expected = [1, 3]
-      const extractFirstItem = (obj: { items: Array<number> }) => {
+      const extractFirstItem = (obj: ItemGroup) => {
         return obj.items && obj.items.length > 0 ? obj.items[0] : null
       }
 
@@ -732,6 +752,31 @@ describe('parseString', () => {
     expect(parseString(value)).toBe(expected)
   })
 
+  it('should leave an unterminated entity name in a query string alone', () => {
+    const value = 'https://example.com/?page=1&copy=2;mode=x'
+
+    expect(parseString(value)).toBe(value)
+  })
+
+  it('should leave an unterminated entity name alone when a semicolon follows later', () => {
+    const value = '?a=1&times=2;b &sect=3;c &not=4;d'
+
+    expect(parseString(value)).toBe(value)
+  })
+
+  it('should leave an unknown entity name alone', () => {
+    const value = 'testing &notit; entity'
+
+    expect(parseString(value)).toBe(value)
+  })
+
+  it('should still decode terminated entities alongside an unterminated one', () => {
+    const value = '?copy=1&amp;page=2;x &copy; &ndash; &#233;'
+    const expected = '?copy=1&page=2;x © – é'
+
+    expect(parseString(value)).toBe(expected)
+  })
+
   it('should handle empty string in CDATA', () => {
     const value = '<![CDATA[        ]]>'
 
@@ -862,11 +907,9 @@ describe('parseString', () => {
         { value: '&#x00A9;', expected: '©', name: 'hex char ref &#x00A9; to ©' },
       ]
 
-      for (const { value, expected, name } of cases) {
-        it(`should decode ${name}`, () => {
-          expect(parseString(value)).toBe(expected)
-        })
-      }
+      it.each(cases)('should decode $name', ({ value, expected }) => {
+        expect(parseString(value)).toBe(expected)
+      })
     })
 
     describe('single-decode behavior (no double-decoding)', () => {
@@ -878,11 +921,9 @@ describe('parseString', () => {
         { value: '&lt; and &amp;lt;', expected: '< and &lt;', name: 'mixed single and double' },
       ]
 
-      for (const { value, expected, name } of cases) {
-        it(`should decode ${name}`, () => {
-          expect(parseString(value)).toBe(expected)
-        })
-      }
+      it.each(cases)('should decode $name', ({ value, expected }) => {
+        expect(parseString(value)).toBe(expected)
+      })
     })
 
     describe('CDATA verbatim passthrough (XML §2.7)', () => {
@@ -895,11 +936,9 @@ describe('parseString', () => {
         { value: '<![CDATA[]]]]>', expected: ']]', name: ']] inside CDATA (only ]]> ends it)' },
       ]
 
-      for (const { value, expected, name } of cases) {
-        it(`should preserve ${name}`, () => {
-          expect(parseString(value)).toBe(expected)
-        })
-      }
+      it.each(cases)('should preserve $name', ({ value, expected }) => {
+        expect(parseString(value)).toBe(expected)
+      })
     })
 
     describe('mixed content (CDATA + regular text)', () => {
@@ -926,11 +965,9 @@ describe('parseString', () => {
         },
       ]
 
-      for (const { value, expected, name } of cases) {
-        it(`should handle ${name}`, () => {
-          expect(parseString(value)).toBe(expected)
-        })
-      }
+      it.each(cases)('should handle $name', ({ value, expected }) => {
+        expect(parseString(value)).toBe(expected)
+      })
     })
 
     describe('real-world feed examples', () => {
@@ -979,11 +1016,9 @@ describe('parseString', () => {
         },
       ]
 
-      for (const { value, expected, name } of cases) {
-        it(`should handle ${name}`, () => {
-          expect(parseString(value)).toBe(expected)
-        })
-      }
+      it.each(cases)('should handle $name', ({ value, expected }) => {
+        expect(parseString(value)).toBe(expected)
+      })
     })
   })
 })
@@ -1084,6 +1119,18 @@ describe('parseNumber', () => {
     expect(parseNumber(value)).toBe(36.6)
   })
 
+  it('should handle numeric string wrapped in CDATA', () => {
+    const value = '<![CDATA[36.6]]>'
+
+    expect(parseNumber(value)).toBe(36.6)
+  })
+
+  it('should handle non-numeric string wrapped in CDATA', () => {
+    const value = '<![CDATA[javascript]]>'
+
+    expect(parseNumber(value)).toBeUndefined()
+  })
+
   it('should handle empty string', () => {
     const value = ''
 
@@ -1130,6 +1177,24 @@ describe('parseBoolean', () => {
 
   it('should return boolean false', () => {
     const value = false
+
+    expect(parseBoolean(value)).toBe(false)
+  })
+
+  it('should handle true string wrapped in CDATA', () => {
+    const value = '<![CDATA[true]]>'
+
+    expect(parseBoolean(value)).toBe(true)
+  })
+
+  it('should handle false string wrapped in CDATA', () => {
+    const value = '<![CDATA[false]]>'
+
+    expect(parseBoolean(value)).toBe(false)
+  })
+
+  it('should handle whitespace inside CDATA', () => {
+    const value = '<![CDATA[ false ]]>'
 
     expect(parseBoolean(value)).toBe(false)
   })
@@ -1222,6 +1287,18 @@ describe('parseYesNoBoolean', () => {
     const value = 'true'
 
     expect(parseYesNoBoolean(value)).toBe(true)
+  })
+
+  it('should handle yes string wrapped in CDATA', () => {
+    const value = '<![CDATA[yes]]>'
+
+    expect(parseYesNoBoolean(value)).toBe(true)
+  })
+
+  it('should handle no string wrapped in CDATA', () => {
+    const value = '<![CDATA[no]]>'
+
+    expect(parseYesNoBoolean(value)).toBe(false)
   })
 
   it('should handle false string', () => {
@@ -1489,7 +1566,11 @@ describe('parseSingular', () => {
   })
 
   it('should handle array-like objects correctly', () => {
-    const arrayLike = { 0: 'first', 1: 'second', length: 2 }
+    const arrayLike = {
+      0: 'first',
+      1: 'second',
+      length: 2,
+    }
 
     expect(parseSingular(arrayLike)).toEqual(arrayLike)
   })
@@ -1550,7 +1631,11 @@ describe('parseSingularOf', () => {
 
   it('should work with custom parse functions', () => {
     const parseUpperCase: ParseUtilExact<string> = (value) => {
-      return typeof value === 'string' ? value.toUpperCase() : undefined
+      if (typeof value !== 'string') {
+        return
+      }
+
+      return value.toUpperCase()
     }
 
     expect(parseSingularOf('hello', parseUpperCase)).toBe('HELLO')
@@ -1576,7 +1661,11 @@ describe('parseArray', () => {
   })
 
   it('should handle objects with sequential numeric keys starting from 0', () => {
-    const value1 = { 0: 'a', 1: 'b', 2: 'c' }
+    const value1 = {
+      0: 'a',
+      1: 'b',
+      2: 'c',
+    }
     const value2 = { 0: 'only one item' }
 
     expect(parseArray(value1)).toEqual(['a', 'b', 'c'])
@@ -1584,7 +1673,11 @@ describe('parseArray', () => {
   })
 
   it('should handle object with length property', () => {
-    const value1 = { 0: 'a', 1: 'b', length: 2 }
+    const value1 = {
+      0: 'a',
+      1: 'b',
+      length: 2,
+    }
     const value2 = { length: 3 }
 
     expect(parseArray(value1)).toEqual(['a', 'b'])
@@ -1592,10 +1685,23 @@ describe('parseArray', () => {
   })
 
   it('should return undefined for non-sequential or non-zero-indexed objects', () => {
-    const value1 = { 1: 'a', 2: 'b' }
-    const value2 = { 0: 'a', 2: 'b' }
-    const value3 = { a: 1, b: 2 }
-    const value4 = { 0: 'a', 1: 'b', 5: 'c' }
+    const value1 = {
+      1: 'a',
+      2: 'b',
+    }
+    const value2 = {
+      0: 'a',
+      2: 'b',
+    }
+    const value3 = {
+      a: 1,
+      b: 2,
+    }
+    const value4 = {
+      0: 'a',
+      1: 'b',
+      5: 'c',
+    }
 
     expect(parseArray(value1)).toBeUndefined()
     expect(parseArray(value2)).toBeUndefined()
@@ -1627,14 +1733,14 @@ describe('parseArray', () => {
     const value3 = new Map()
     const value4 = new Date()
     // biome-ignore lint/performance/useTopLevelRegex: It's for testing purposes.
-    const value5 = /regex/
+    const value5Regex = /regex/
     const value6 = () => {}
 
     expect(parseArray(value1)).toBeUndefined()
     expect(parseArray(value2)).toBeUndefined()
     expect(parseArray(value3)).toBeUndefined()
     expect(parseArray(value4)).toBeUndefined()
-    expect(parseArray(value5)).toBeUndefined()
+    expect(parseArray(value5Regex)).toBeUndefined()
     expect(parseArray(value6)).toBeUndefined()
   })
 })
@@ -1645,7 +1751,11 @@ describe('parseArrayOf', () => {
       return value.toString()
     }
 
-    return typeof value === 'string' ? value : undefined
+    if (typeof value !== 'string') {
+      return
+    }
+
+    return value
   }
 
   it('should handle string', () => {
@@ -1729,7 +1839,7 @@ describe('limitArray', () => {
   it('should return empty array when limit is 0', () => {
     const value = [1, 2, 3, 4, 5]
 
-    expect(limitArray(value, 0)).toEqual([])
+    expect(limitArray(value, 0)).toHaveLength(0)
   })
 
   it('should return all items when limit exceeds array length', () => {
@@ -1742,7 +1852,7 @@ describe('limitArray', () => {
   it('should handle empty array', () => {
     const value: Array<number> = []
 
-    expect(limitArray(value, 5)).toEqual([])
+    expect(limitArray(value, 5)).toHaveLength(0)
   })
 
   it('should handle single item array with limit 1', () => {
@@ -1754,7 +1864,7 @@ describe('limitArray', () => {
   it('should handle single item array with limit 0', () => {
     const value = [1]
 
-    expect(limitArray(value, 0)).toEqual([])
+    expect(limitArray(value, 0)).toHaveLength(0)
   })
 
   it('should return original array when limit is negative', () => {
@@ -3146,7 +3256,11 @@ describe('generateRdfResource', () => {
 
   it('should work with custom generate function', () => {
     const customGenerate = (value: string | undefined): string | undefined => {
-      return value ? value.toUpperCase() : undefined
+      if (!value) {
+        return
+      }
+
+      return value.toUpperCase()
     }
     const value = 'https://example.com'
     const expected = {
@@ -3200,13 +3314,34 @@ describe('createNamespaceResolver', () => {
       primaryNamespaces: primary,
     })
 
-    return (value: string) =>
-      new XMLParser({
+    return (value: string) => {
+      return new XMLParser({
         ignoreAttributes: false,
         attributeNamePrefix: '@',
         stopNodes,
         ...createNamespaceOptions(value),
       }).parse(value)
+    }
+  }
+
+  // One spelling per namespace, so a match can only come from folding.
+  const parseFolded = (value: string) => {
+    const createNamespaceOptions = createNamespaceResolver({
+      namespaceUris: {
+        ex: ['http://example.com/ns/'],
+        urnex: ['urn:example:ns'],
+      },
+      namespacePrefixes: {
+        'http://example.com/ns/': 'ex',
+        'urn:example:ns': 'urnex',
+      },
+    })
+
+    return new XMLParser({
+      ignoreAttributes: false,
+      attributeNamePrefix: '@',
+      ...createNamespaceOptions(value),
+    }).parse(value)
   }
 
   it('should canonicalize an alternate prefix declared on the root', () => {
@@ -3215,6 +3350,29 @@ describe('createNamespaceResolver', () => {
       '<rss xmlns:a10="http://www.w3.org/2005/Atom"><a10:title>Hello</a10:title></rss>',
     )
     const expected = { rss: { '@xmlns:a10': 'http://www.w3.org/2005/Atom', 'atom:title': 'Hello' } }
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should canonicalize an alternate prefix bound to a scheme-relative URI', () => {
+    const parse = createParser()
+    const value = parse(
+      '<rss xmlns:c="//purl.org/rss/1.0/modules/content/"><c:encoded>Hello</c:encoded></rss>',
+    )
+    const expected = {
+      rss: { '@xmlns:c': '//purl.org/rss/1.0/modules/content/', 'content:encoded': 'Hello' },
+    }
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should canonicalize an alternate prefix bound to a scheme-relative https-only URI', () => {
+    const uri = '//github.com/Podcastindex-org/podcast-namespace/blob/main/docs/1.0.md'
+    const parse = createParser()
+    const value = parse(`<rss xmlns:p="${uri}"><p:locked>yes</p:locked></rss>`)
+    const expected = {
+      rss: { '@xmlns:p': uri, 'podcast:locked': 'yes' },
+    }
 
     expect(value).toEqual(expected)
   })
@@ -3491,18 +3649,201 @@ describe('createNamespaceResolver', () => {
 
     expect(value).toEqual(expected)
   })
+
+  it('should resolve a URI declared with https when the list has http', () => {
+    const value = '<rss xmlns:e="https://example.com/ns/"><e:title>T</e:title></rss>'
+    const expected = { rss: { '@xmlns:e': 'https://example.com/ns/', 'ex:title': 'T' } }
+
+    expect(parseFolded(value)).toEqual(expected)
+  })
+
+  it('should resolve a URI declared with a leading www.', () => {
+    const value = '<rss xmlns:e="http://www.example.com/ns/"><e:title>T</e:title></rss>'
+    const expected = { rss: { '@xmlns:e': 'http://www.example.com/ns/', 'ex:title': 'T' } }
+
+    expect(parseFolded(value)).toEqual(expected)
+  })
+
+  it('should resolve a URI declared without its trailing slash', () => {
+    const value = '<rss xmlns:e="http://example.com/ns"><e:title>T</e:title></rss>'
+    const expected = { rss: { '@xmlns:e': 'http://example.com/ns', 'ex:title': 'T' } }
+
+    expect(parseFolded(value)).toEqual(expected)
+  })
+
+  it('should resolve a URI declared with a trailing hash', () => {
+    const value = '<rss xmlns:e="http://example.com/ns#"><e:title>T</e:title></rss>'
+    const expected = { rss: { '@xmlns:e': 'http://example.com/ns#', 'ex:title': 'T' } }
+
+    expect(parseFolded(value)).toEqual(expected)
+  })
+
+  it('should resolve a urn URI as declared', () => {
+    const value = '<rss xmlns:u="urn:example:ns"><u:title>T</u:title></rss>'
+    const expected = { rss: { '@xmlns:u': 'urn:example:ns', 'urnex:title': 'T' } }
+
+    expect(parseFolded(value)).toEqual(expected)
+  })
+
+  it('should not fold a trailing slash on a urn URI', () => {
+    const value = '<rss xmlns:u="urn:example:ns/"><u:title>T</u:title></rss>'
+    const expected = { rss: { '@xmlns:u': 'urn:example:ns/', 'u:title': 'T' } }
+
+    expect(parseFolded(value)).toEqual(expected)
+  })
+
+  it('should resolve a URI declared without a scheme', () => {
+    const value = '<rss xmlns:e="example.com/ns/"><e:title>T</e:title></rss>'
+    const expected = { rss: { '@xmlns:e': 'example.com/ns/', 'ex:title': 'T' } }
+
+    expect(parseFolded(value)).toEqual(expected)
+  })
+
+  it('should not fold more than one trailing slash', () => {
+    const uri = `http://example.com/ns${'/'.repeat(100000)}`
+    const value = `<rss xmlns:e="${uri}"><e:title>T</e:title></rss>`
+    const expected = { rss: { '@xmlns:e': uri, 'e:title': 'T' } }
+
+    expect(parseFolded(value)).toEqual(expected)
+  })
+
+  it('should resolve Dublin Core declared with a slash and a hash', () => {
+    const parse = createParser()
+    const value = '<rss xmlns:d="http://purl.org/dc/elements/1.1/#"><d:creator>A</d:creator></rss>'
+    const expected = {
+      rss: { '@xmlns:d': 'http://purl.org/dc/elements/1.1/#', 'dc:creator': 'A' },
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
+  it('should resolve Dublin Core declared with a hash in place of the slash', () => {
+    const parse = createParser()
+    const value = '<rss xmlns:d="http://purl.org/dc/elements/1.1#"><d:creator>A</d:creator></rss>'
+    const expected = {
+      rss: { '@xmlns:d': 'http://purl.org/dc/elements/1.1#', 'dc:creator': 'A' },
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
+  it('should resolve W3C Geo declared without www. and its hash', () => {
+    const parse = createParser()
+    const value = '<rss xmlns:g="http://w3.org/2003/01/geo/wgs84_pos"><g:lat>1</g:lat></rss>'
+    const expected = {
+      rss: { '@xmlns:g': 'http://w3.org/2003/01/geo/wgs84_pos', 'geo:lat': 1 },
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
+  it('should resolve Atom declared with no slashes after the scheme', () => {
+    const parse = createParser()
+    const value = '<rss xmlns:a="http:www.w3.org/2005/Atom"><a:title>T</a:title></rss>'
+    const expected = {
+      rss: { '@xmlns:a': 'http:www.w3.org/2005/Atom', 'atom:title': 'T' },
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
+  it('should strip the prefix of a primary namespace declared with a folded spelling', () => {
+    const parse = createParser(['dc'])
+    const value = '<dc:title xmlns:dc="http://purl.org/dc/elements/1.1#">T</dc:title>'
+    const expected = { title: { '#text': 'T', '@xmlns:dc': 'http://purl.org/dc/elements/1.1#' } }
+
+    expect(parse(value)).toEqual(expected)
+  })
+})
+
+describe('hasNamespaceDeclaration', () => {
+  const uris = ['http://www.w3.org/2005/Atom']
+
+  it('should return true for a default namespace declaration', () => {
+    const value = '<feed xmlns="http://www.w3.org/2005/Atom"></feed>'
+
+    expect(hasNamespaceDeclaration(value, uris)).toBe(true)
+  })
+
+  it('should return true for a prefixed namespace declaration', () => {
+    const value = '<atom:feed xmlns:atom="http://www.w3.org/2005/Atom"></atom:feed>'
+
+    expect(hasNamespaceDeclaration(value, uris)).toBe(true)
+  })
+
+  it('should return true for a single-quoted declaration', () => {
+    const value = "<feed xmlns='http://www.w3.org/2005/Atom'></feed>"
+
+    expect(hasNamespaceDeclaration(value, uris)).toBe(true)
+  })
+
+  it('should return true for a declaration with spaces around the equals sign', () => {
+    const value = '<feed xmlns = "http://www.w3.org/2005/Atom"></feed>'
+
+    expect(hasNamespaceDeclaration(value, uris)).toBe(true)
+  })
+
+  it('should return true for a declaration in a folded spelling', () => {
+    const value = '<feed xmlns="HTTPS://W3.ORG/2005/Atom/"></feed>'
+
+    expect(hasNamespaceDeclaration(value, uris)).toBe(true)
+  })
+
+  it('should return false for a bare xmlns word followed by a later attribute holding the URI', () => {
+    const value =
+      '<feed><summary>Set xmlns on the root.</summary><link href="http://www.w3.org/2005/Atom"/></feed>'
+
+    expect(hasNamespaceDeclaration(value, uris)).toBe(false)
+  })
+
+  it('should return true for a declaration after another namespace', () => {
+    const value =
+      '<feed xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns="http://www.w3.org/2005/Atom"></feed>'
+
+    expect(hasNamespaceDeclaration(value, uris)).toBe(true)
+  })
+
+  it('should return false for a declaration of a longer URI', () => {
+    const value = '<feed xmlns="http://www.w3.org/2005/Atomic"></feed>'
+
+    expect(hasNamespaceDeclaration(value, uris)).toBe(false)
+  })
+
+  it('should return false for the URI outside a declaration', () => {
+    const value = '<feed><link href="http://www.w3.org/2005/Atom"/></feed>'
+
+    expect(hasNamespaceDeclaration(value, uris)).toBe(false)
+  })
+
+  it('should return false for an unclosed declaration value', () => {
+    const value = '<feed xmlns="http://www.w3.org/2005/Atom><title>Feed</title></feed>'
+
+    expect(hasNamespaceDeclaration(value, uris)).toBe(false)
+  })
+
+  it('should handle a long run of xmlns tokens', () => {
+    const value = `<feed ${'xmlns:'.repeat(1000000)} xmlns="http://www.w3.org/2005/Atom"></feed>`
+
+    expect(hasNamespaceDeclaration(value, uris)).toBe(true)
+  })
 })
 
 describe('parseJsonObject', () => {
   it('should return object unchanged when input is object', () => {
-    const value = { title: 'Test', count: 42 }
+    const value = {
+      title: 'Test',
+      count: 42,
+    }
 
     expect(parseJsonObject(value)).toEqual(value)
   })
 
   it('should parse valid JSON string', () => {
     const value = '{"title":"Test","count":42}'
-    const expected = { title: 'Test', count: 42 }
+    const expected = {
+      title: 'Test',
+      count: 42,
+    }
 
     expect(parseJsonObject(value)).toEqual(expected)
   })
@@ -3523,6 +3864,20 @@ describe('parseJsonObject', () => {
 
   it('should parse JSON string with whitespace on both ends', () => {
     const value = '  {"title":"Test"}  '
+    const expected = { title: 'Test' }
+
+    expect(parseJsonObject(value)).toEqual(expected)
+  })
+
+  it('should parse JSON string prefixed with a BOM', () => {
+    const value = '\ufeff{"title":"Test"}'
+    const expected = { title: 'Test' }
+
+    expect(parseJsonObject(value)).toEqual(expected)
+  })
+
+  it('should parse JSON string with a BOM and surrounding whitespace', () => {
+    const value = '\ufeff  {"title":"Test"}  '
     const expected = { title: 'Test' }
 
     expect(parseJsonObject(value)).toEqual(expected)
