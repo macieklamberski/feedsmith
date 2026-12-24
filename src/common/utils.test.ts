@@ -28,6 +28,7 @@ import {
   parseBoolean,
   parseCsvOf,
   parseDate,
+  parseFirstOf,
   parseJsonObject,
   parseNumber,
   parseSingular,
@@ -1588,6 +1589,28 @@ describe('parseSingular', () => {
   it('should handle null and undefined', () => {
     expect(parseSingular(null)).toBeNull()
     expect(parseSingular(undefined)).toBeUndefined()
+  })
+})
+
+describe('parseFirstOf', () => {
+  it('should return the first element the parse function reads a value from', () => {
+    const value = [undefined, null, '', 'text', 1, 2]
+    const expected = 1
+
+    expect(parseFirstOf(value, parseNumber)).toBe(expected)
+  })
+
+  it('should keep a falsy value of the first element', () => {
+    expect(parseFirstOf([0, 1], parseNumber)).toBe(0)
+  })
+
+  it('should parse a single value', () => {
+    expect(parseFirstOf('1', parseNumber)).toBe(1)
+  })
+
+  it('should return undefined when no element holds a value', () => {
+    expect(parseFirstOf([null, '', 'text'], parseNumber)).toBeUndefined()
+    expect(parseFirstOf(undefined, parseNumber)).toBeUndefined()
   })
 })
 
