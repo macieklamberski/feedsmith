@@ -346,20 +346,14 @@ export const parseSingular = <T>(value: T | Array<T>): T | undefined => {
   return coerceSingular(value)
 }
 
-// A repeated element that should occur once: the first occurrence with a value wins, since feeds
-// open with an empty one, such as a `<link rel="canonical" href="..."/>` above the RSS link.
 export const parseSingularOf = <R>(value: Unreliable, parse: ParseUtilExact<R>): R | undefined => {
-  if (!Array.isArray(value)) {
-    return parse(value)
-  }
+  return parse(parseSingular(value))
+}
 
-  for (const item of value) {
-    const parsed = parse(item)
-
-    if (parsed !== undefined) {
-      return parsed
-    }
-  }
+// Reads the first occurrence that holds a value, for an element whose first copy is often empty. Not
+// for one of a pair, such as geo:lat and geo:long, where skipping a copy would mix two pairs.
+export const parseFirstOf = <R>(value: Unreliable, parse: ParseUtilExact<R>): R | undefined => {
+  return parseArrayOf(value, parse)?.[0]
 }
 
 export const parseCsvOf = <T>(

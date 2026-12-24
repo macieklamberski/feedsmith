@@ -3,6 +3,7 @@ import type { DateAny, Unreliable } from '../../../common/types.js'
 import {
   detectNamespaces,
   parseArrayOf,
+  parseFirstOf,
   parseSingular,
   parseSingularOf,
   parseString,
@@ -116,7 +117,7 @@ export const parseItem: ParseUtilPartial<RdfFeed.Item<DateAny>> = (value, option
   const namespaces = detectNamespaces(value)
   const item = {
     title: parseSingularOf(value.title, (value) => parseString(retrieveText(value))),
-    link: parseSingularOf(value.link, (value) => parseString(retrieveText(value))),
+    link: parseFirstOf(value.link, (value) => parseString(retrieveText(value))),
     description: parseSingularOf(value.description, (value) => parseString(retrieveText(value))),
     rdf: retrieveRdfAbout(value),
     atom: namespaces.has('atom') ? retrieveAtomEntry(value, options) : undefined,
@@ -180,7 +181,7 @@ export const parseFeed: ParseUtilPartial<RdfFeed.Feed<DateAny>> = (value, option
   const namespaces = detectNamespaces(channel)
   const feed = {
     title: parseSingularOf(channel?.title, (value) => parseString(retrieveText(value))),
-    link: parseSingularOf(channel?.link, (value) => parseString(retrieveText(value))),
+    link: parseFirstOf(channel?.link, (value) => parseString(retrieveText(value))),
     description: parseSingularOf(channel?.description, (value) => parseString(retrieveText(value))),
     image: retrieveImage(value, options),
     items: retrieveItems(value, options),
