@@ -25,7 +25,7 @@ const parser = new XMLParser({
   transformTagName: (name) => namespaceOptions.transformTagName(name),
   transformAttributeName: (name) => namespaceOptions.transformAttributeName(name),
   attributeValueProcessor: (name, value) => namespaceOptions.attributeValueProcessor(name, value),
-  updateTag: (name) => namespaceOptions.updateTag(name),
+  updateTag: (name, path, attributes) => namespaceOptions.updateTag(name, path, attributes),
 })
 
 export const parse = <TDate = string>(

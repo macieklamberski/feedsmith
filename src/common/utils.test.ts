@@ -3429,6 +3429,64 @@ describe('createNamespaceResolver', () => {
     expect(value).toEqual(expected)
   })
 
+  it('should read a link that declares the Atom namespace on itself as an Atom link', () => {
+    const parse = createParser()
+    const value = parse(
+      '<rss><link xmlns="http://www.w3.org/2005/Atom" href="https://hub.example.com"/><link>https://example.com</link><title>T</title></rss>',
+    )
+    const expected = {
+      rss: {
+        'atom:link': {
+          '@xmlns': 'http://www.w3.org/2005/Atom',
+          '@href': 'https://hub.example.com',
+        },
+        link: 'https://example.com',
+        title: 'T',
+      },
+    }
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should keep a text link that declares the Atom namespace on itself', () => {
+    const parse = createParser()
+    const value = parse(
+      '<rss><link xmlns="http://www.w3.org/2005/Atom">https://example.com</link></rss>',
+    )
+    const expected = {
+      rss: { link: { '#text': 'https://example.com', '@xmlns': 'http://www.w3.org/2005/Atom' } },
+    }
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should keep a link that declares another namespace on itself', () => {
+    const parse = createParser()
+    const value = parse(
+      '<rss><link xmlns="http://www.w3.org/1999/xhtml" href="https://example.com"/></rss>',
+    )
+    const expected = {
+      rss: { link: { '@xmlns': 'http://www.w3.org/1999/xhtml', '@href': 'https://example.com' } },
+    }
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should keep a link that repeats the primary Atom namespace', () => {
+    const parse = createParser(['atom'])
+    const value = parse(
+      '<feed xmlns="http://www.w3.org/2005/Atom"><link xmlns="http://www.w3.org/2005/Atom" href="https://example.com"/></feed>',
+    )
+    const expected = {
+      feed: {
+        '@xmlns': 'http://www.w3.org/2005/Atom',
+        link: { '@xmlns': 'http://www.w3.org/2005/Atom', '@href': 'https://example.com' },
+      },
+    }
+
+    expect(value).toEqual(expected)
+  })
+
   it('should record a declaration whose attribute name is uppercased', () => {
     const parse = createParser()
     const value = parse(

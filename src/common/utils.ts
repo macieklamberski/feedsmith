@@ -32,7 +32,7 @@ type NamespaceHooks = {
   transformTagName: (name: string) => string
   transformAttributeName: (name: string) => string
   attributeValueProcessor: (attrName: string, value: unknown) => unknown
-  updateTag: (tagName: string) => string
+  updateTag: (tagName: string, path: unknown, attributes: Unreliable) => string
 }
 
 type NamespaceHooksFactory = (document?: string) => NamespaceHooks
@@ -909,7 +909,19 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
     // declarations were read gets its final form here. The name arrives already lowercased and
     // usually already canonical, so every unchanged path returns the same string without
     // allocating.
-    const updateTag = (tagName: string) => {
+    const updateTag = (tagName: string, _path: unknown, attributes: Unreliable) => {
+      // An unprefixed `<link xmlns="...atom" rel="hub" href="..."/>` is an Atom link, and read as
+      // the RSS one it hides the feed's own. Other elements that declare a default namespace keep
+      // their name: a renamed parent would leave its children behind.
+      if (
+        tagName === 'link' &&
+        attributes?.['@href'] &&
+        isString(attributes['@xmlns']) &&
+        resolveUri(attributes['@xmlns']) === 'atom'
+      ) {
+        return 'atom:link'
+      }
+
       if (!hasRemapping) {
         return tagName
       }
