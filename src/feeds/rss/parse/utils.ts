@@ -198,7 +198,6 @@ const parseBracketedPerson = (raw: string): RssFeed.Person | undefined => {
   }
 
   let hasUnbracketedName = false
-  let hasAngleName = false
   let i = 0
 
   while (i < length) {
@@ -248,21 +247,11 @@ const parseBracketedPerson = (raw: string): RssFeed.Person | undefined => {
     } else if (emailRegex.test(strippedChunk) && !person.email) {
       person.email = strippedChunk
     } else if (isBracketed) {
-      if (openBracket === '<') {
-        hasAngleName = true
-      }
-
       nameParts.push(hasUnbracketedName ? `${openBracket}${chunk}${closeBracket}` : chunk)
     } else {
       hasUnbracketedName = true
       nameParts.push(chunk)
     }
-  }
-
-  // Angle brackets hold an address. With no address anywhere they are markup, as in
-  // `<p>John Doe</p>`, so the string is kept as written.
-  if (hasAngleName && !person.email && !person.link) {
-    return { name: raw }
   }
 
   person.name = parseString(nameParts.join(' '))
