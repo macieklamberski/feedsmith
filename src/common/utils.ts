@@ -833,9 +833,9 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
       const attrName = rawAttrName.toLowerCase()
 
       if (attrName === 'xmlns') {
-        // Only the root's default namespace is recorded. A default declared deeper scopes to its own
-        // subtree, and applying it document wide would rename every later element: a feed carrying
-        // `<link xmlns="...atom"/>` inside its channel would lose the items after it. updateTag
+        // Only the root's default namespace is recorded. One declared deeper scopes to its subtree,
+        // and applying it document wide would rename every later element: a feed carrying
+        // `<link xmlns="...atom"/>` in its channel would lose the items after it. updateTag
         // resolves such a default for the declaring element alone.
         if (tagsSeen === 1 && defaultCanonical === undefined) {
           defaultCanonical = resolveUri(value)
