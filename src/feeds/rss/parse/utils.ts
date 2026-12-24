@@ -86,6 +86,15 @@ const leadingSeparatorsRegex = /^[\s,\-|/:;]+/
 const trailingSeparatorsRegex = /^([\s\S]*[^\s,\-|/:;])[\s,\-|/:;]*$/
 const mailtoQueryRegex =
   /^(?<lines>[\s\S]*[\n\r\u2028\u2029])?(?<address>[^?\n\r\u2028\u2029]*)\?.*$/
+const closingTagRegex = /<\/[a-z][a-z0-9]*\s*>/i
+// A quoted attribute value is taken whole, since it may hold a `>`. Outside quotes a `<` ends the
+// tag, so a run of unclosed openings stays linear.
+const tagRegex = /<\/?[a-z][a-z0-9]*(?:\s(?:"[^"]*"|'[^']*'|[^<>"'])*)?\/?>/gi
+const anchorHrefRegex = /<a\s(?:"[^"]*"|'[^']*'|[^<>"'])*?href\s*=\s*(?:"([^"]*)"|'([^']*)')/gi
+// Cloudflare replaces an address with an anchor whose text is `[email protected]`. The lookahead
+// finds the class once: a second attribute run after it is quadratic on a repeated class.
+const cloudflareAnchorRegex =
+  /<a\s(?=(?:"[^"]*"|'[^']*'|[^<>"'])*?class\s*=\s*["']__cf_email__["'])(?:"[^"]*"|'[^']*'|[^<>"'])*>[^<]*<\/a\s*>/gi
 
 export const stripMailto = (value: string): string => {
   const stripped = value.replace(mailtoRegex, '')
@@ -256,13 +265,7 @@ const parseBracketedPerson = (raw: string): RssFeed.Person | undefined => {
   return trimObject(person)
 }
 
-export const parsePerson: ParseUtilPartial<RssFeed.Person> = (value) => {
-  const raw = parseSingularOf(value?.name ?? value, (v) => parseString(retrieveText(v)))
-
-  if (!raw) {
-    return
-  }
-
+const parsePlainPerson = (raw: string): RssFeed.Person | undefined => {
   // Step 1. Handles bare email, mailto:email, or URL-only strings.
   const simple = parseSimplePerson(raw)
 
@@ -277,6 +280,55 @@ export const parsePerson: ParseUtilPartial<RssFeed.Person> = (value) => {
 
   // Step 3. Handles bracketed formats like "email (Name)" or "Name <email> (url)".
   return parseBracketedPerson(raw)
+}
+
+// A person wrapped in HTML, as in `<p>John Doe</p>` or `<a href="mailto:john@example.com">`.
+// An anchor supplies the email or the link only when it is the single anchor of that kind.
+const parseMarkupPerson = (raw: string): RssFeed.Person | undefined => {
+  const emails: Array<string> = []
+  const links: Array<string> = []
+  const markup = raw.replace(cloudflareAnchorRegex, ' ')
+
+  for (const match of markup.matchAll(anchorHrefRegex)) {
+    const href = (match[1] ?? match[2]).trim()
+    const email = stripMailto(href)
+
+    if (email !== href && emailRegex.test(email)) {
+      emails.push(email)
+      continue
+    }
+
+    if (urlRegex.test(href)) {
+      links.push(href)
+    }
+  }
+
+  const text = markup.replace(tagRegex, ' ').split(whitespaceRegex).join(' ').trim()
+  const person = text ? parsePlainPerson(text) : undefined
+  const anchorEmail = emails.length === 1 ? emails[0] : undefined
+  const anchorLink = links.length === 1 ? links[0] : undefined
+  const result = {
+    name: person?.name,
+    email: person?.email ?? anchorEmail,
+    link: person?.link ?? anchorLink,
+  }
+
+  return trimObject(result)
+}
+
+export const parsePerson: ParseUtilPartial<RssFeed.Person> = (value) => {
+  const raw = parseSingularOf(value?.name ?? value, (v) => parseString(retrieveText(v)))
+
+  if (!raw) {
+    return
+  }
+
+  // A closing tag is what tells markup from an address in angle brackets.
+  if (closingTagRegex.test(raw)) {
+    return parseMarkupPerson(raw)
+  }
+
+  return parsePlainPerson(raw)
 }
 
 export const parseCategory: ParseUtilPartial<RssFeed.Category> = (value) => {

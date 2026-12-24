@@ -695,6 +695,211 @@ describe('parsePerson', () => {
     })
   })
 
+  describe('markup around the person', () => {
+    it('should strip tags around email (name)', () => {
+      const value = '<p>john@example.com (John Doe)</p>'
+      const expected = {
+        name: 'John Doe',
+        email: 'john@example.com',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should strip tags around name <email>', () => {
+      const value = '<p>John Doe <john@example.com></p>'
+      const expected = {
+        name: 'John Doe',
+        email: 'john@example.com',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should strip tags around unbracketed name and email', () => {
+      const value = '<p>John Doe john@example.com</p>'
+      const expected = {
+        name: 'John Doe',
+        email: 'john@example.com',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should strip tags around the name only', () => {
+      const value = '<b>John Doe</b> (john@example.com)'
+      const expected = {
+        name: 'John Doe',
+        email: 'john@example.com',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should strip tags when there is no address', () => {
+      const value = '<p>John Doe</p>'
+      const expected = {
+        name: 'John Doe',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should take email from a single mailto anchor', () => {
+      const value = '<a href="mailto:john@example.com">John Doe</a>'
+      const expected = {
+        name: 'John Doe',
+        email: 'john@example.com',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should take link from a single anchor', () => {
+      const value = '<a href="https://example.com">John Doe</a>'
+      const expected = {
+        name: 'John Doe',
+        link: 'https://example.com',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should take email and link from one anchor of each kind', () => {
+      const value =
+        '<a href="https://example.com">John Doe</a> (<a href="mailto:john@example.com">john@example.com</a>)'
+      const expected = {
+        name: 'John Doe',
+        email: 'john@example.com',
+        link: 'https://example.com',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should ignore mailto anchors when there are several', () => {
+      const value =
+        '<a href="mailto:john@example.com">John Doe</a> and <a href="mailto:jane@example.com">Jane Smith</a>'
+      const expected = {
+        name: 'John Doe and Jane Smith',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should ignore link anchors when there are several', () => {
+      const value =
+        '<a href="https://example.com/john">John Doe</a> and <a href="https://example.com/jane">Jane Smith</a>'
+      const expected = {
+        name: 'John Doe and Jane Smith',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should prefer an address in the text over an anchor', () => {
+      const value = '<a href="mailto:press@example.com">John Doe</a> (john@example.com)'
+      const expected = {
+        name: 'John Doe',
+        email: 'john@example.com',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should ignore an anchor with a relative href', () => {
+      const value = '<a href="/authors/john">John Doe</a>'
+      const expected = {
+        name: 'John Doe',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should handle an anchor with no text', () => {
+      const value = '<a href="mailto:john@example.com"></a>'
+      const expected = {
+        email: 'john@example.com',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should take email from an anchor with a single-quoted href', () => {
+      const value = "<a href='mailto:john@example.com'>John Doe</a>"
+      const expected = {
+        name: 'John Doe',
+        email: 'john@example.com',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should strip a tag whose attribute value holds a closing angle bracket', () => {
+      const value = '<p class="x>y">John Doe</p>'
+      const expected = {
+        name: 'John Doe',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should take email from an anchor whose attribute value holds a closing angle bracket', () => {
+      const value = '<a title="a>b" href="mailto:john@example.com">John Doe</a>'
+      const expected = {
+        name: 'John Doe',
+        email: 'john@example.com',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should keep a bracketed nickname without a closing tag in the name', () => {
+      const value = 'John <nick>'
+      const expected = {
+        name: 'John <nick>',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should drop the text of a Cloudflare email protection anchor', () => {
+      const value =
+        '<a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="5a30">[email&#160;protected]</a> (Jane Doe)'
+      const expected = {
+        name: 'Jane Doe',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should return undefined for a Cloudflare email protection anchor alone', () => {
+      const value =
+        '<a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="5a30">[email&#160;protected]</a>'
+
+      expect(parsePerson(value)).toBeUndefined()
+    })
+
+    it('should handle a long run of unclosed anchors', () => {
+      const value = `<b>John Doe</b> ${'<a '.repeat(100000)}`
+      const expected = {
+        name: `John Doe ${'<a '.repeat(100000).trim()}`,
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should handle a long run of Cloudflare classes in an unclosed anchor', () => {
+      const classes = 'class="__cf_email__"'.repeat(20000)
+      const value = `<b>John Doe</b> <a ${classes}`
+      const expected = {
+        name: `John Doe <a ${classes}`,
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+  })
+
   describe('unbracketed mixed content', () => {
     it('should extract email before name', () => {
       const value = 'jsmith@example.org John Smith'
