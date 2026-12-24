@@ -72,26 +72,15 @@ export const createNamespaceGetter = (
   return (key: string) => value[prefix + key]
 }
 
-// The value of a `type="xhtml"` text construct is the content of its single wrapping <div>: RFC
-// 4287 §3.1.1.3 requires the div itself to be excluded. The wrapper may also bind the XHTML
-// namespace to a prefix (`<xhtml:div>`), in which case every descendant tag carries it too; the
-// prefix is stripped along with the wrapper so the value is plain HTML. Only the XHTML prefix gets
-// this treatment. SVG and MathML are the two other namespaces HTML represents unprefixed (foreign
-// content: WHATWG HTML §13.2.6.5, "The rules for parsing tokens in foreign content",
-// https://html.spec.whatwg.org/multipage/parsing.html#parsing-main-inforeign), but prefixed
-// SVG/MathML inside xhtml constructs has no observed real-world usage; extend to those bindings if
-// such feeds ever appear.
+// RFC 4287 §3.1.1.3 excludes the wrapping div of a `type="xhtml"` construct from its value. The div
+// may bind the XHTML namespace to a prefix (`<xhtml:div>`) that every descendant tag carries, so
+// the prefix is stripped along with it.
 const xhtmlDivStartRegex = /^\s*<(?:([a-zA-Z][\w.-]*):)?div[\s/>]/
 const dotRegex = /\./g
 
-// The wrapper is located by re-parsing the value with the div as a stop node, which hands back its
-// raw inner markup byte for byte while a real tag scan deals with a `>` inside a quoted attribute,
-// comments and nested divs. A spec-violating shape (sibling divs, text or comments around the
-// wrapper, a mismatched closing tag) surfaces as extra root children or a parse error, and the
-// value is then kept unchanged.
-//
-// The synthetic root exists because the parser silently drops text standing outside the root
-// element; inside `x-wrap`, that text stays visible to the shape check below.
+// The div is a stop node, so its inner markup comes back byte for byte. A shape that breaks the spec
+// surfaces as extra root children or a parse error, and the value is kept unchanged. The parser
+// drops text outside the root element, so `x-wrap` keeps such text visible to the shape check.
 const xhtmlDivParser = new XMLParser({
   preserveOrder: true,
   stopNodes: ['x-wrap.div'],
@@ -168,14 +157,12 @@ export const unwrapXhtmlDiv = (value: Unreliable): Unreliable => {
 
 const xhtmlTypes = ['xhtml', 'application/xhtml+xml']
 
-// The wrapper div is excluded from the content (RFC 4287 §3.1.1.3), so xml:base and xml:lang
-// declared on it would vanish with it. They are read here through the same mini-parse that located
-// the wrapper, only when it was actually stripped: a value kept verbatim still carries its div,
-// declarations included. Atom 0.3 spelled the construct type as `application/xhtml+xml`.
 const isXhtmlType = (type: string | undefined): boolean => {
   return type !== undefined && xhtmlTypes.includes(type)
 }
 
+// Reads the xml:base and xml:lang of a wrapper div that was stripped, since they would vanish with
+// it. A value kept verbatim still carries its div, declarations included.
 export const retrieveXhtmlDivXml = (
   value: Unreliable,
   type: string | undefined,
@@ -191,7 +178,7 @@ export const retrieveXhtmlDivXml = (
   }
 
   // The wrapper was stripped, so this identical parse is known to succeed and to hold exactly one
-  // div child; no guards are needed on the way to it.
+  // div child. No guards are needed on the way to it.
   const children = xhtmlDivParser.parse(`<x-wrap>${escaped}</x-wrap>`)[0]['x-wrap']
 
   for (const child of children) {
@@ -208,7 +195,7 @@ export const retrieveXhtmlDivXml = (
 }
 
 // The div is the inner scope, so its lang replaces the element's, and its base resolves against the
-// element's when relative (XML Base §4.3); a pair the URL parser rejects keeps the div's value as
+// element's when relative (XML Base §4.3). A pair the URL parser rejects keeps the div's value as
 // declared.
 export const mergeXhtmlDivXml = (
   elementXml: XmlNs.ItemOrFeed | undefined,
@@ -233,10 +220,8 @@ export const mergeXhtmlDivXml = (
   return trimObject(merged)
 }
 
-// A CDATA section is XML's other spelling for literal text, so its content becomes entities in the
-// verbatim value: dropping only the markers would hand a literal `<` to an HTML parser as markup,
-// the same corruption the verbatim path exists to avoid. A section without its `]]>` terminator is
-// malformed XML and is left untouched.
+// CDATA content is literal text, so it becomes entities in the verbatim value: a bare `<` would read
+// as markup in an HTML parser. A section without its `]]>` is malformed XML and is left untouched.
 const cdataSectionRegex = /<!\[CDATA\[([\s\S]*?)\]\]>/g
 const ampersandRegex = /&/g
 const lessThanRegex = /</g
@@ -260,14 +245,9 @@ export const escapeCdataSections = (value: Unreliable): Unreliable => {
   return `${escaped}${value.slice(closedEnd)}`
 }
 
-// Inside a genuine xhtml construct an escaped `&lt;` stands for that character and not for markup
-// (RFC 4287 §3.1.1.3), so decoding it would turn text into tags that an HTML parser then swallows.
-// Such a value is taken verbatim instead. The wrapper div identifies the genuine case: a value
-// without one is not a valid construct, and the spec does not say how to read an invalid one, so it
-// keeps the decoding, which suits a feed that labels escaped HTML as xhtml. That is a choice, not a
-// rule: 1 of 554 wrapper-less constructs in the corpus sample carries escaped markup, and for the
-// rest both paths produce the same string. Atom 0.3 spelled the same construct as
-// `type="application/xhtml+xml"`, so that type gets the identical treatment.
+// In a genuine xhtml construct `&lt;` stands for that character (RFC 4287 §3.1.1.3), so decoding it
+// would turn text into tags. The wrapper div marks the genuine case, and a value without one is
+// decoded, since some feeds label escaped HTML as xhtml.
 export const parseTypedText = (value: Unreliable, type: string | undefined): string | undefined => {
   const text = retrieveText(value)
 
@@ -285,7 +265,7 @@ export const parseTypedText = (value: Unreliable, type: string | undefined): str
   }
 
   // A value that opens with a div is markup even when the wrapper cannot be stripped (sibling divs,
-  // an unterminated wrapper, text around it); only wrapper-less values keep the decoding path for
+  // an unterminated wrapper, text around it). Only wrapper-less values keep the decoding path for
   // feeds that label escaped HTML as xhtml.
   if (isNonEmptyString(escaped) && xhtmlDivStartRegex.test(escaped)) {
     return parseVerbatimString(escaped)
@@ -443,9 +423,9 @@ export const parseSource: ParseUtilPartial<AtomFeed.Source<DateAny>> = (value, o
   const get = createNamespaceGetter(value, options?.prefix)
   const source = {
     authors: parseArrayOf(get('author'), (value) => parsePerson(value, options)),
-    categories: parseArrayOf(get('category'), (value) => parseCategory(value, options)),
+    categories: parseArrayOf(get('category'), parseCategory),
     contributors: parseArrayOf(get('contributor'), (value) => parsePerson(value, options)),
-    generator: parseSingularOf(get('generator'), (value) => parseGenerator(value, options)),
+    generator: parseSingularOf(get('generator'), parseGenerator),
     icon: parseSingularOf(get('icon'), (value) => parseString(retrieveText(value))),
     id: parseSingularOf(get('id'), (value) => parseString(retrieveText(value))),
     links: parseArrayOf(get('link'), (value) => parseLink(value, options)),
@@ -465,19 +445,20 @@ export const retrievePublished: ParseUtilPartial<DateAny> = (value, options) => 
   }
 
   const get = createNamespaceGetter(value, options?.prefix)
+  // Atom 1.0.
   const published = parseSingularOf(get('published'), (value) =>
     parseDate(retrieveText(value), options?.parseDateFn),
-  ) // Atom 1.0.
+  )
+  // Atom 0.3.
   const issued = parseSingularOf(get('issued'), (value) =>
     parseDate(retrieveText(value), options?.parseDateFn),
-  ) // Atom 0.3.
+  )
+  // Atom 0.3.
   const created = parseSingularOf(get('created'), (value) =>
     parseDate(retrieveText(value), options?.parseDateFn),
-  ) // Atom 0.3.
+  )
 
-  // The "created" date is not entirely valid as "published date", but if it's there when no other
-  // date is present, it's a good-enough fallback especially that it's not present in 1.0 version of
-  // the specfication.
+  // Atom 0.3 has no published date, so created stands in for a missing issued.
   // biome-ignore lint/nursery/useNullishCoalescing: A custom parseDateFn can return a falsy date, which falls through to the Atom 0.3 one.
   return published || issued || created
 }
@@ -488,12 +469,14 @@ export const retrieveUpdated: ParseUtilPartial<DateAny> = (value, options) => {
   }
 
   const get = createNamespaceGetter(value, options?.prefix)
+  // Atom 1.0.
   const updated = parseSingularOf(get('updated'), (value) =>
     parseDate(retrieveText(value), options?.parseDateFn),
-  ) // Atom 1.0.
+  )
+  // Atom 0.3.
   const modified = parseSingularOf(get('modified'), (value) =>
     parseDate(retrieveText(value), options?.parseDateFn),
-  ) // Atom 0.3.
+  )
 
   // biome-ignore lint/nursery/useNullishCoalescing: A custom parseDateFn can return a falsy date, which falls through to the Atom 0.3 one.
   return updated || modified
@@ -520,7 +503,7 @@ export const parseEntry: ParseUtilPartial<AtomFeed.Entry<DateAny>> = (value, opt
   const get = createNamespaceGetter(value, options?.prefix)
   const entry = {
     authors: parseArrayOf(get('author'), (value) => parsePerson(value, options)),
-    categories: parseArrayOf(get('category'), (value) => parseCategory(value, options)),
+    categories: parseArrayOf(get('category'), parseCategory),
     content: parseSingularOf(get('content'), (value) => parseContent(value, options)),
     contributors: parseArrayOf(get('contributor'), (value) => parsePerson(value, options)),
     id: parseSingularOf(get('id'), (value) => parseString(retrieveText(value))),
@@ -568,9 +551,9 @@ export const parseFeed: ParseUtilPartial<AtomFeed.Feed<DateAny>> = (value, optio
   const get = createNamespaceGetter(value, options?.prefix)
   const feed = {
     authors: parseArrayOf(get('author'), (value) => parsePerson(value, options)),
-    categories: parseArrayOf(get('category'), (value) => parseCategory(value, options)),
+    categories: parseArrayOf(get('category'), parseCategory),
     contributors: parseArrayOf(get('contributor'), (value) => parsePerson(value, options)),
-    generator: parseSingularOf(get('generator'), (value) => parseGenerator(value, options)),
+    generator: parseSingularOf(get('generator'), parseGenerator),
     icon: parseSingularOf(get('icon'), (value) => parseString(retrieveText(value))),
     id: parseSingularOf(get('id'), (value) => parseString(retrieveText(value))),
     links: parseArrayOf(get('link'), (value) => parseLink(value, options)),

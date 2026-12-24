@@ -1377,9 +1377,6 @@ describe('retrieveItems', () => {
         { '@about': 'http://example.com/item3', title: 'Item 3' },
       ],
     }
-    // maxItems=2 limits ToC refs first: [missing, item1]
-    // After parsing: [item1] (missing is skipped)
-    // NOT [item1, item2] (which would happen if we parsed all then sliced)
     const expected = [{ title: 'Item 1', rdf: { about: 'http://example.com/item1' } }]
 
     expect(retrieveItems(value, { maxItems: 2 })).toEqual(expected)

@@ -108,7 +108,6 @@ describe('createCaseInsensitiveGetter', () => {
 
     expect(get('definedkey')).toBe('defined value')
     expect(get('undefinedkey')).toBeUndefined()
-    // Make sure we can distinguish between non-existent keys and keys with undefined values.
     expect('UndefinedKey' in value).toBe(true)
   })
 

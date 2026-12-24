@@ -1,5 +1,5 @@
 import { isPlainObject, trimObject } from 'trousse'
-import type { DateAny } from '../../../common/types.js'
+import type { DateAny, Unreliable } from '../../../common/types.js'
 import {
   detectNamespaces,
   parseArrayOf,
@@ -125,7 +125,6 @@ const parseSimplePerson = (raw: string): RssFeed.Person | undefined => {
 }
 
 const parseUnbracketedPerson = (raw: string): RssFeed.Person | undefined => {
-  // If no email/URL markers anywhere, the entire string is a name.
   if (!raw.includes('@') && !raw.includes('://') && !raw.includes('www.')) {
     return { name: raw }
   }
@@ -220,14 +219,14 @@ const parseBracketedPerson = (raw: string): RssFeed.Person | undefined => {
         // Unmatched bracket: treat as literal text.
         const literalStart = i
         i = start
-        while (i < length && raw[i] !== '<' && raw[i] !== '(' && raw[i] !== '[') {
+        while (i < length && !openBrackets.includes(raw[i])) {
           i++
         }
         chunk = parseString(raw.slice(literalStart, i))
       }
     } else {
       const start = i
-      while (i < length && raw[i] !== '<' && raw[i] !== '(' && raw[i] !== '[') {
+      while (i < length && !openBrackets.includes(raw[i])) {
         i++
       }
       chunk = parseString(raw.slice(start, i))
@@ -341,31 +340,32 @@ export const parseTextInput: ParseUtilPartial<RssFeed.TextInput<DateAny>> = (val
   return trimObject(textInput)
 }
 
-export const retrieveImage: ParseUtilPartial<RssFeed.Image<DateAny>> = (value, options) => {
+const retrieveFromChannelOrRoot = <R>(
+  value: Unreliable,
+  key: string,
+  retrieve: (value: Unreliable) => R | undefined,
+): R | undefined => {
   const channel = parseSingular(value?.channel)
 
-  return (
-    parseSingularOf(channel?.image, (value) => parseImage(value, options)) ??
-    parseSingularOf(value?.image, (value) => parseImage(value, options))
-  )
+  return retrieve(channel?.[key]) ?? retrieve(value?.[key])
+}
+
+export const retrieveImage: ParseUtilPartial<RssFeed.Image<DateAny>> = (value, options) => {
+  return retrieveFromChannelOrRoot(value, 'image', (image) => {
+    return parseSingularOf(image, (value) => parseImage(value, options))
+  })
 }
 
 export const retrieveTextInput: ParseUtilPartial<RssFeed.TextInput<DateAny>> = (value, options) => {
-  const channel = parseSingular(value?.channel)
-
-  return (
-    parseSingularOf(channel?.textinput, (value) => parseTextInput(value, options)) ??
-    parseSingularOf(value?.textinput, (value) => parseTextInput(value, options))
-  )
+  return retrieveFromChannelOrRoot(value, 'textinput', (textInput) => {
+    return parseSingularOf(textInput, (value) => parseTextInput(value, options))
+  })
 }
 
 export const retrieveItems: ParseUtilPartial<Array<RssFeed.Item<DateAny>>> = (value, options) => {
-  const channel = parseSingular(value?.channel)
-
-  return (
-    parseArrayOf(channel?.item, (value) => parseItem(value, options), options?.maxItems) ??
-    parseArrayOf(value?.item, (value) => parseItem(value, options), options?.maxItems)
-  )
+  return retrieveFromChannelOrRoot(value, 'item', (items) => {
+    return parseArrayOf(items, (value) => parseItem(value, options), options?.maxItems)
+  })
 }
 
 export const parseSkipHours: ParseUtilPartial<Array<number>> = (value) => {

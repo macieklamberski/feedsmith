@@ -2,7 +2,6 @@ import { describe, expect, it } from 'bun:test'
 import { namespaceUris } from '../../../common/config.js'
 import { detect } from './index.js'
 
-// RSS 0.9/1.0 namespace URIs for testing (matches the local constant in detect).
 const rssNamespaceUris = ['http://purl.org/rss/1.0/', 'http://channel.netscape.com/rdf/simple/0.9/']
 
 describe('detect', () => {
@@ -241,7 +240,7 @@ describe('detect', () => {
   })
 
   it('should return false for plain HTML', () => {
-    const html = `
+    const value = `
       <!DOCTYPE html>
       <html>
         <head>
@@ -254,7 +253,7 @@ describe('detect', () => {
       </html>
     `
 
-    expect(detect(html)).toBe(false)
+    expect(detect(value)).toBe(false)
   })
 
   it('should return false for empty string or non-string value', () => {

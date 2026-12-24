@@ -65,25 +65,19 @@ export const createNamespaceSetter = (prefix: string | undefined): NamespaceSett
   return (key: string) => (prefix ? `${prefix}${key}` : key)
 }
 
-// A `type="xhtml"` construct must hold its markup as XML inside a single div (RFC 4287 §3.1.1.3),
-// not as escaped text or CDATA, so the value is wrapped in the div. The builder emits these
-// constructs raw (see the stop nodes in config.ts), which is only correct when the wrapped value is
-// well-formed XML.
-
-// XMLValidator accepts entity references it cannot resolve, but a document without a DTD can only
-// resolve the five predefined entities and numeric references; anything else, `&nbsp;` included,
-// leaves it not well-formed for strict parsers. Any other name-shaped reference is matched, since
-// flagging one too many only routes the value to the escaped fallback while missing one emits
-// markup that will not parse.
+// Without a DTD, XML resolves the five predefined entities and numeric references alone. Any other,
+// `&nbsp;` included, leaves the value not well-formed, and XMLValidator accepts it all the same.
 const nonXmlEntityRegex = /&(?!(?:amp|lt|gt|quot|apos);|#\d+;|#x[0-9a-fA-F]+;)[^;\s&<]+;/
 const carriageReturnRegex = /\r/g
 
+// RFC 4287 §3.1.1.3 wants the markup as XML inside a single div. The builder emits it raw (see the
+// stop nodes in config.ts), so a value that is not well-formed XML gets no result.
 export const generateXhtmlValue: GenerateUtil<string> = (value) => {
   if (!isNonEmptyString(value)) {
     return
   }
 
-  // A literal carriage return would be normalized away by the reading XML parser (XML §2.11); the
+  // A literal carriage return would be normalized away by the reading XML parser (XML §2.11). The
   // character reference survives, so the value round-trips exactly.
   const inner = value.trim().replace(carriageReturnRegex, '&#13;')
   const wrapped = `<div xmlns="http://www.w3.org/1999/xhtml">${inner}</div>`
@@ -92,8 +86,8 @@ export const generateXhtmlValue: GenerateUtil<string> = (value) => {
     return
   }
 
-  // The builder emits this value raw and puts the closing tag right after it; the newline lets that
-  // tag land indented on its own line instead of glued to the div.
+  // The builder puts the closing tag right after this raw value. The newline gives that tag its own
+  // line.
   return { '#text': `${wrapped}\n` }
 }
 
@@ -122,11 +116,8 @@ const escapeStopNodeAttributes = <T extends Record<string, unknown>>(value: T): 
 }
 
 // A value that cannot be embedded as XML (unclosed HTML tags, a bare `&`, an HTML-only entity) is
-// emitted as type="html" instead: an xhtml construct without its div is invalid, while escaped
-// markup under type="html" is the conformant spelling of the same value. The type is normalized
-// once and decides both the routing and the emitted attribute: a padded ` xhtml` would otherwise
-// take the escaped path while the trimmed attribute matches the stop node, and the builder would
-// serialize the CDATA key as an element.
+// valid only as escaped markup under type="html". A padded ` xhtml` is trimmed first: its attribute
+// matches the stop node, where a CDATA value would come out as an element.
 const generateTypedText = (value: string | undefined, rawType: string | undefined) => {
   const type = generatePlainString(rawType)
 
@@ -249,9 +240,7 @@ export const generateSource: GenerateUtil<AtomFeed.Source<DateLike>> = (source, 
   const key = createNamespaceSetter(options?.prefix)
   const value = {
     [key('author')]: trimArray(source.authors, (author) => generatePerson(author, options)),
-    [key('category')]: trimArray(source.categories, (category) =>
-      generateCategory(category, options),
-    ),
+    [key('category')]: trimArray(source.categories, generateCategory),
     [key('contributor')]: trimArray(source.contributors, (contributor) =>
       generatePerson(contributor, options),
     ),
@@ -334,9 +323,7 @@ export const generateFeed: GenerateUtil<AtomFeed.Feed<DateLike>> = (feed, option
   const key = createNamespaceSetter(options?.prefix)
   const feedValue = {
     [key('author')]: trimArray(feed.authors, (author) => generatePerson(author, options)),
-    [key('category')]: trimArray(feed.categories, (category) =>
-      generateCategory(category, options),
-    ),
+    [key('category')]: trimArray(feed.categories, generateCategory),
     [key('contributor')]: trimArray(feed.contributors, (contributor) =>
       generatePerson(contributor, options),
     ),
@@ -401,7 +388,7 @@ export const generateFeed: GenerateUtil<AtomFeed.Feed<DateLike>> = (feed, option
   return {
     feed: {
       '@xmlns': 'http://www.w3.org/2005/Atom',
-      ...generateNamespaceAttrs({ value: fullValue }, namespaceUris),
+      ...generateNamespaceAttrs(fullValue, namespaceUris),
       ...fullValue,
     },
   }

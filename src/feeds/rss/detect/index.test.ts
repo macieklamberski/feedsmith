@@ -201,7 +201,7 @@ describe('detect', () => {
   })
 
   it('should return false for plain HTML', () => {
-    const html = `
+    const value = `
       <!DOCTYPE html>
       <html>
         <head>
@@ -214,7 +214,7 @@ describe('detect', () => {
       </html>
     `
 
-    expect(detect(html)).toBe(false)
+    expect(detect(value)).toBe(false)
   })
 
   it('should return false for empty string or non-string value', () => {

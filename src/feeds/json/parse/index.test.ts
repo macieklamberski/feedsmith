@@ -448,7 +448,6 @@ describe('parse', () => {
     })
   })
 
-  // Edge cases and quirks observed in feeds found in the wild.
   describe('real world feeds', () => {
     describe('character encoding', () => {
       it('should decode escaped unicode sequences in text fields (RW-E01)', () => {
@@ -1300,7 +1299,7 @@ describe('parse', () => {
     })
 
     describe('malformed input', () => {
-      it('should throw rather than return partial results for truncated JSON (RW-J11)', () => {
+      it('should throw on truncated JSON (RW-J11)', () => {
         const value = '{"version":"https://jsonfeed.org/version/1.1","title":"Blog","items":[{"id"'
         const throwing = () => parse(value)
 

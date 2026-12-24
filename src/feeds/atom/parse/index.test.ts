@@ -1392,7 +1392,6 @@ describe('parse', () => {
     })
   })
 
-  // Edge cases and quirks observed in feeds found in the wild.
   describe('real world feeds', () => {
     describe('character encoding', () => {
       it('should decode HTML numeric character references in entry title (RW-E01)', () => {
