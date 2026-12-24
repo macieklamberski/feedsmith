@@ -125,46 +125,49 @@ export namespace RssFeed {
     TStrict
   >
 
+  // Kept apart from Item, since Strict leaves a type with an unresolved TDate unassignable.
+  type ItemFields<TDate, TStrict extends boolean = false> = {
+    title?: string // At least one of title or description is required in spec
+    link?: string
+    description?: string // At least one of title or description is required in spec
+    authors?: Array<Person>
+    categories?: Array<Category<TStrict>>
+    comments?: string
+    enclosures?: Array<Enclosure<TStrict>>
+    guid?: Guid<TStrict>
+    pubDate?: TDate
+    expirationDate?: TDate
+    source?: Source<TStrict>
+    atom?: AtomNs.Entry<TDate>
+    dc?: DcNs.ItemOrFeed<TDate>
+    dcterms?: DcTermsNs.ItemOrFeed<TDate>
+    content?: ContentNs.Item
+    slash?: SlashNs.Item
+    itunes?: ItunesNs.Item
+    podcast?: PodcastNs.Item<TStrict>
+    psc?: PscNs.Item<TStrict>
+    media?: MediaNs.ItemOrFeed<TStrict>
+    googleplay?: GooglePlayNs.Item<TStrict>
+    spotify?: SpotifyNs.Item<TStrict>
+    acast?: AcastNs.Item
+    rawvoice?: RawVoiceNs.Item<TStrict>
+    feedburner?: FeedBurnerNs.Item
+    arxiv?: ArxivNs.Entry
+    prism?: PrismNs.ItemOrFeed<TDate>
+    cc?: CcNs.ItemOrFeed
+    creativeCommons?: CreativeCommonsNs.ItemOrFeed
+    thr?: ThrNs.Item<TStrict>
+    wfw?: WfwNs.Item
+    pingback?: PingbackNs.Item
+    trackback?: TrackbackNs.Item
+    sourceNs?: SourceNs.Item<TStrict>
+    geo?: GeoNs.ItemOrFeed
+    georss?: GeoRssNs.ItemOrFeed<TStrict>
+    xml?: XmlNs.ItemOrFeed
+  }
+
   export type Item<TDate, TStrict extends boolean = false> = Strict<
-    {
-      title?: string // At least one of title or description is required in spec
-      link?: string
-      description?: string // At least one of title or description is required in spec
-      authors?: Array<Person>
-      categories?: Array<Category<TStrict>>
-      comments?: string
-      enclosures?: Array<Enclosure<TStrict>>
-      guid?: Guid<TStrict>
-      pubDate?: TDate
-      expirationDate?: TDate
-      source?: Source<TStrict>
-      atom?: AtomNs.Entry<TDate>
-      dc?: DcNs.ItemOrFeed<TDate>
-      dcterms?: DcTermsNs.ItemOrFeed<TDate>
-      content?: ContentNs.Item
-      slash?: SlashNs.Item
-      itunes?: ItunesNs.Item
-      podcast?: PodcastNs.Item<TStrict>
-      psc?: PscNs.Item<TStrict>
-      media?: MediaNs.ItemOrFeed<TStrict>
-      googleplay?: GooglePlayNs.Item<TStrict>
-      spotify?: SpotifyNs.Item<TStrict>
-      acast?: AcastNs.Item
-      rawvoice?: RawVoiceNs.Item<TStrict>
-      feedburner?: FeedBurnerNs.Item
-      arxiv?: ArxivNs.Entry
-      prism?: PrismNs.ItemOrFeed<TDate>
-      cc?: CcNs.ItemOrFeed
-      creativeCommons?: CreativeCommonsNs.ItemOrFeed
-      thr?: ThrNs.Item<TStrict>
-      wfw?: WfwNs.Item
-      pingback?: PingbackNs.Item
-      trackback?: TrackbackNs.Item
-      sourceNs?: SourceNs.Item<TStrict>
-      geo?: GeoNs.ItemOrFeed
-      georss?: GeoRssNs.ItemOrFeed<TStrict>
-      xml?: XmlNs.ItemOrFeed
-    },
+    ItemFields<TDate, TStrict>,
     TStrict
   > &
     (TStrict extends true ? { title: string } | { description: string } : unknown)
@@ -196,7 +199,7 @@ export namespace RssFeed {
       dcterms?: DcTermsNs.ItemOrFeed<TDate>
       sy?: SyNs.Feed<TDate>
       itunes?: ItunesNs.Feed<TStrict>
-      podcast?: PodcastNs.Feed<TDate, TStrict, Omit<Item<TDate, TStrict>, 'podcast'>>
+      podcast?: PodcastNs.Feed<TDate, TStrict, Omit<ItemFields<TDate, TStrict>, 'podcast'>>
       media?: MediaNs.ItemOrFeed<TStrict>
       googleplay?: GooglePlayNs.Feed<TStrict>
       spotify?: SpotifyNs.Feed<TStrict>
