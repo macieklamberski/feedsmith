@@ -1614,9 +1614,20 @@ describe('parseSingularOf', () => {
     expect(parseSingularOf([], parseString)).toBeUndefined()
   })
 
-  it('should handle arrays with undefined or null first elements', () => {
-    expect(parseSingularOf([undefined, 1, 2], parseNumber)).toBeUndefined()
-    expect(parseSingularOf([null, 1, 2], parseNumber)).toBeUndefined()
+  it('should return the first element the parse function reads a value from', () => {
+    const value = [undefined, null, '', 'text', 1, 2]
+    const expected = 1
+
+    expect(parseSingularOf(value, parseNumber)).toBe(expected)
+  })
+
+  it('should keep a falsy value of the first element', () => {
+    expect(parseSingularOf([0, 1], parseNumber)).toBe(0)
+    expect(parseSingularOf(['false', 'true'], parseBoolean)).toBe(false)
+  })
+
+  it('should return undefined when no element holds a value', () => {
+    expect(parseSingularOf([null, '', 'text'], parseNumber)).toBeUndefined()
   })
 
   it('should preserve the type returned by the parse function', () => {

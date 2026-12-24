@@ -346,8 +346,20 @@ export const parseSingular = <T>(value: T | Array<T>): T | undefined => {
   return coerceSingular(value)
 }
 
+// A repeated element that should occur once: the first occurrence with a value wins, since feeds
+// open with an empty one, such as a `<link rel="canonical" href="..."/>` above the RSS link.
 export const parseSingularOf = <R>(value: Unreliable, parse: ParseUtilExact<R>): R | undefined => {
-  return parse(parseSingular(value))
+  if (!Array.isArray(value)) {
+    return parse(value)
+  }
+
+  for (const item of value) {
+    const parsed = parse(item)
+
+    if (parsed !== undefined) {
+      return parsed
+    }
+  }
 }
 
 export const parseCsvOf = <T>(

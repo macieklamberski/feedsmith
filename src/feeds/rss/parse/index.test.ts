@@ -328,6 +328,24 @@ describe('parse', () => {
     expect(parse(value)).toEqual(expected)
   })
 
+  it('should read the channel link below an empty link element', () => {
+    const value = `
+      <rss version="2.0">
+        <channel>
+          <title>Band</title>
+          <link rel="canonical" href="https://example.com/rss/"/>
+          <link>https://example.com/</link>
+        </channel>
+      </rss>
+    `
+    const expected = {
+      title: 'Band',
+      link: 'https://example.com/',
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   describe('namespace normalization integration', () => {
     it('should handle feeds with no namespaces', () => {
       const value = `
