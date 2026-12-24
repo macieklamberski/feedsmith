@@ -1522,6 +1522,44 @@ describe('generateFeed', () => {
     expect(generateFeed(value)).toEqual(expected)
   })
 
+  it('should generate RSS item elements inside podcast liveItem for feed', () => {
+    const value = {
+      title: 'Feed with a live item',
+      description: 'A podcast feed with a live item',
+      podcast: {
+        liveItems: [
+          {
+            title: 'Live Show',
+            itunes: { image: 'https://example.com/live.jpg' },
+            status: 'live',
+            start: new Date('2021-09-26T13:30:00.000Z'),
+          },
+        ],
+      },
+    }
+    const expected = {
+      rss: {
+        '@version': '2.0',
+        '@xmlns:itunes': 'http://www.itunes.com/dtds/podcast-1.0.dtd',
+        '@xmlns:podcast': 'https://podcastindex.org/namespace/1.0',
+        channel: {
+          title: 'Feed with a live item',
+          description: 'A podcast feed with a live item',
+          'podcast:liveItem': [
+            {
+              title: 'Live Show',
+              'itunes:image': { '@href': 'https://example.com/live.jpg' },
+              '@status': 'live',
+              '@start': '2021-09-26T13:30:00.000Z',
+            },
+          ],
+        },
+      },
+    }
+
+    expect(generateFeed(value)).toEqual(expected)
+  })
+
   it('should generate media namespace properties and attributes for feed', () => {
     const value = {
       title: 'Feed with media namespace',
