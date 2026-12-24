@@ -282,7 +282,7 @@ const parsePlainPerson = (raw: string): RssFeed.Person | undefined => {
   return parseBracketedPerson(raw)
 }
 
-// A person wrapped in HTML, as in `<p>John Doe</p>` or `<a href="mailto:john@example.com">John</a>`.
+// A person wrapped in HTML, as in `<p>John Doe</p>` or `<a href="mailto:john@example.com">`.
 // An anchor supplies the email or the link only when it is the single anchor of that kind.
 const parseMarkupPerson = (raw: string): RssFeed.Person | undefined => {
   const emails: Array<string> = []
