@@ -1,5 +1,5 @@
 import { XMLParser } from 'fast-xml-parser'
-import { isPlainObject, isPresent, trimObject } from 'trousse'
+import { isPlainObject, isPresent, isString, trimObject } from 'trousse'
 import { parserConfig } from '../../../common/config.js'
 import type {
   DateAny,
@@ -30,7 +30,7 @@ const valueNodeParser = new XMLParser({
 const retrieveValue = (value: Unreliable): Unreliable => {
   const text = retrieveText(value)
 
-  if (typeof text !== 'string' || !valueNodeRegex.test(text)) {
+  if (!isString(text) || !valueNodeRegex.test(text)) {
     return text
   }
 
