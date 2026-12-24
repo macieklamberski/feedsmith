@@ -2506,6 +2506,38 @@ describe('parseFeed', () => {
       expect(parseFeed(value)).toEqual(expected)
     })
 
+    it('should keep a relative channel base as declared', () => {
+      const value = {
+        '@xml:base': 'https://example.com/root/',
+        channel: {
+          title: 'Example Feed',
+          '@xml:base': 'chan/',
+        },
+      }
+      const expected = {
+        title: 'Example Feed',
+        xml: { base: 'chan/' },
+      }
+
+      expect(parseFeed(value)).toEqual(expected)
+    })
+
+    it('should let an empty channel lang reset the rss lang', () => {
+      const value = {
+        '@xml:lang': 'en',
+        channel: {
+          title: 'Example Feed',
+          '@xml:lang': '',
+        },
+      }
+      const expected = {
+        title: 'Example Feed',
+        xml: { lang: '' },
+      }
+
+      expect(parseFeed(value)).toEqual(expected)
+    })
+
     it('should return no xml when neither element carries one', () => {
       const value = {
         channel: { title: 'Example Feed' },

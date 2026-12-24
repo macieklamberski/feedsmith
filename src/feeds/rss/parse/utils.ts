@@ -72,7 +72,10 @@ import { retrieveFeed as retrieveSyFeed } from '../../../namespaces/sy/parse/uti
 import { retrieveItem as retrieveThrItem } from '../../../namespaces/thr/parse/utils.js'
 import { retrieveItem as retrieveTrackbackItem } from '../../../namespaces/trackback/parse/utils.js'
 import { retrieveItem as retrieveWfwItem } from '../../../namespaces/wfw/parse/utils.js'
-import { retrieveItemOrFeed as retrieveXmlItemOrFeed } from '../../../namespaces/xml/parse/utils.js'
+import {
+  mergeItemOrFeed as mergeXmlItemOrFeed,
+  retrieveItemOrFeed as retrieveXmlItemOrFeed,
+} from '../../../namespaces/xml/parse/utils.js'
 import type { ParseUtilPartial, RssFeed } from '../common/types.js'
 
 // The run ahead of the required dot matches no dot: an open run there is quadratic on a long value.
@@ -520,9 +523,7 @@ export const parseFeed: ParseUtilPartial<RssFeed.Feed<DateAny>> = (value, option
     blogChannel: namespaces.has('blogchannel') ? retrieveBlogChannelFeed(channel) : undefined,
     geo: namespaces.has('geo') ? retrieveGeoItemOrFeed(channel) : undefined,
     georss: namespaces.has('georss') ? retrieveGeoRssItemOrFeed(channel) : undefined,
-    // Both elements can carry xml:* attributes and each one scopes independently, so the nearer
-    // declaration on <channel> overrides the one on <rss> per attribute.
-    xml: trimObject({ ...retrieveXmlItemOrFeed(value), ...retrieveXmlItemOrFeed(channel) }),
+    xml: mergeXmlItemOrFeed(retrieveXmlItemOrFeed(value), retrieveXmlItemOrFeed(channel)),
   }
 
   return trimObject(feed)

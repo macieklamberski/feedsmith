@@ -33,7 +33,10 @@ import { retrieveItem as retrieveSlashItem } from '../../../namespaces/slash/par
 import { retrieveFeed as retrieveSyFeed } from '../../../namespaces/sy/parse/utils.js'
 import { retrieveItem as retrieveTrackbackItem } from '../../../namespaces/trackback/parse/utils.js'
 import { retrieveItem as retrieveWfwItem } from '../../../namespaces/wfw/parse/utils.js'
-import { retrieveItemOrFeed as retrieveXmlItemOrFeed } from '../../../namespaces/xml/parse/utils.js'
+import {
+  mergeItemOrFeed as mergeXmlItemOrFeed,
+  retrieveItemOrFeed as retrieveXmlItemOrFeed,
+} from '../../../namespaces/xml/parse/utils.js'
 import type { ParseUtilPartial, RdfFeed } from '../common/types.js'
 
 const retrieveByAbout = (elements: Unreliable, resourceUri: string | undefined): unknown => {
@@ -198,7 +201,7 @@ export const parseFeed: ParseUtilPartial<RdfFeed.Feed<DateAny>> = (value, option
     admin: namespaces.has('admin') ? retrieveAdminFeed(channel) : undefined,
     geo: namespaces.has('geo') ? retrieveGeoItemOrFeed(channel) : undefined,
     georss: namespaces.has('georss') ? retrieveGeoRssItemOrFeed(channel) : undefined,
-    xml: retrieveXmlItemOrFeed(value),
+    xml: mergeXmlItemOrFeed(retrieveXmlItemOrFeed(value), retrieveXmlItemOrFeed(channel)),
   }
 
   return trimObject(feed)

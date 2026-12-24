@@ -2120,6 +2120,26 @@ describe('parseFeed', () => {
 
     expect(parseFeed(value, { maxItems: undefined })).toEqual(expected)
   })
+
+  it('should read xml attributes from the root and the channel', () => {
+    const value = {
+      '@xml:base': 'https://example.com/',
+      '@xml:lang': 'en',
+      channel: {
+        title: 'Example Feed',
+        '@xml:lang': 'de-DE',
+      },
+    }
+    const expected = {
+      title: 'Example Feed',
+      xml: {
+        base: 'https://example.com/',
+        lang: 'de-DE',
+      },
+    }
+
+    expect(parseFeed(value)).toEqual(expected)
+  })
 })
 
 describe('retrieveFeed', () => {

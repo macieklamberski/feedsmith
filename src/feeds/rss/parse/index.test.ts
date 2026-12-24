@@ -185,6 +185,26 @@ describe('parse', () => {
     expect(parse(value)).toEqual(expected)
   })
 
+  it('should read xml attributes from the channel', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <rss version="2.0">
+        <channel xml:base="https://example.com/chan/" xml:lang="">
+          <title>Example Feed</title>
+        </channel>
+      </rss>
+    `
+    const expected: RssFeed.Feed<string> = {
+      title: 'Example Feed',
+      xml: {
+        base: 'https://example.com/chan/',
+        lang: '',
+      },
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   it('should keep a __proto__ attribute as an own key', () => {
     const value = `
       <?xml version="1.0" encoding="UTF-8"?>
