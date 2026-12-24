@@ -405,7 +405,7 @@ export const generateXmlStylesheet = (stylesheet: XmlStylesheet): string | undef
 
 // Matches the entities the builder writes, and first the places where one is the author's text: a
 // CDATA section, and a single-quoted attribute value in raw xhtml.
-const aposEntityRegex = /<!\[CDATA\[[\s\S]*?(?:\]\]>|$)|='[^'<>]*'|&apos;/g
+const aposEntityRegex = /<!\[CDATA\[[\s\S]*?(?:\]\]>|$)|=\s*'[^'<]*'|&apos;/g
 const cdataSectionRegex = /<!\[CDATA\[([\s\S]*?)(\]\]>|$)/g
 const cdataEndRegex = /\]\]>/g
 // The characters XML 1.0 allows in no document, not even as a character reference.

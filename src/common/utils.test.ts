@@ -2268,6 +2268,14 @@ describe('generateXml', () => {
     expect(generateXml(mockBuilder, value)).toBe(expected)
   })
 
+  it('should keep an apostrophe entity in a single-quoted attribute that holds a bracket', () => {
+    const value = "<p title = 'a > Don&apos;t'>b</p>"
+    const expected =
+      '<?xml version="1.0" encoding="utf-8"?>\n<root><p title = \'a > Don&apos;t\'>b</p></root>'
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
   it('should remove a control character from text', () => {
     const value = 'a\u0008b'
     const expected = '<?xml version="1.0" encoding="utf-8"?>\n<root>ab</root>'
