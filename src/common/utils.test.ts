@@ -2624,6 +2624,21 @@ describe('detectNamespaces', () => {
     expect(detectNamespaces(value)).toEqual(expected)
   })
 
+  it('should detect a namespace nested under a repeated key when recursive', () => {
+    const value = {
+      link: { '@href': 'https://example.com/' },
+      entry: {
+        link: {
+          '@href': 'https://example.com/post#comments',
+          '@thr:count': 3,
+        },
+      },
+    }
+    const expected = new Set(['thr'])
+
+    expect(detectNamespaces(value, true)).toEqual(expected)
+  })
+
   it('should handle objects with symbol keys', () => {
     const sym = Symbol('test')
     const value = {
