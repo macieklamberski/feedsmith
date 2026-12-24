@@ -9,7 +9,7 @@ export const generateItem: GenerateUtil<ContentNs.Item> = (item) => {
   }
 
   const value = {
-    'content:encoded': generateCdataString(item?.encoded),
+    'content:encoded': generateCdataString(item.encoded),
   }
 
   return trimObject(value)

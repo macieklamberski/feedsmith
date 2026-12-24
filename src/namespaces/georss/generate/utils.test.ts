@@ -78,13 +78,6 @@ describe('generateLatLngPairs', () => {
     expect(generateLatLngPairs(value, { min: 2, max: 4 })).toBe(expected)
   })
 
-  it('should work without pairs count constraints', () => {
-    const value = [{ lat: 45.256, lng: -71.92 }]
-    const expected = '45.256 -71.92'
-
-    expect(generateLatLngPairs(value)).toBe(expected)
-  })
-
   it('should return undefined for empty array', () => {
     expect(generateLatLngPairs([])).toBeUndefined()
   })

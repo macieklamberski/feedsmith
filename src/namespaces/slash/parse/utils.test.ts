@@ -1,50 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { parseHitParade, retrieveItem } from './utils.js'
-
-describe('parseHitParade', () => {
-  it('should parse comma-separated hit parade string to array of numbers', () => {
-    const value = '42,38,24,16,8,4,2,0'
-    const expected = [42, 38, 24, 16, 8, 4, 2, 0]
-
-    expect(parseHitParade(value)).toEqual(expected)
-  })
-
-  it('should handle single value hit parade', () => {
-    const value = '42'
-    const expected = [42]
-
-    expect(parseHitParade(value)).toEqual(expected)
-  })
-
-  it('should filter out non-numeric values', () => {
-    const value = '42,invalid,24,NaN,8'
-    const expected = [42, 24, 8]
-
-    expect(parseHitParade(value)).toEqual(expected)
-  })
-
-  it('should handle coercible values', () => {
-    const value = 123456
-    const expected = [123456]
-
-    expect(parseHitParade(value)).toEqual(expected)
-  })
-
-  it('should return undefined for empty string', () => {
-    expect(parseHitParade('')).toBeUndefined()
-  })
-
-  it('should return undefined for non-string/non-number input', () => {
-    expect(parseHitParade(null)).toBeUndefined()
-    expect(parseHitParade(undefined)).toBeUndefined()
-    expect(parseHitParade({})).toBeUndefined()
-    expect(parseHitParade([])).toBeUndefined()
-  })
-
-  it('should return undefined if no valid numbers are found', () => {
-    expect(parseHitParade('invalid,NaN')).toBeUndefined()
-  })
-})
+import { retrieveItem } from './utils.js'
 
 describe('retrieveItem', () => {
   const expectedFull = {
@@ -129,6 +84,25 @@ describe('retrieveItem', () => {
     }
 
     expect(retrieveItem(value)).toEqual(expected)
+  })
+
+  it('should filter out non-numeric hit parade values', () => {
+    const value = {
+      'slash:hit_parade': '42,invalid,24,NaN,8',
+    }
+    const expected = {
+      hitParade: [42, 24, 8],
+    }
+
+    expect(retrieveItem(value)).toEqual(expected)
+  })
+
+  it('should return undefined if a hit parade holds no valid numbers', () => {
+    const value = {
+      'slash:hit_parade': 'invalid,NaN',
+    }
+
+    expect(retrieveItem(value)).toBeUndefined()
   })
 
   it('should handle coercible values', () => {

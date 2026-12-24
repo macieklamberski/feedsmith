@@ -218,9 +218,7 @@ export namespace PodcastNs {
 
   export type SocialInteract<TStrict extends boolean = false> = Strict<
     {
-      // INFO: The specification states that the `uri` is required. However, if the protocol is set
-      // to `disabled`, no other attributes are necessary. To bypass the protocol value check, which
-      // may be invalid, only the protocol is required to ensure consistent behavior.
+      // Required in spec unless the protocol is `disabled`, so only the protocol is required here.
       uri?: string
       protocol: Requirable<string> // Required in spec
       accountId?: string

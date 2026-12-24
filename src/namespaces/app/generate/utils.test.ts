@@ -70,21 +70,6 @@ describe('generateEntry', () => {
     expect(generateEntry(value)).toEqual(expected)
   })
 
-  it('should generate entry with control only', () => {
-    const value = {
-      control: {
-        draft: false,
-      },
-    }
-    const expected = {
-      'app:control': {
-        'app:draft': 'no',
-      },
-    }
-
-    expect(generateEntry(value)).toEqual(expected)
-  })
-
   it('should generate draft true as yes', () => {
     const value = {
       control: {

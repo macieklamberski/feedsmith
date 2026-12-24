@@ -8,8 +8,8 @@ export const uris = [
 export const textConstructs = ['title', 'subtitle', 'rights', 'summary', 'content']
 
 // Leaf paths the parser reads, relative to the feed and to the entry. Text constructs can hold
-// inline xhtml markup, which must reach parseText as raw text; containers (author, contributor,
-// source) appear only as segments so they parse into structure.
+// inline xhtml markup, which must reach parseText as raw text. The containers author, contributor
+// and source appear only as segments, so they parse into structure.
 const personPaths = (parent: string) => [
   `${parent}.name`,
   `${parent}.uri`,
@@ -64,15 +64,8 @@ export const entryPaths = [
   'modified', // Atom 0.3
 ]
 
-const prefixSegments = (path: string) => {
-  return path
-    .split('.')
-    .map((segment) => `atom:${segment}`)
-    .join('.')
-}
-
 // Prefixes are canonicalized to `atom:` during parsing (createNamespaceHooks), so alternates like
 // `a10:` match these entries too.
 export const stopNodes = [...new Set([...feedPaths, ...entryPaths])].map((path) => {
-  return `*.${prefixSegments(path)}`
+  return `*.atom:${path.split('.').join('.atom:')}`
 })
