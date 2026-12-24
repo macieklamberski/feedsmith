@@ -1,5 +1,5 @@
 import { decodeHTMLStrict } from 'entities'
-import type { XMLBuilder } from 'fast-xml-parser'
+import { type XMLBuilder, XMLParser } from 'fast-xml-parser'
 import {
   coerceBoolean,
   coerceNumber,
@@ -19,6 +19,7 @@ import {
   trimObject,
   trimString,
 } from 'trousse'
+import { parserConfig } from './config.js'
 import type {
   DateAny,
   DateLike,
@@ -79,6 +80,40 @@ export const retrieveRdfResourceOrText = <T>(
   }
 
   return parse(retrieveText(value))
+}
+
+const valueNodeRegex = /^\s*<[a-z_][\w.-]*:[a-z_][\w.-]*[\s/>]/i
+
+// A Dublin Core property can hold a value node in place of a literal: an rdf:Description or a typed
+// node such as foaf:Person, with the value string in rdf:value.
+// See: https://web.archive.org/web/20110101182532/http://dublincore.org/documents/dc-rdf/, section 4.6.
+export const retrieveRdfValueNode = (value: Unreliable): Unreliable => {
+  const text = retrieveText(value)
+
+  if (!isString(text) || !valueNodeRegex.test(text)) {
+    return text
+  }
+
+  // Every Dublin Core element is a stop node, so its markup arrives raw and is parsed again. The
+  // parser is made here because a module-level one lands in every bundle, a JSON Feed one included.
+  const parser = new XMLParser({ ...parserConfig, stopNodes: ['*.rdf:value'] })
+  let parsed: Unreliable
+
+  try {
+    parsed = parser.parse(text)
+  } catch {
+    return text
+  }
+
+  const node = parseSingular(parsed[Object.keys(parsed)[0]])
+  const rdfValue = node?.['rdf:value']
+
+  // Markup with a prefixed root, such as Word's <o:p>, is text when it is not a value node.
+  if (!isPresent(rdfValue)) {
+    return text
+  }
+
+  return retrieveText(parseSingular(rdfValue))
 }
 
 export const trimArray = <T, R = T>(

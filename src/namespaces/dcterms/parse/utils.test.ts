@@ -425,4 +425,32 @@ describe('retrieveItemOrFeed', () => {
     // Expected: dates, created and the other date fields contain the values returned by the
     // custom parser instead of the raw strings.
   })
+
+  it('should read rdf:value from rdf:Description in dcterms:subject', () => {
+    const value = {
+      'dcterms:subject': `
+        <rdf:Description>
+          <dcam:memberOf rdf:resource="http://purl.org/dc/terms/LCSH" />
+          <rdf:value>Adventure stories</rdf:value>
+        </rdf:Description>
+      `,
+    }
+    const expected = {
+      subjects: ['Adventure stories'],
+    }
+
+    expect(retrieveItemOrFeed(value)).toEqual(expected)
+  })
+
+  it('should read a date from rdf:value in dcterms:created', () => {
+    const value = {
+      'dcterms:created':
+        '<dcterms:W3CDTF><rdf:value>2024-09-07T13:40:09Z</rdf:value></dcterms:W3CDTF>',
+    }
+    const expected = {
+      created: ['2024-09-07T13:40:09Z'],
+    }
+
+    expect(retrieveItemOrFeed(value)).toEqual(expected)
+  })
 })

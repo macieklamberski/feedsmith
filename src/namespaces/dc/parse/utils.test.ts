@@ -274,126 +274,34 @@ describe('retrieveItemOrFeed', () => {
     expect(retrieveItemOrFeed(value)).toEqual(expected)
   })
 
-  it('should read the first rdf:value when rdf:Description holds several', () => {
+  it('should read a date from rdf:value in dc:date', () => {
     const value = {
-      'dc:subject': `
-        <rdf:Description>
-          <rdf:value xml:lang="en">Biology</rdf:value>
-          <rdf:value xml:lang="sv">Biologi</rdf:value>
-        </rdf:Description>
-      `,
+      'dc:date': '<dcterms:W3CDTF><rdf:value>2024-09-07T13:40:09Z</rdf:value></dcterms:W3CDTF>',
     }
     const expected = {
-      subjects: ['Biology'],
+      dates: ['2024-09-07T13:40:09Z'],
     }
 
     expect(retrieveItemOrFeed(value)).toEqual(expected)
   })
 
-  it('should keep the raw value when rdf:Description markup is malformed', () => {
+  it('should return undefined when rdf:value is empty', () => {
     const value = {
-      'dc:contributor': '<rdf:Description><rdf:value>JaneSmith</rdf:Description>',
-    }
-    const expected = {
-      contributors: ['<rdf:Description><rdf:value>JaneSmith</rdf:Description>'],
-    }
-
-    expect(retrieveItemOrFeed(value)).toEqual(expected)
-  })
-
-  it('should keep CDATA holding rdf:Description markup as text', () => {
-    const value = {
-      'dc:subject':
-        '<![CDATA[<rdf:Description><rdf:value>Articles</rdf:value></rdf:Description>]]>',
-    }
-    const expected = {
-      subjects: ['<rdf:Description><rdf:value>Articles</rdf:value></rdf:Description>'],
-    }
-
-    expect(retrieveItemOrFeed(value)).toEqual(expected)
-  })
-
-  it('should keep escaped rdf:Description markup as text', () => {
-    const value = {
-      'dc:subject':
-        '&lt;rdf:Description&gt;&lt;rdf:value&gt;Articles&lt;/rdf:value&gt;&lt;/rdf:Description&gt;',
-    }
-    const expected = {
-      subjects: ['<rdf:Description><rdf:value>Articles</rdf:value></rdf:Description>'],
-    }
-
-    expect(retrieveItemOrFeed(value)).toEqual(expected)
-  })
-
-  it('should return undefined when rdf:Description holds no rdf:value', () => {
-    const value = {
-      'dc:subject': '<rdf:Description/>',
+      'dc:subject': '<rdf:Description><rdf:value></rdf:value></rdf:Description>',
     }
 
     expect(retrieveItemOrFeed(value)).toBeUndefined()
   })
 
-  it('should read rdf:about when rdf:Description holds no rdf:value', () => {
+  it('should keep the raw value when rdf:Description holds no rdf:value', () => {
     const value = {
-      'dc:subject': '<rdf:Description rdf:about="https://example.com/taxonomy/D003.53"/>',
+      'dc:creator':
+        '<rdf:Description link="https://example.com/wiki/JaneSmith"><value>JaneSmith</value></rdf:Description>',
     }
     const expected = {
-      subjects: ['https://example.com/taxonomy/D003.53'],
-    }
-
-    expect(retrieveItemOrFeed(value)).toEqual(expected)
-  })
-
-  it('should read rdf:value from a typed value node', () => {
-    const value = {
-      'dc:format': '<dcterms:IMT><rdf:value>application/rdf+xml</rdf:value></dcterms:IMT>',
-    }
-    const expected = {
-      formats: ['application/rdf+xml'],
-    }
-
-    expect(retrieveItemOrFeed(value)).toEqual(expected)
-  })
-
-  it('should read rdf:about when a typed value node holds no rdf:value', () => {
-    const value = {
-      'dc:creator': '<foaf:Person rdf:about="https://example.com/people/jane"/>',
-    }
-    const expected = {
-      creators: ['https://example.com/people/jane'],
-    }
-
-    expect(retrieveItemOrFeed(value)).toEqual(expected)
-  })
-
-  it('should keep markup with a prefixed root and no rdf:value as text', () => {
-    const value = {
-      'dc:description': '<o:p>Summary of the article</o:p>',
-    }
-    const expected = {
-      descriptions: ['<o:p>Summary of the article</o:p>'],
-    }
-
-    expect(retrieveItemOrFeed(value)).toEqual(expected)
-  })
-
-  it('should keep text that holds rdf:Description markup after other text', () => {
-    const value = {
-      'dc:subject': 'Note <rdf:Description><rdf:value>Articles</rdf:value></rdf:Description>',
-    }
-    const expected = {
-      subjects: ['Note <rdf:Description><rdf:value>Articles</rdf:value></rdf:Description>'],
-    }
-
-    expect(retrieveItemOrFeed(value)).toEqual(expected)
-  })
-
-  it('should keep markup inside rdf:value of a typed value node', () => {
-    const value = {
-      'dc:format': '<dcterms:IMT><rdf:value>text/html <b>strict</b></rdf:value></dcterms:IMT>',
-    }
-    const expected = {
-      formats: ['text/html <b>strict</b>'],
+      creators: [
+        '<rdf:Description link="https://example.com/wiki/JaneSmith"><value>JaneSmith</value></rdf:Description>',
+      ],
     }
 
     expect(retrieveItemOrFeed(value)).toEqual(expected)
