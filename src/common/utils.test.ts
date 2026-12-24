@@ -2276,31 +2276,30 @@ describe('generateXml', () => {
     expect(generateXml(mockBuilder, value)).toBe(expected)
   })
 
-  it('should remove a control character from text', () => {
+  it('should replace a control character in text with a replacement character', () => {
     const value = 'a\u0008b'
-    const expected = '<?xml version="1.0" encoding="utf-8"?>\n<root>ab</root>'
+    const expected = '<?xml version="1.0" encoding="utf-8"?>\n<root>a\uFFFDb</root>'
 
     expect(generateXml(mockBuilder, value)).toBe(expected)
   })
 
-  it('should remove a control character inside CDATA', () => {
+  it('should replace a control character inside CDATA', () => {
     const value = '<![CDATA[a\u0008b]]>'
-    const expected = '<?xml version="1.0" encoding="utf-8"?>\n<root><![CDATA[ab]]></root>'
+    const expected = '<?xml version="1.0" encoding="utf-8"?>\n<root><![CDATA[a\uFFFDb]]></root>'
 
     expect(generateXml(mockBuilder, value)).toBe(expected)
   })
 
-  it('should keep CDATA closed when a control character splits its terminator', () => {
+  it('should keep CDATA open when a control character splits its terminator', () => {
     const value = '<![CDATA[a]]\u0008>b]]>'
-    const expected =
-      '<?xml version="1.0" encoding="utf-8"?>\n<root><![CDATA[a]]]]><![CDATA[>b]]></root>'
+    const expected = '<?xml version="1.0" encoding="utf-8"?>\n<root><![CDATA[a]]\uFFFD>b]]></root>'
 
     expect(generateXml(mockBuilder, value)).toBe(expected)
   })
 
-  it('should remove a noncharacter', () => {
+  it('should replace a noncharacter', () => {
     const value = 'a\uFFFEb\uFFFFc'
-    const expected = '<?xml version="1.0" encoding="utf-8"?>\n<root>abc</root>'
+    const expected = '<?xml version="1.0" encoding="utf-8"?>\n<root>a\uFFFDb\uFFFDc</root>'
 
     expect(generateXml(mockBuilder, value)).toBe(expected)
   })

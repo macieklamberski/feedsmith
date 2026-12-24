@@ -406,28 +406,10 @@ export const generateXmlStylesheet = (stylesheet: XmlStylesheet): string | undef
 // Matches the entities the builder writes, and first the places where one is the author's text: a
 // CDATA section, and a single-quoted attribute value in raw xhtml.
 const aposEntityRegex = /<!\[CDATA\[[\s\S]*?(?:\]\]>|$)|=\s*'[^'<]*'|&apos;/g
-const cdataSectionRegex = /<!\[CDATA\[([\s\S]*?)(\]\]>|$)/g
-const cdataEndRegex = /\]\]>/g
 // The characters XML 1.0 allows in no document, not even as a character reference.
 // See: https://www.w3.org/TR/xml/#charsets.
-// biome-ignore lint/suspicious/noControlCharactersInRegex: These characters are the ones removed.
-const forbiddenCharsRegex = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]+/g
-
-const removeForbiddenChars = (body: string): string => {
-  // Removing a character between `]]` and `>` closes the section early, so its text is split again.
-  const withCdataCleaned = body.replace(
-    cdataSectionRegex,
-    (_section, text: string, end: string) => {
-      const cleaned = text
-        .replace(forbiddenCharsRegex, '')
-        .replace(cdataEndRegex, ']]]]><![CDATA[>')
-
-      return `<![CDATA[${cleaned}${end}`
-    },
-  )
-
-  return withCdataCleaned.replace(forbiddenCharsRegex, '')
-}
+// biome-ignore lint/suspicious/noControlCharactersInRegex: These characters are the ones replaced.
+const forbiddenCharsRegex = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g
 
 export const generateXml = (
   builder: XMLBuilder,
@@ -442,9 +424,7 @@ export const generateXml = (
     })
   }
 
-  if (body.search(forbiddenCharsRegex) !== -1) {
-    body = removeForbiddenChars(body)
-  }
+  body = body.replace(forbiddenCharsRegex, '\uFFFD')
 
   let declaration = '<?xml version="1.0" encoding="utf-8"?>'
 
