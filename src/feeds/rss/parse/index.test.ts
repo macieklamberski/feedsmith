@@ -185,6 +185,26 @@ describe('parse', () => {
     expect(parse(value)).toEqual(expected)
   })
 
+  it('should parse a single skipHours hour and a single skipDays day', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <rss version="2.0">
+        <channel>
+          <title>Example Feed</title>
+          <skipHours><hour>3</hour></skipHours>
+          <skipDays><day>Sunday</day></skipDays>
+        </channel>
+      </rss>
+    `
+    const expected: RssFeed.Feed<string> = {
+      title: 'Example Feed',
+      skipHours: [3],
+      skipDays: ['Sunday'],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   it('should keep a __proto__ attribute as an own key', () => {
     const value = `
       <?xml version="1.0" encoding="UTF-8"?>
