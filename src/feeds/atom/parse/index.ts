@@ -1,5 +1,5 @@
 import { XMLParser } from 'fast-xml-parser'
-import { namespacePrefixes, namespaceUris, parserConfig } from '../../../common/config.js'
+import { namespacePrefixes, parserConfig } from '../../../common/config.js'
 import { DetectError, MalformedError, ParseError } from '../../../common/errors.js'
 import type { ParseMainOptions, Unreliable } from '../../../common/types.js'
 import { createNamespaceResolver } from '../../../common/utils.js'
@@ -10,7 +10,6 @@ import { stopNodes } from './config.js'
 import { retrieveFeed } from './utils.js'
 
 const createNamespaceOptions = createNamespaceResolver({
-  namespaceUris,
   namespacePrefixes,
   primaryNamespaces: ['atom'],
 })

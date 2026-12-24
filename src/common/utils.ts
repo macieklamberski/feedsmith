@@ -37,10 +37,9 @@ type NamespaceHooks = {
 
 type NamespaceHooksFactory = (document?: string) => NamespaceHooks
 
-type NamespaceResolverOptions<T extends Record<string, Array<string>>> = {
-  namespaceUris: T
+type NamespaceResolverOptions = {
   namespacePrefixes: Record<string, string>
-  primaryNamespaces?: Array<keyof T>
+  primaryNamespaces?: Array<string>
 }
 
 type GenerateXmlOptions = {
@@ -89,7 +88,7 @@ export const trimArray = <T, R = T>(
     return
   }
 
-  // Do not re-create the array if it all elements are present and no parsing is required.
+  // Do not re-create the array if all elements are present and no parsing is required.
   if (!parse) {
     let needsTrimming = false
 
@@ -105,8 +104,6 @@ export const trimArray = <T, R = T>(
     }
   }
 
-  // Pre-allocation in case of Array is more performant than doing the lazy-allocation similar to
-  // the one used in trimObject.
   const result: Array<R> = []
 
   for (const element of value) {
@@ -161,63 +158,43 @@ const stripComments = (text: string): string => {
   return result
 }
 
-const decodeWithCdata = (text: string): string => {
-  // Per XML spec, CDATA content should be passed through verbatim without entity decoding. Text
-  // outside CDATA should have entities decoded normally.
+const decodeEntities = (text: string): string => {
+  return hasEntities(text) ? decodeHTMLStrict(text) : text
+}
 
+// Per XML spec, CDATA content should be passed through verbatim without entity decoding. Text
+// outside CDATA should have entities decoded normally.
+const decodeWithCdata = (text: string): string => {
   let currentIndex = text.indexOf(cdataStartTag)
 
   if (currentIndex === -1) {
-    return hasEntities(text) ? decodeHTMLStrict(text) : text
+    return decodeEntities(text)
   }
 
   let result = ''
   let lastIndex = 0
 
   while (currentIndex !== -1) {
-    // Decode entities in text before CDATA.
-    const textBefore = text.slice(lastIndex, currentIndex)
-    result += hasEntities(textBefore) ? decodeHTMLStrict(textBefore) : textBefore
+    result += decodeEntities(text.slice(lastIndex, currentIndex))
 
-    // Find end of CDATA section.
     const endIndex = text.indexOf(cdataEndTag, currentIndex + cdataStartTag.length)
 
     if (endIndex === -1) {
-      // Malformed - return original text decoded.
-      return hasEntities(text) ? decodeHTMLStrict(text) : text
+      return decodeEntities(text)
     }
 
-    // Add CDATA content verbatim (without markers).
     result += text.slice(currentIndex + cdataStartTag.length, endIndex)
     lastIndex = endIndex + cdataEndTag.length
     currentIndex = text.indexOf(cdataStartTag, lastIndex)
   }
 
-  // Decode entities in remaining text after last CDATA.
-  const textAfter = text.slice(lastIndex)
-  result += hasEntities(textAfter) ? decodeHTMLStrict(textAfter) : textAfter
+  result += decodeEntities(text.slice(lastIndex))
 
   return result
 }
 
-export const parseString: ParseUtilExact<string> = (value) => {
-  if (isString(value)) {
-    if (!value) {
-      return
-    }
-
-    return trimString(decodeWithCdata(stripComments(value)))
-  }
-
-  if (isNumber(value)) {
-    return value.toString()
-  }
-}
-
-// Variant of parseString for values that are already final markup: skips XML entity decoding and
-// HTML comment stripping. Used where a `&lt;` / `<!--` belongs to the payload rather than encoding
-// it: JSON Feed's `content_html`, whose string comes straight out of JSON.parse, and Atom's xhtml
-// constructs, whose entities stand for literal characters.
+// Skips entity decoding and comment stripping, for JSON Feed's `content_html` and Atom's xhtml
+// constructs, where a `&lt;` or a `<!--` is payload, not encoding.
 export const parseVerbatimString: ParseUtilExact<string> = (value) => {
   if (isString(value)) {
     if (!value) {
@@ -230,6 +207,14 @@ export const parseVerbatimString: ParseUtilExact<string> = (value) => {
   if (isNumber(value)) {
     return value.toString()
   }
+}
+
+export const parseString: ParseUtilExact<string> = (value) => {
+  if (isString(value)) {
+    return parseVerbatimString(decodeWithCdata(stripComments(value)))
+  }
+
+  return parseVerbatimString(value)
 }
 
 // A raw XML value still carries its CDATA markers, comments and entities, so a string is read
@@ -252,7 +237,7 @@ export const parseBoolean: ParseUtilExact<boolean> = (value) => {
   return coerceBoolean(value)
 }
 
-export const parseYesNoBoolean: ParseUtilExact<boolean> = (value) => {
+export const parseWordBoolean = (value: Unreliable, wordRegex: RegExp): boolean | undefined => {
   const boolean = parseBoolean(value)
 
   if (boolean !== undefined) {
@@ -266,8 +251,12 @@ export const parseYesNoBoolean: ParseUtilExact<boolean> = (value) => {
   const string = parseString(value)
 
   if (string) {
-    return yesRegex.test(string)
+    return wordRegex.test(string)
   }
+}
+
+export const parseYesNoBoolean: ParseUtilExact<boolean> = (value) => {
+  return parseWordBoolean(value, yesRegex)
 }
 
 export const parseDate = (
@@ -326,20 +315,10 @@ export const parseArrayOf = <R>(
   }
 
   if (array) {
-    return trimArray(limitArray(array, limit), parse)
-  }
-}
+    const isUnlimited = limit === undefined || limit < 0
 
-export const limitArray = <T>(array: Array<T>, limit: number | undefined): Array<T> => {
-  if (limit === undefined || limit < 0) {
-    return array
+    return trimArray(isUnlimited ? array : array.slice(0, limit), parse)
   }
-
-  if (limit === 0) {
-    return []
-  }
-
-  return array.slice(0, limit)
 }
 
 export const parseSingular = <T>(value: T | Array<T>): T | undefined => {
@@ -354,25 +333,13 @@ export const parseCsvOf = <T>(
   value: Unreliable,
   parse: ParseUtilExact<T>,
 ): Array<T> | undefined => {
-  if (!isNonEmptyStringOrNumber(value)) {
-    return
-  }
-
-  const items = parseString(value)?.split(',')
-
-  if (items) {
-    return trimArray(items, parse)
-  }
+  return trimArray(parseString(value)?.split(','), parse)
 }
 
 export const generateCsvOf = <T>(
   value: Array<T> | undefined,
   generate?: GenerateUtil<T>,
 ): string | undefined => {
-  if (!Array.isArray(value) || value.length === 0) {
-    return
-  }
-
   return trimArray(value, generate)?.join()
 }
 
@@ -431,9 +398,10 @@ export const generateXml = (
   return `${declaration}\n${body}`
 }
 
-export const generateRfc822Date: GenerateUtil<DateLike> = (value) => {
-  // This function generates RFC 822 format dates which is also compatible with RFC 2822.
-
+const generateDate = (
+  value: DateLike | undefined,
+  format: (date: Date) => string,
+): string | undefined => {
   if (!isPresent(value)) {
     return
   }
@@ -445,10 +413,9 @@ export const generateRfc822Date: GenerateUtil<DateLike> = (value) => {
   }
 
   const date = isStringValue ? new Date(value) : value
-  const isValid = isValidDate(date)
 
-  if (isValid) {
-    return date.toUTCString()
+  if (isValidDate(date)) {
+    return format(date)
   }
 
   if (isStringValue) {
@@ -456,32 +423,13 @@ export const generateRfc822Date: GenerateUtil<DateLike> = (value) => {
   }
 }
 
+export const generateRfc822Date: GenerateUtil<DateLike> = (value) => {
+  return generateDate(value, (date) => date.toUTCString())
+}
+
+// RFC 3339 accepts the `T` separator that toISOString writes.
 export const generateRfc3339Date: GenerateUtil<DateLike> = (value) => {
-  // This function generates RFC 3339 format dates which is also compatible with W3C-DTF. The only
-  // difference between ISO 8601 (produced by toISOString) and RFC 3339 is that RFC 3339 allows a
-  // space between date and time parts instead of 'T', but the 'T' format is actually valid in RFC
-  // 3339 as well, so we can just return the ISO string.
-
-  if (!isPresent(value)) {
-    return
-  }
-
-  const isStringValue = isString(value)
-
-  if (isStringValue && !isNonEmptyString(value)) {
-    return
-  }
-
-  const date = isStringValue ? new Date(value) : value
-  const isValid = isValidDate(date)
-
-  if (isValid) {
-    return date.toISOString()
-  }
-
-  if (isStringValue) {
-    return value
-  }
+  return generateDate(value, (date) => date.toISOString())
 }
 
 export const generateBoolean: GenerateUtil<boolean> = (value) => {
@@ -670,58 +618,29 @@ export const hasNamespaceDeclaration = (document: string, uris: Array<string>): 
   return false
 }
 
-// Renames namespace prefixes to their canonical form while the document is being parsed, so stop
-// nodes can match `a10:title` as `atom:title`. Renaming after parsing would be too late: stop nodes
-// fire during it.
-//
-// Document order is what makes this work. By the time the parser hands over an element's name, it
-// has already read every ancestor's attributes, including their `xmlns:` declarations, which
-// attributeValueProcessor records into a map. transformTagName can therefore rename the element
-// right away. The one exception is an element that declares its own prefix: its name arrives before
-// its attributes, so updateTag renames it once more after they are read.
-//
-// The map is flat and first-wins: real feeds declare namespaces once, on the root, and re-binding a
-// prefix deeper in a document has no observed usage. Add scope tracking if such feeds ever appear.
-export const createNamespaceResolver = <T extends Record<string, Array<string>>>(
-  options: NamespaceResolverOptions<T>,
+// Renames prefixes during the parse, since stop nodes match on the renamed names. An element that
+// declares its own prefix is named before its attributes are read, so updateTag renames it again.
+// The map is flat and first-wins: a prefix bound again deeper in the document keeps its first URI.
+export const createNamespaceResolver = (
+  options: NamespaceResolverOptions,
 ): NamespaceHooksFactory => {
-  const { namespaceUris, namespacePrefixes, primaryNamespaces } = options
+  const { namespacePrefixes, primaryNamespaces } = options
 
   const exactPrefixes: Record<string, string> = Object.create(null)
   const foldedPrefixes: Record<string, string> = Object.create(null)
 
   for (const [uri, prefix] of Object.entries(namespacePrefixes)) {
-    setKey(exactPrefixes, uri.toLowerCase(), prefix)
-    setKey(foldedPrefixes, foldUri(uri), prefix)
+    // The elements of a primary namespace go unprefixed.
+    const canonical = primaryNamespaces?.includes(prefix) ? '' : prefix
+
+    setKey(exactPrefixes, uri.toLowerCase(), canonical)
+    setKey(foldedPrefixes, foldUri(uri), canonical)
   }
 
-  const primaryKeys = primaryNamespaces?.flatMap((key) => namespaceUris[key] ?? []) ?? []
-  const exactPrimaryUris = new Set(primaryKeys.map((uri) => uri.toLowerCase()))
-  const primaryUris = new Set(primaryKeys.map(foldUri))
-
-  // Canonical prefix for the URI, or an empty string when the URI is a primary namespace, whose
-  // elements go unprefixed. Undefined means the URI is not recognized. Most declarations spell a
-  // listed URI as written, so the exact lookup spares them the fold.
+  // Undefined means the URI is not recognized. Most declarations spell a listed URI as written, so
+  // the exact lookup spares them the fold.
   const resolveUri = (uri: string): string | undefined => {
-    const lowercased = uri.trim().toLowerCase()
-
-    if (exactPrimaryUris.has(lowercased)) {
-      return ''
-    }
-
-    const exact = exactPrefixes[lowercased]
-
-    if (exact !== undefined) {
-      return exact
-    }
-
-    const folded = foldUri(uri)
-
-    if (primaryUris.has(folded)) {
-      return ''
-    }
-
-    return foldedPrefixes[folded]
+    return exactPrefixes[uri.trim().toLowerCase()] ?? foldedPrefixes[foldUri(uri)]
   }
 
   // Far above the deepest alternate-prefix declaration observed in real feeds.
@@ -729,7 +648,7 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
 
   // Everything before the root element is a comment, a processing instruction or a doctype, none of
   // which can carry a declaration. A document with no root is not a feed and never reaches the
-  // parser; the scan then simply starts at the beginning.
+  // parser. The scan then starts at the beginning.
   const findRootIndex = (document: string): number => {
     let index = document.indexOf('<')
 
@@ -780,22 +699,16 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
       }
     }
 
-    // The parser matches stop nodes against an element's name before reading its own attributes, so
-    // an element that declares its own prefix would miss them. Seeding the map from the raw
-    // document first closes that gap. Only prefixed declarations are seeded: a default `xmlns`
-    // cannot be scoped without parsing. The scan starts at the root element because junk before it
-    // is the one case a later real declaration cannot repair, the root's own name being resolved
-    // before its attributes are read.
+    // Stop nodes are matched before an element's own attributes are read, so the map is seeded from
+    // the raw document. A default `xmlns` is not seeded: it cannot be scoped without parsing. The
+    // scan starts at the root, whose name is resolved before a later declaration could repair it.
     if (document) {
-      // Only the head of the document is scanned, which keeps the cost flat on multi-megabyte
-      // feeds. Alternate prefixes, the reason the seed exists, are declared at the top of real
-      // documents; declarations found deeper either already spell the canonical prefix or resolve
-      // to no known namespace, so seeding them would change nothing. An alternate past the cap
-      // falls back to in-order discovery, the behavior every element had before seeding existed.
+      // Real documents declare alternate prefixes at the top, so scanning only the head keeps the
+      // cost flat on multi-megabyte feeds. An alternate past the cap is found in document order.
       const head = document.length > seedScanLimit ? document.slice(0, seedScanLimit) : document
 
       // indexOf jumps from one `xmlns:` occurrence to the next, and the sticky regex then reads
-      // just the `prefix="uri"` pair at that spot, so no regex ever scans the document itself.
+      // the `prefix="uri"` pair at that spot, so no regex ever scans the document itself.
       const declarationTailRegex = /([\w.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/y
 
       let index = head.indexOf('xmlns:', findRootIndex(head))
@@ -828,10 +741,9 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
       const attrName = rawAttrName.toLowerCase()
 
       if (attrName === 'xmlns') {
-        // Only the root's default namespace is honored. A default declared deeper scopes to its own
-        // subtree, which the parser gives no way to track, and applying it document wide would
-        // rename every later element: a feed carrying `<atom:link xmlns="...atom"/>` inside its
-        // channel would lose the items after it.
+        // Only the root's default namespace is honored. The parser cannot scope a deeper one to its
+        // subtree, and applied document wide it renames every later element: a channel holding
+        // `<atom:link xmlns="...atom"/>` would lose the items after it.
         if (tagsSeen === 1 && defaultCanonical === undefined) {
           defaultCanonical = resolveUri(value)
 
@@ -846,7 +758,7 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
       if (attrName.startsWith('xmlns:')) {
         const prefix = attrName.slice(6)
 
-        // A seeded entry is a guess read out of the raw text; the parser reporting the declaration
+        // A seeded entry is a guess read out of the raw text. The parser reporting the declaration
         // is the document itself, so it replaces the guess.
         if (seededPrefixes.delete(prefix)) {
           prefixMap.delete(prefix)
@@ -920,8 +832,6 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
         return defaultCanonical ? `${defaultCanonical}:${tagName}` : tagName
       }
 
-      // The reserved xmlns/xml prefixes never appear as element names and are never recorded in the
-      // map, so the lookup alone leaves them unchanged.
       const prefix = tagName.slice(0, colonIndex)
       const canonical = prefixMap.get(prefix)
 
