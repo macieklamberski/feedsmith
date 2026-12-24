@@ -234,6 +234,79 @@ describe('retrieveItemOrFeed', () => {
     expect(retrieveItemOrFeed(value)).toBeUndefined()
   })
 
+  it('should read rdf:value from rdf:Description in dc:contributor', () => {
+    const value = {
+      'dc:contributor':
+        '<rdf:Description wiki:host="192.0.2.15"><rdf:value>JaneSmith</rdf:value></rdf:Description>',
+    }
+    const expected = {
+      contributors: ['JaneSmith'],
+    }
+
+    expect(retrieveItemOrFeed(value)).toEqual(expected)
+  })
+
+  it('should read rdf:value from rdf:Description in dc:subject', () => {
+    const value = {
+      'dc:subject': `
+        <rdf:Description>
+          <taxo:topic rdf:resource="https://example.com/category/section" />
+          <rdf:value>Articles</rdf:value>
+        </rdf:Description>
+      `,
+    }
+    const expected = {
+      subjects: ['Articles'],
+    }
+
+    expect(retrieveItemOrFeed(value)).toEqual(expected)
+  })
+
+  it('should decode entities in rdf:value', () => {
+    const value = {
+      'dc:subject':
+        '<rdf:Description><rdf:value>Theory &amp; Practice</rdf:value></rdf:Description>',
+    }
+    const expected = {
+      subjects: ['Theory & Practice'],
+    }
+
+    expect(retrieveItemOrFeed(value)).toEqual(expected)
+  })
+
+  it('should read a date from rdf:value in dc:date', () => {
+    const value = {
+      'dc:date': '<dcterms:W3CDTF><rdf:value>2024-09-07T13:40:09Z</rdf:value></dcterms:W3CDTF>',
+    }
+    const expected = {
+      dates: ['2024-09-07T13:40:09Z'],
+    }
+
+    expect(retrieveItemOrFeed(value)).toEqual(expected)
+  })
+
+  it('should return undefined when rdf:value is empty', () => {
+    const value = {
+      'dc:subject': '<rdf:Description><rdf:value></rdf:value></rdf:Description>',
+    }
+
+    expect(retrieveItemOrFeed(value)).toBeUndefined()
+  })
+
+  it('should keep the raw value when rdf:Description holds no rdf:value', () => {
+    const value = {
+      'dc:creator':
+        '<rdf:Description link="https://example.com/wiki/JaneSmith"><value>JaneSmith</value></rdf:Description>',
+    }
+    const expected = {
+      creators: [
+        '<rdf:Description link="https://example.com/wiki/JaneSmith"><value>JaneSmith</value></rdf:Description>',
+      ],
+    }
+
+    expect(retrieveItemOrFeed(value)).toEqual(expected)
+  })
+
   it.todo('should parse dates with custom parseDateFn', () => {
     // Pass options.parseDateFn that maps each date string to a Date instance.
     // Expected: dates contains the values returned by the custom parser instead of the raw strings.

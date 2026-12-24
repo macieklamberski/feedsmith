@@ -3554,6 +3554,45 @@ describe('parse', () => {
         expect(parse(value)).toEqual(expected)
       })
 
+      it('should read rdf:value from rdf:Description in dc:subject (RW-NS24)', () => {
+        const value = `
+          <?xml version="1.0" encoding="UTF-8"?>
+          <feed xmlns="http://www.w3.org/2005/Atom"
+            xmlns:dc="http://purl.org/dc/elements/1.1/"
+            xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+            xmlns:taxo="http://purl.org/rss/1.0/modules/taxonomy/"
+          >
+            <id>https://example.com/journal</id>
+            <title>Journal</title>
+            <entry>
+              <id>https://example.com/journal/1</id>
+              <title>Article</title>
+              <dc:subject>
+                <rdf:Description>
+                  <taxo:topic rdf:resource="http://dewey.info/class/570/about" />
+                  <rdf:value>570</rdf:value>
+                </rdf:Description>
+              </dc:subject>
+            </entry>
+          </feed>
+        `
+        const expected = {
+          id: 'https://example.com/journal',
+          title: { value: 'Journal' },
+          entries: [
+            {
+              id: 'https://example.com/journal/1',
+              title: { value: 'Article' },
+              dc: {
+                subjects: ['570'],
+              },
+            },
+          ],
+        }
+
+        expect(parse(value)).toEqual(expected)
+      })
+
       it('should trim whitespace from date values (RW-T11)', () => {
         const value = `
           <?xml version="1.0" encoding="UTF-8"?>

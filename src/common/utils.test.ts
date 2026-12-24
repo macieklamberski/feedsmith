@@ -36,6 +36,7 @@ import {
   parseVerbatimString,
   parseYesNoBoolean,
   retrieveRdfResourceOrText,
+  retrieveRdfValueNode,
   retrieveText,
   trimArray,
 } from './utils.js'
@@ -443,6 +444,108 @@ describe('retrieveRdfResourceOrText', () => {
 
       expect(retrieveRdfResourceOrText(value, alwaysUndefined)).toBeUndefined()
     })
+  })
+})
+
+describe('retrieveRdfValueNode', () => {
+  it('should read rdf:value from rdf:Description', () => {
+    const value = '<rdf:Description><rdf:value>Articles</rdf:value></rdf:Description>'
+    const expected = 'Articles'
+
+    expect(retrieveRdfValueNode(value)).toBe(expected)
+  })
+
+  it('should read rdf:value from a typed value node', () => {
+    const value = '<dcterms:IMT><rdf:value>application/rdf+xml</rdf:value></dcterms:IMT>'
+    const expected = 'application/rdf+xml'
+
+    expect(retrieveRdfValueNode(value)).toBe(expected)
+  })
+
+  it('should read rdf:value from the #text property', () => {
+    const value = {
+      '#text': '<rdf:Description><rdf:value>Articles</rdf:value></rdf:Description>',
+      '@xml:lang': 'en',
+    }
+    const expected = 'Articles'
+
+    expect(retrieveRdfValueNode(value)).toBe(expected)
+  })
+
+  it('should read rdf:value that carries attributes', () => {
+    const value = '<rdf:Description><rdf:value xml:lang="en">Biology</rdf:value></rdf:Description>'
+    const expected = 'Biology'
+
+    expect(retrieveRdfValueNode(value)).toBe(expected)
+  })
+
+  it('should read the first rdf:value when there are several', () => {
+    const value = `
+      <rdf:Description>
+        <rdf:value>Biology</rdf:value>
+        <rdf:value>Biologi</rdf:value>
+      </rdf:Description>
+    `
+    const expected = 'Biology'
+
+    expect(retrieveRdfValueNode(value)).toBe(expected)
+  })
+
+  it('should keep markup inside rdf:value', () => {
+    const value = '<dcterms:IMT><rdf:value>text/html <b>strict</b></rdf:value></dcterms:IMT>'
+    const expected = 'text/html <b>strict</b>'
+
+    expect(retrieveRdfValueNode(value)).toBe(expected)
+  })
+
+  it('should return an empty string when rdf:value is empty', () => {
+    const value = '<rdf:Description><rdf:value/></rdf:Description>'
+    const expected = ''
+
+    expect(retrieveRdfValueNode(value)).toBe(expected)
+  })
+
+  it('should return the value as is when the node holds only rdf:about', () => {
+    const value = '<rdf:Description rdf:about="https://example.com/taxonomy/D003.53"/>'
+
+    expect(retrieveRdfValueNode(value)).toBe(value)
+  })
+
+  it('should return the value as is when a prefixed root holds text', () => {
+    const value = '<o:p>Summary of the article</o:p>'
+
+    expect(retrieveRdfValueNode(value)).toBe(value)
+  })
+
+  it('should return the value as is when the markup is malformed', () => {
+    const value = '<rdf:Description><rdf:value>Jane Smith</rdf:Description>'
+
+    expect(retrieveRdfValueNode(value)).toBe(value)
+  })
+
+  it('should return the value as is when the markup follows other text', () => {
+    const value = 'Note <rdf:Description><rdf:value>Articles</rdf:value></rdf:Description>'
+
+    expect(retrieveRdfValueNode(value)).toBe(value)
+  })
+
+  it('should return the value as is when the markup is in CDATA', () => {
+    const value = '<![CDATA[<rdf:Description><rdf:value>Articles</rdf:value></rdf:Description>]]>'
+
+    expect(retrieveRdfValueNode(value)).toBe(value)
+  })
+
+  it('should return the value as is when the markup is escaped', () => {
+    const value =
+      '&lt;rdf:Description&gt;&lt;rdf:value&gt;Articles&lt;/rdf:value&gt;&lt;/rdf:Description&gt;'
+
+    expect(retrieveRdfValueNode(value)).toBe(value)
+  })
+
+  it('should return non-string values as is', () => {
+    expect(retrieveRdfValueNode(123)).toBe(123)
+    expect(retrieveRdfValueNode(null)).toBeNull()
+    expect(retrieveRdfValueNode(undefined)).toBeUndefined()
   })
 })
 
