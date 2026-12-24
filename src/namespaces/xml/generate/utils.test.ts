@@ -1,5 +1,25 @@
 import { describe, expect, it } from 'bun:test'
-import { generateItemOrFeed } from './utils.js'
+import { generateItemOrFeed, generateLang } from './utils.js'
+
+describe('generateLang', () => {
+  it('should generate a language', () => {
+    const value = 'en-US'
+
+    expect(generateLang(value)).toBe(value)
+  })
+
+  it('should keep an empty string', () => {
+    const value = ''
+
+    expect(generateLang(value)).toBe(value)
+  })
+
+  it('should return undefined for a whitespace-only string', () => {
+    const value = '   '
+
+    expect(generateLang(value)).toBeUndefined()
+  })
+})
 
 describe('generateItemOrFeed', () => {
   it('should generate valid XML namespace object with all properties', () => {
@@ -30,7 +50,7 @@ describe('generateItemOrFeed', () => {
     expect(generateItemOrFeed(value)).toEqual(expected)
   })
 
-  it('should filter out empty string values', () => {
+  it('should keep an empty lang and filter out other empty string values', () => {
     const value = {
       lang: '',
       base: 'http://example.org/',
@@ -38,6 +58,7 @@ describe('generateItemOrFeed', () => {
       id: 'valid-id',
     }
     const expected = {
+      '@xml:lang': '',
       '@xml:base': 'http://example.org/',
       '@xml:id': 'valid-id',
     }
