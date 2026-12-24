@@ -17,6 +17,7 @@ import {
   retrieveItem as retrieveAcastItem,
 } from '../../../namespaces/acast/parse/utils.js'
 import { retrieveFeed as retrieveAdminFeed } from '../../../namespaces/admin/parse/utils.js'
+import { retrieveEntry as retrieveArxivEntry } from '../../../namespaces/arxiv/parse/utils.js'
 import {
   retrieveEntry as retrieveAtomEntry,
   retrieveFeed as retrieveAtomFeed,
@@ -27,6 +28,10 @@ import { retrieveItem as retrieveContentItem } from '../../../namespaces/content
 import { retrieveItemOrFeed as retrieveCreativeCommonsItemOrFeed } from '../../../namespaces/creativecommons/parse/utils.js'
 import { retrieveItemOrFeed as retrieveDcItemOrFeed } from '../../../namespaces/dc/parse/utils.js'
 import { retrieveItemOrFeed as retrieveDcTermsItemOrFeed } from '../../../namespaces/dcterms/parse/utils.js'
+import {
+  retrieveFeed as retrieveFeedBurnerFeed,
+  retrieveItem as retrieveFeedBurnerItem,
+} from '../../../namespaces/feedburner/parse/utils.js'
 import { retrieveFeed as retrieveFeedPressFeed } from '../../../namespaces/feedpress/parse/utils.js'
 import { retrieveItemOrFeed as retrieveGeoItemOrFeed } from '../../../namespaces/geo/parse/utils.js'
 import { retrieveItemOrFeed as retrieveGeoRssItemOrFeed } from '../../../namespaces/georss/parse/utils.js'
@@ -48,10 +53,7 @@ import {
   retrieveFeed as retrievePodcastFeed,
   retrieveItem as retrievePodcastItem,
 } from '../../../namespaces/podcast/parse/utils.js'
-import {
-  retrieveFeed as retrievePrismFeed,
-  retrieveItem as retrievePrismItem,
-} from '../../../namespaces/prism/parse/utils.js'
+import { retrieveItemOrFeed as retrievePrismItemOrFeed } from '../../../namespaces/prism/parse/utils.js'
 import { retrieveItem as retrievePscItem } from '../../../namespaces/psc/parse/utils.js'
 import {
   retrieveFeed as retrieveRawVoiceFeed,
@@ -73,26 +75,33 @@ import { retrieveItem as retrieveWfwItem } from '../../../namespaces/wfw/parse/u
 import { retrieveItemOrFeed as retrieveXmlItemOrFeed } from '../../../namespaces/xml/parse/utils.js'
 import type { ParseUtilPartial, RssFeed } from '../common/types.js'
 
-const emailRegex = /^[^\s@()<>[\]]+@[^\s@()<>[\]]+\.[^\s@()<>[\]]+$/
-const urlRegex = /^(?:https?:\/\/|www\.)[^\s]+\.[^\s]+$/
+// The run ahead of the required dot matches no dot: an open run there is quadratic on a long value.
+const emailRegex = /^[^\s@()<>[\]]+@[^\s@()<>[\]][^\s@()<>[\].]*\.[^\s@()<>[\]]+$/
+const urlRegex = /^(?:https?:\/\/|www\.)[^\s][^\s.]*\.[^\s]+$/
 const mailtoRegex = /^mailto:/i
 const hasBracketsRegex = /[<[(]/
 const whitespaceRegex = /\s+/
-const commonSeparatorsRegex = /^[\s,\-|/:;]+|[\s,\-|/:;]+$/g
-const mailtoQueryRegex = /\?.*$/
+// Anchored at the start: a regex anchored only at its end retries from every position.
+const leadingSeparatorsRegex = /^[\s,\-|/:;]+/
+const trailingSeparatorsRegex = /^([\s\S]*[^\s,\-|/:;])[\s,\-|/:;]*$/
+const mailtoQueryRegex =
+  /^(?<lines>[\s\S]*[\n\r\u2028\u2029])?(?<address>[^?\n\r\u2028\u2029]*)\?.*$/
 const closingTagRegex = /<\/[a-z][a-z0-9]*\s*>/i
 const tagRegex = /<\/?[a-z][a-z0-9]*(?:\s[^<>]*)?\/?>/gi
 const anchorHrefRegex = /<a\s[^<>]*?href\s*=\s*(?:"([^"]*)"|'([^']*)')/gi
 
-export const stripMailto = (value: string) => {
+export const stripMailto = (value: string): string => {
   const stripped = value.replace(mailtoRegex, '')
 
-  if (stripped !== value) {
-    return stripped.replace(mailtoQueryRegex, '')
+  if (stripped !== value && stripped.includes('?')) {
+    return stripped.replace(mailtoQueryRegex, '$<lines>$<address>')
   }
 
   return stripped
 }
+
+const openBrackets = ['<', '(', '[']
+const closeBrackets = ['>', ')', ']']
 
 const closeBracketFor = (char: string) => {
   if (char === '<') {
@@ -120,7 +129,7 @@ const parseSimplePerson = (raw: string): RssFeed.Person | undefined => {
 
 const parseUnbracketedPerson = (raw: string): RssFeed.Person | undefined => {
   // If no email/URL markers anywhere, the entire string is a name.
-  if (raw.indexOf('@') === -1 && raw.indexOf('://') === -1 && raw.indexOf('www.') === -1) {
+  if (!raw.includes('@') && !raw.includes('://') && !raw.includes('www.')) {
     return { name: raw }
   }
 
@@ -145,8 +154,9 @@ const parseUnbracketedPerson = (raw: string): RssFeed.Person | undefined => {
     return { name: raw }
   }
 
+  const joinedName = nameParts.join(' ').replace(leadingSeparatorsRegex, '')
   const person = {
-    name: parseString(nameParts.join(' ').replace(commonSeparatorsRegex, '')),
+    name: parseString(joinedName.replace(trailingSeparatorsRegex, '$1')),
     email,
     link,
   }
@@ -158,6 +168,34 @@ const parseBracketedPerson = (raw: string): RssFeed.Person | undefined => {
   const person: RssFeed.Person = {}
   const nameParts: Array<string> = []
   const length = raw.length
+
+  // A typed array: V8 copies a plain array on each write far past its end, which is quadratic
+  // on nested brackets. 0 marks an opener without a closer, since no closer sits at index 0.
+  const closeIndexes = new Int32Array(length)
+  const unclosedIndexes: Record<string, Array<number>> = {
+    '>': [],
+    ')': [],
+    ']': [],
+  }
+
+  for (let index = 0; index < length; index++) {
+    const char = raw[index]
+
+    if (openBrackets.includes(char)) {
+      unclosedIndexes[closeBracketFor(char)].push(index)
+      continue
+    }
+
+    if (!closeBrackets.includes(char)) {
+      continue
+    }
+
+    const openIndex = unclosedIndexes[char].pop()
+
+    if (openIndex !== undefined) {
+      closeIndexes[openIndex] = index
+    }
+  }
 
   let hasUnbracketedName = false
   let hasAngleName = false
@@ -171,27 +209,17 @@ const parseBracketedPerson = (raw: string): RssFeed.Person | undefined => {
 
     const char = raw[i]
 
-    if (char === '<' || char === '(' || char === '[') {
+    if (openBrackets.includes(char)) {
       openBracket = char
       closeBracket = closeBracketFor(char)
 
       const start = i + 1
-      let depth = 1
-      let end = start
+      const end = closeIndexes[i]
 
-      while (end < length && depth > 0) {
-        if (raw[end] === openBracket) {
-          depth++
-        } else if (raw[end] === closeBracket) {
-          depth--
-        }
-        end++
-      }
-
-      if (depth === 0) {
+      if (end > 0) {
         isBracketed = true
-        chunk = parseString(raw.slice(start, end - 1))
-        i = end
+        chunk = parseString(raw.slice(start, end))
+        i = end + 1
       } else {
         // Unmatched bracket: treat as literal text.
         const literalStart = i
@@ -220,7 +248,10 @@ const parseBracketedPerson = (raw: string): RssFeed.Person | undefined => {
     } else if (emailRegex.test(strippedChunk) && !person.email) {
       person.email = strippedChunk
     } else if (isBracketed) {
-      hasAngleName ||= openBracket === '<'
+      if (openBracket === '<') {
+        hasAngleName = true
+      }
+
       nameParts.push(hasUnbracketedName ? `${openBracket}${chunk}${closeBracket}` : chunk)
     } else {
       hasUnbracketedName = true
@@ -329,11 +360,12 @@ export const parseCloud: ParseUtilPartial<RssFeed.Cloud> = (value) => {
   return trimObject(cloud)
 }
 
-export const parseImage: ParseUtilPartial<RssFeed.Image> = (value) => {
+export const parseImage: ParseUtilPartial<RssFeed.Image<DateAny>> = (value, options) => {
   if (!isPlainObject(value)) {
     return
   }
 
+  const namespaces = detectNamespaces(value)
   const image = {
     url: parseSingularOf(value.url, (value) => parseString(retrieveText(value))),
     title: parseSingularOf(value.title, (value) => parseString(retrieveText(value))),
@@ -341,38 +373,45 @@ export const parseImage: ParseUtilPartial<RssFeed.Image> = (value) => {
     description: parseSingularOf(value.description, (value) => parseString(retrieveText(value))),
     height: parseSingularOf(value.height, (value) => parseNumber(retrieveText(value))),
     width: parseSingularOf(value.width, (value) => parseNumber(retrieveText(value))),
+    prism: namespaces.has('prism') ? retrievePrismItemOrFeed(value, options) : undefined,
+    cc: namespaces.has('cc') ? retrieveCc(value) : undefined,
   }
 
   return trimObject(image)
 }
 
-export const parseTextInput: ParseUtilPartial<RssFeed.TextInput> = (value) => {
+export const parseTextInput: ParseUtilPartial<RssFeed.TextInput<DateAny>> = (value, options) => {
   if (!isPlainObject(value)) {
     return
   }
 
+  const namespaces = detectNamespaces(value)
   const textInput = {
     title: parseSingularOf(value.title, (value) => parseString(retrieveText(value))),
     description: parseSingularOf(value.description, (value) => parseString(retrieveText(value))),
     name: parseSingularOf(value.name, (value) => parseString(retrieveText(value))),
     link: parseSingularOf(value.link, (value) => parseString(retrieveText(value))),
+    prism: namespaces.has('prism') ? retrievePrismItemOrFeed(value, options) : undefined,
   }
 
   return trimObject(textInput)
 }
 
-export const retrieveImage: ParseUtilPartial<RssFeed.Image> = (value) => {
-  const channel = parseSingular(value?.channel)
-
-  return parseSingularOf(channel?.image, parseImage) ?? parseSingularOf(value?.image, parseImage)
-}
-
-export const retrieveTextInput: ParseUtilPartial<RssFeed.TextInput> = (value) => {
+export const retrieveImage: ParseUtilPartial<RssFeed.Image<DateAny>> = (value, options) => {
   const channel = parseSingular(value?.channel)
 
   return (
-    parseSingularOf(channel?.textinput, parseTextInput) ??
-    parseSingularOf(value?.textinput, parseTextInput)
+    parseSingularOf(channel?.image, (value) => parseImage(value, options)) ??
+    parseSingularOf(value?.image, (value) => parseImage(value, options))
+  )
+}
+
+export const retrieveTextInput: ParseUtilPartial<RssFeed.TextInput<DateAny>> = (value, options) => {
+  const channel = parseSingular(value?.channel)
+
+  return (
+    parseSingularOf(channel?.textinput, (value) => parseTextInput(value, options)) ??
+    parseSingularOf(value?.textinput, (value) => parseTextInput(value, options))
   )
 }
 
@@ -443,32 +482,37 @@ export const parseItem: ParseUtilPartial<RssFeed.Item<DateAny>> = (value, option
     pubDate: parseSingularOf(value.pubdate, (value) =>
       parseDate(retrieveText(value), options?.parseDateFn),
     ),
+    expirationDate: parseSingularOf(value.expirationdate, (value) =>
+      parseDate(retrieveText(value), options?.parseDateFn),
+    ),
     source: parseSingularOf(value.source, parseSource),
     atom: namespaces.has('atom') ? retrieveAtomEntry(value, options) : undefined,
-    cc: namespaces.has('cc') ? retrieveCc(value) : undefined,
     dc: namespaces.has('dc') ? retrieveDcItemOrFeed(value, options) : undefined,
+    dcterms: namespaces.has('dcterms') ? retrieveDcTermsItemOrFeed(value, options) : undefined,
     content: namespaces.has('content') ? retrieveContentItem(value) : undefined,
-    creativeCommons: namespaces.has('creativecommons')
-      ? retrieveCreativeCommonsItemOrFeed(value)
-      : undefined,
     slash: namespaces.has('slash') ? retrieveSlashItem(value) : undefined,
     itunes: namespaces.has('itunes') ? retrieveItunesItem(value) : undefined,
     podcast: namespaces.has('podcast') ? retrievePodcastItem(value) : undefined,
     psc: namespaces.has('psc') ? retrievePscItem(value) : undefined,
-    googleplay: namespaces.has('googleplay') ? retrieveGooglePlayItem(value) : undefined,
     media: namespaces.has('media') ? retrieveMediaItemOrFeed(value) : undefined,
-    georss: namespaces.has('georss') ? retrieveGeoRssItemOrFeed(value) : undefined,
-    geo: namespaces.has('geo') ? retrieveGeoItemOrFeed(value) : undefined,
-    thr: namespaces.has('thr') ? retrieveThrItem(value) : undefined,
-    dcterms: namespaces.has('dcterms') ? retrieveDcTermsItemOrFeed(value, options) : undefined,
-    prism: namespaces.has('prism') ? retrievePrismItem(value, options) : undefined,
-    wfw: namespaces.has('wfw') ? retrieveWfwItem(value) : undefined,
-    sourceNs: namespaces.has('source') ? retrieveSourceItem(value) : undefined,
-    rawvoice: namespaces.has('rawvoice') ? retrieveRawVoiceItem(value) : undefined,
+    googleplay: namespaces.has('googleplay') ? retrieveGooglePlayItem(value) : undefined,
     spotify: namespaces.has('spotify') ? retrieveSpotifyItem(value) : undefined,
+    acast: namespaces.has('acast') ? retrieveAcastItem(value) : undefined,
+    rawvoice: namespaces.has('rawvoice') ? retrieveRawVoiceItem(value) : undefined,
+    feedburner: namespaces.has('feedburner') ? retrieveFeedBurnerItem(value) : undefined,
+    arxiv: namespaces.has('arxiv') ? retrieveArxivEntry(value) : undefined,
+    prism: namespaces.has('prism') ? retrievePrismItemOrFeed(value, options) : undefined,
+    cc: namespaces.has('cc') ? retrieveCc(value) : undefined,
+    creativeCommons: namespaces.has('creativecommons')
+      ? retrieveCreativeCommonsItemOrFeed(value)
+      : undefined,
+    thr: namespaces.has('thr') ? retrieveThrItem(value) : undefined,
+    wfw: namespaces.has('wfw') ? retrieveWfwItem(value) : undefined,
     pingback: namespaces.has('pingback') ? retrievePingbackItem(value) : undefined,
     trackback: namespaces.has('trackback') ? retrieveTrackbackItem(value) : undefined,
-    acast: namespaces.has('acast') ? retrieveAcastItem(value) : undefined,
+    sourceNs: namespaces.has('source') ? retrieveSourceItem(value) : undefined,
+    geo: namespaces.has('geo') ? retrieveGeoItemOrFeed(value) : undefined,
+    georss: namespaces.has('georss') ? retrieveGeoRssItemOrFeed(value) : undefined,
     xml: retrieveXmlItemOrFeed(value),
   }
 
@@ -501,36 +545,37 @@ export const parseFeed: ParseUtilPartial<RssFeed.Feed<DateAny>> = (value, option
     docs: parseSingularOf(channel.docs, (value) => parseString(retrieveText(value))),
     cloud: parseSingularOf(channel.cloud, parseCloud),
     ttl: parseSingularOf(channel.ttl, (value) => parseNumber(retrieveText(value))),
-    image: retrieveImage(value),
+    image: retrieveImage(value, options),
     rating: parseSingularOf(channel.rating, (value) => parseString(retrieveText(value))),
-    textInput: retrieveTextInput(value),
+    textInput: retrieveTextInput(value, options),
     skipHours: parseSingularOf(channel.skiphours, parseSkipHours),
     skipDays: parseSingularOf(channel.skipdays, parseSkipDays),
     items: retrieveItems(value, options),
     atom: namespaces.has('atom') ? retrieveAtomFeed(channel, options) : undefined,
-    cc: namespaces.has('cc') ? retrieveCc(channel) : undefined,
     dc: namespaces.has('dc') ? retrieveDcItemOrFeed(channel, options) : undefined,
+    dcterms: namespaces.has('dcterms') ? retrieveDcTermsItemOrFeed(channel, options) : undefined,
     sy: namespaces.has('sy') ? retrieveSyFeed(channel, options) : undefined,
     itunes: namespaces.has('itunes') ? retrieveItunesFeed(channel) : undefined,
     podcast: namespaces.has('podcast') ? retrievePodcastFeed(channel, options) : undefined,
-    googleplay: namespaces.has('googleplay') ? retrieveGooglePlayFeed(channel) : undefined,
     media: namespaces.has('media') ? retrieveMediaItemOrFeed(channel) : undefined,
-    georss: namespaces.has('georss') ? retrieveGeoRssItemOrFeed(channel) : undefined,
-    geo: namespaces.has('geo') ? retrieveGeoItemOrFeed(channel) : undefined,
-    dcterms: namespaces.has('dcterms') ? retrieveDcTermsItemOrFeed(channel, options) : undefined,
-    prism: namespaces.has('prism') ? retrievePrismFeed(channel, options) : undefined,
+    googleplay: namespaces.has('googleplay') ? retrieveGooglePlayFeed(channel) : undefined,
+    spotify: namespaces.has('spotify') ? retrieveSpotifyFeed(channel) : undefined,
+    acast: namespaces.has('acast') ? retrieveAcastFeed(channel) : undefined,
+    rawvoice: namespaces.has('rawvoice') ? retrieveRawVoiceFeed(channel, options) : undefined,
+    feedburner: namespaces.has('feedburner') ? retrieveFeedBurnerFeed(channel) : undefined,
+    feedpress: namespaces.has('feedpress') ? retrieveFeedPressFeed(channel) : undefined,
+    opensearch: namespaces.has('opensearch') ? retrieveOpenSearchFeed(channel) : undefined,
+    prism: namespaces.has('prism') ? retrievePrismItemOrFeed(channel, options) : undefined,
+    cc: namespaces.has('cc') ? retrieveCc(channel) : undefined,
     creativeCommons: namespaces.has('creativecommons')
       ? retrieveCreativeCommonsItemOrFeed(channel)
       : undefined,
-    feedpress: namespaces.has('feedpress') ? retrieveFeedPressFeed(channel) : undefined,
-    opensearch: namespaces.has('opensearch') ? retrieveOpenSearchFeed(channel) : undefined,
     admin: namespaces.has('admin') ? retrieveAdminFeed(channel) : undefined,
+    pingback: namespaces.has('pingback') ? retrievePingbackFeed(channel) : undefined,
     sourceNs: namespaces.has('source') ? retrieveSourceFeed(channel) : undefined,
     blogChannel: namespaces.has('blogchannel') ? retrieveBlogChannelFeed(channel) : undefined,
-    rawvoice: namespaces.has('rawvoice') ? retrieveRawVoiceFeed(channel, options) : undefined,
-    spotify: namespaces.has('spotify') ? retrieveSpotifyFeed(channel) : undefined,
-    pingback: namespaces.has('pingback') ? retrievePingbackFeed(channel) : undefined,
-    acast: namespaces.has('acast') ? retrieveAcastFeed(channel) : undefined,
+    geo: namespaces.has('geo') ? retrieveGeoItemOrFeed(channel) : undefined,
+    georss: namespaces.has('georss') ? retrieveGeoRssItemOrFeed(channel) : undefined,
     xml: retrieveXmlItemOrFeed(value),
   }
 

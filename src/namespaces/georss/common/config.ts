@@ -1,8 +1,5 @@
 export const uris = [
   'http://www.georss.org/georss', // Official URI
-  'http://www.georss.org/georss/',
-  'https://www.georss.org/georss',
-  'https://www.georss.org/georss/',
 ]
 
 export const stopNodes = [
@@ -10,6 +7,7 @@ export const stopNodes = [
   '*.georss:line',
   '*.georss:polygon',
   '*.georss:box',
+  '*.georss:circle',
   '*.georss:featuretypetag',
   '*.georss:relationshiptag',
   '*.georss:featurename',

@@ -11,9 +11,15 @@ import {
 } from '../../../common/utils.js'
 import type { JsonFeed, ParseUtilPartial } from '../common/types.js'
 
-export const createCaseInsensitiveGetter = (value: Record<string, unknown>) => {
+type CaseInsensitiveGetter = (requestedKey: string) => unknown
+
+export const createCaseInsensitiveGetter = (
+  value: Record<string, unknown>,
+): CaseInsensitiveGetter => {
   return (requestedKey: string) => {
-    if (requestedKey in value) {
+    // TODO: Use Object.hasOwn in 4.0.0, when engines.node rises past 16.9. Older Node lacks it.
+    // biome-ignore lint/suspicious/noPrototypeBuiltins: Object.hasOwn needs Node 16.9.
+    if (Object.prototype.hasOwnProperty.call(value, requestedKey)) {
       return value[requestedKey]
     }
 
@@ -21,6 +27,7 @@ export const createCaseInsensitiveGetter = (value: Record<string, unknown>) => {
 
     // biome-ignore lint/suspicious/noForIn: Plain object; avoids per-call Object.keys allocation.
     for (const key in value) {
+      // biome-ignore lint/plugin/useAnyOfOrSameText: The key is folded once before the loop, and isAnyOf would fold and trim both sides per key.
       if (key.toLowerCase() === lowerKey) {
         return value[key]
       }

@@ -130,7 +130,11 @@ describe('createCaseInsensitiveGetter', () => {
 })
 
 describe('parseAuthor', () => {
-  const expectedFull = { name: 'John', url: 'link', avatar: '123' }
+  const expectedFull = {
+    name: 'John',
+    url: 'link',
+    avatar: '123',
+  }
 
   it('should handle Author object (with singular value)', () => {
     const value = {
@@ -217,7 +221,7 @@ describe('retrieveAuthors', () => {
     expect(retrieveAuthors(value)).toEqual([{ name: 'John' }])
   })
 
-  it('should handle both authors and author ', () => {
+  it('should handle both authors and author', () => {
     const value = {
       authors: { name: 'John' },
       author: { name: 'Jane' },

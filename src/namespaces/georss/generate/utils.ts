@@ -1,16 +1,16 @@
-import { isPlainObject, trimObject } from 'trousse'
+import { isNumber, isPlainObject, trimObject } from 'trousse'
 import type { GenerateUtil } from '../../../common/types.js'
 import { generateCdataString, generateNumber } from '../../../common/utils.js'
-import type { GeoRssNs } from '../common/types.js'
+import type { GeoRssNs, PairsCount } from '../common/types.js'
 
 export const generateLatLngPairs = (
   points: Array<GeoRssNs.Point>,
-  pairsCount?: { min?: number; max?: number },
+  pairsCount?: PairsCount,
 ): string | undefined => {
   const coordinates: Array<string> = []
 
   for (const point of points) {
-    if (typeof point.lat === 'number' && typeof point.lng === 'number') {
+    if (isNumber(point.lat) && isNumber(point.lng)) {
       coordinates.push(`${point.lat} ${point.lng}`)
     }
   }
@@ -63,6 +63,20 @@ export const generateBox: GenerateUtil<GeoRssNs.Box> = (box) => {
   return generateLatLngPairs([box.lowerCorner, box.upperCorner], { min: 2, max: 2 })
 }
 
+export const generateCircle: GenerateUtil<GeoRssNs.Circle> = (circle) => {
+  if (!isPlainObject(circle) || !isNumber(circle.radius)) {
+    return
+  }
+
+  const center = generatePoint(circle.center)
+
+  if (!center) {
+    return
+  }
+
+  return `${center} ${circle.radius}`
+}
+
 export const generateItemOrFeed: GenerateUtil<GeoRssNs.ItemOrFeed> = (itemOrFeed) => {
   if (!isPlainObject(itemOrFeed)) {
     return
@@ -73,6 +87,7 @@ export const generateItemOrFeed: GenerateUtil<GeoRssNs.ItemOrFeed> = (itemOrFeed
     'georss:line': generateLine(itemOrFeed.line),
     'georss:polygon': generatePolygon(itemOrFeed.polygon),
     'georss:box': generateBox(itemOrFeed.box),
+    'georss:circle': generateCircle(itemOrFeed.circle),
     'georss:featureTypeTag': generateCdataString(itemOrFeed.featureTypeTag),
     'georss:relationshipTag': generateCdataString(itemOrFeed.relationshipTag),
     'georss:featureName': generateCdataString(itemOrFeed.featureName),
