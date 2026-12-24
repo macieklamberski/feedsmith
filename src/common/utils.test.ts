@@ -3448,6 +3448,16 @@ describe('createNamespaceResolver', () => {
     expect(value).toEqual(expected)
   })
 
+  it('should keep a creator that declares another namespace on itself', () => {
+    const parse = createParser()
+    const value = parse('<rss><creator xmlns="https://example.com/ns">Ada</creator></rss>')
+    const expected = {
+      rss: { creator: { '#text': 'Ada', '@xmlns': 'https://example.com/ns' } },
+    }
+
+    expect(value).toEqual(expected)
+  })
+
   it('should keep a text link that declares the Atom namespace on itself', () => {
     const parse = createParser()
     const value = parse(

@@ -20,4 +20,7 @@ export const stopNodes = [
   '*.dc:relation',
   '*.dc:coverage',
   '*.dc:rights',
+  // An element that declares its own namespace is matched by its plain name.
+  '..creator[xmlns]',
+  '..date[xmlns]',
 ]
