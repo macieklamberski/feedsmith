@@ -360,16 +360,22 @@ export const retrieveTextInput: ParseUtilPartial<RssFeed.TextInput<DateAny>> = (
   )
 }
 
-export const retrieveWrappedItems = (channel: Unreliable): Unreliable => {
+export const retrieveWrappedItems: ParseUtilPartial<Array<RssFeed.Item<DateAny>>> = (
+  channel,
+  options,
+) => {
   for (const path of itemWrapperPaths) {
-    let wrapper = channel
+    let elements: Array<Unreliable> = [channel]
 
-    for (const name of path) {
-      wrapper = parseSingular(wrapper?.[name])
+    for (const name of [...path, 'item']) {
+      elements = elements.flatMap(
+        (element) => parseArrayOf(element?.[name], (value) => value) ?? [],
+      )
     }
 
-    if (isPresent(wrapper?.item)) {
-      return wrapper.item
+    // Checked before maxItems applies, so an empty first item does not hide the rest of the path.
+    if (elements.some((element) => parseItem(element, options))) {
+      return parseArrayOf(elements, (value) => parseItem(value, options), options?.maxItems)
     }
   }
 }
@@ -377,14 +383,13 @@ export const retrieveWrappedItems = (channel: Unreliable): Unreliable => {
 export const retrieveItems: ParseUtilPartial<Array<RssFeed.Item<DateAny>>> = (value, options) => {
   const channel = parseSingular(value?.channel)
 
+  if (!isPresent(channel?.item) && !isPresent(value?.item)) {
+    return retrieveWrappedItems(channel, options)
+  }
+
   return (
     parseArrayOf(channel?.item, (value) => parseItem(value, options), options?.maxItems) ??
-    parseArrayOf(value?.item, (value) => parseItem(value, options), options?.maxItems) ??
-    parseArrayOf(
-      retrieveWrappedItems(channel),
-      (value) => parseItem(value, options),
-      options?.maxItems,
-    )
+    parseArrayOf(value?.item, (value) => parseItem(value, options), options?.maxItems)
   )
 }
 

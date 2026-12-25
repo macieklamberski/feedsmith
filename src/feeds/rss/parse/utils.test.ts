@@ -2701,6 +2701,79 @@ describe('retrieveItems', () => {
     expect(retrieveItems(value, options)).toEqual(expected)
   })
 
+  it('should retrieve items from every wrapper with the same name', () => {
+    const value = {
+      channel: {
+        div: ['Related', { item: { title: 'Item 1' } }, { item: { title: 'Item 2' } }],
+      },
+    }
+    const expected = [{ title: 'Item 1' }, { title: 'Item 2' }]
+
+    expect(retrieveItems(value)).toEqual(expected)
+  })
+
+  it('should retrieve items from every nested wrapper', () => {
+    const value = {
+      channel: {
+        div: [
+          { div: ['Related', { item: { title: 'Item 1' } }] },
+          { div: { item: { title: 'Item 2' } } },
+        ],
+      },
+    }
+    const expected = [{ title: 'Item 1' }, { title: 'Item 2' }]
+
+    expect(retrieveItems(value)).toEqual(expected)
+  })
+
+  it('should retrieve items from next wrapper when the first one holds an empty item', () => {
+    const value = {
+      channel: {
+        div: { item: '' },
+        items: { item: { title: 'Item 1' } },
+      },
+    }
+    const expected = [{ title: 'Item 1' }]
+
+    expect(retrieveItems(value)).toEqual(expected)
+  })
+
+  it('should not retrieve wrapped items when maxItems leaves only an empty channel item', () => {
+    const value = {
+      channel: {
+        item: ['', { title: 'Channel Item' }],
+        div: { item: { title: 'Wrapped Item' } },
+      },
+    }
+    const options = { maxItems: 1 }
+
+    expect(retrieveItems(value, options)).toBeUndefined()
+  })
+
+  it('should not retrieve wrapped items when maxItems leaves only an empty root item', () => {
+    const value = {
+      channel: {
+        div: { item: { title: 'Wrapped Item' } },
+      },
+      item: ['', { title: 'Outside Item' }],
+    }
+    const options = { maxItems: 1 }
+
+    expect(retrieveItems(value, options)).toBeUndefined()
+  })
+
+  it('should not move to next wrapper when maxItems leaves only an empty item', () => {
+    const value = {
+      channel: {
+        div: { item: ['', { title: 'Item 1' }] },
+        items: { item: { title: 'Item 2' } },
+      },
+    }
+    const options = { maxItems: 1 }
+
+    expect(retrieveItems(value, options)).toBeUndefined()
+  })
+
   it('should not retrieve namespaced items from a wrapper', () => {
     const value = {
       channel: {
