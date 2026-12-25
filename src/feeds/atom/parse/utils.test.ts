@@ -12,6 +12,7 @@ import {
   parseSource,
   parseText,
   parseTypedText,
+  retrieveEntries,
   retrieveFeed,
   retrieveGeneratorUri,
   retrievePersonUri,
@@ -1868,6 +1869,80 @@ describe('parseEntry', () => {
     }
 
     expect(parseEntry(value)).toEqual(expected)
+  })
+})
+
+describe('retrieveEntries', () => {
+  it('should retrieve entries from feed', () => {
+    const value = {
+      entry: [{ title: 'Entry 1' }, { title: 'Entry 2' }],
+    }
+    const expected = [{ title: { value: 'Entry 1' } }, { title: { value: 'Entry 2' } }]
+
+    expect(retrieveEntries(value)).toEqual(expected)
+  })
+
+  it('should retrieve entries wrapped in items when feed has no entries', () => {
+    const value = {
+      item: [{ entry: { title: 'Entry 1' } }, { entry: { title: 'Entry 2' } }],
+    }
+    const expected = [{ title: { value: 'Entry 1' } }, { title: { value: 'Entry 2' } }]
+
+    expect(retrieveEntries(value)).toEqual(expected)
+  })
+
+  it('should retrieve entry wrapped in a single item', () => {
+    const value = {
+      item: { entry: { title: 'Entry 1' } },
+    }
+    const expected = [{ title: { value: 'Entry 1' } }]
+
+    expect(retrieveEntries(value)).toEqual(expected)
+  })
+
+  it('should retrieve several entries wrapped in one item', () => {
+    const value = {
+      item: { entry: [{ title: 'Entry 1' }, { title: 'Entry 2' }] },
+    }
+    const expected = [{ title: { value: 'Entry 1' } }, { title: { value: 'Entry 2' } }]
+
+    expect(retrieveEntries(value)).toEqual(expected)
+  })
+
+  it('should prefer feed entries over wrapped entries', () => {
+    const value = {
+      entry: { title: 'Feed Entry' },
+      item: { entry: { title: 'Wrapped Entry' } },
+    }
+    const expected = [{ title: { value: 'Feed Entry' } }]
+
+    expect(retrieveEntries(value)).toEqual(expected)
+  })
+
+  it('should limit wrapped entries to maxItems when option is set', () => {
+    const value = {
+      item: [
+        { entry: [{ title: 'Entry 1' }, { title: 'Entry 2' }] },
+        { entry: { title: 'Entry 3' } },
+      ],
+    }
+    const options = { maxItems: 1 }
+    const expected = [{ title: { value: 'Entry 1' } }]
+
+    expect(retrieveEntries(value, options)).toEqual(expected)
+  })
+
+  it('should return undefined when items hold no entry', () => {
+    const value = {
+      item: [{ title: 'Item 1' }, 'Item 2', null],
+    }
+
+    expect(retrieveEntries(value)).toBeUndefined()
+  })
+
+  it('should return undefined when no entries exist', () => {
+    expect(retrieveEntries({})).toBeUndefined()
+    expect(retrieveEntries(undefined)).toBeUndefined()
   })
 })
 
