@@ -1,8 +1,5 @@
 export const uris = [
   'http://rssnamespace.org/feedburner/ext/1.0', // Official URI.
-  'https://rssnamespace.org/feedburner/ext/1.0',
-  'http://rssnamespace.org/feedburner/ext/1.0/',
-  'https://rssnamespace.org/feedburner/ext/1.0/',
 ]
 
 export const stopNodes = [
