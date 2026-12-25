@@ -1,28 +1,27 @@
 import { describe, expect, it } from 'bun:test'
-import { locales } from '../../../common/config.js'
 import { DetectError, MalformedError, ParseError } from '../../../common/errors.js'
+import locales from '../../../locales.json' with { type: 'json' }
+import type { RssFeed } from '../common/types.js'
 import { parse } from './index.js'
 
 describe('parse', () => {
-  const versions = {
-    '090': '0.90',
-    '091': '0.91',
-    '092': '0.92',
-    '093': '0.93',
-    '094': '0.94',
-    '20': '2.0',
-    ns: 'with namespaces',
-  }
+  const versions = [
+    { key: '090', label: '0.90' },
+    { key: '091', label: '0.91' },
+    { key: '092', label: '0.92' },
+    { key: '093', label: '0.93' },
+    { key: '094', label: '0.94' },
+    { key: '20', label: '2.0' },
+    { key: 'ns', label: 'with namespaces' },
+  ]
 
-  for (const [key, label] of Object.entries(versions)) {
-    it(`should correctly parse RSS ${label}`, async () => {
-      const reference = `${import.meta.dir}/../references/rss-${key}`
-      const input = await Bun.file(`${reference}.xml`).text()
-      const expected = await Bun.file(`${reference}.json`).json()
+  it.each(versions)('should correctly parse RSS $label', async ({ key }) => {
+    const reference = `${import.meta.dir}/../references/rss-${key}`
+    const value = await Bun.file(`${reference}.xml`).text()
+    const expected = await Bun.file(`${reference}.json`).json()
 
-      expect(parse(input)).toEqual(expected)
-    })
-  }
+    expect(parse(value)).toEqual(expected)
+  })
 
   it('should correctly parse RSS with mixed case tags', () => {
     const value = `
@@ -186,52 +185,72 @@ describe('parse', () => {
     expect(parse(value)).toEqual(expected)
   })
 
+  it('should keep a __proto__ attribute as an own key', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <rss version="2.0" xmlns:rawvoice="https://blubrry.com/developer/rawvoice-rss/">
+        <channel>
+          <title>Podcast</title>
+          <rawvoice:subscribe __proto__="https://example.com/subscribe" />
+        </channel>
+      </rss>
+    `
+    const expected: RssFeed.Feed<string> = {
+      title: 'Podcast',
+      rawvoice: {
+        subscribe: { ['__proto__']: 'https://example.com/subscribe' },
+      },
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   it('should throw error for invalid input', () => {
     const throwing = () => parse('not a feed')
 
-    expect(throwing).toThrowError(locales.invalidFeedFormat)
+    expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
   })
 
   it('should handle null input', () => {
     const throwing = () => parse(null)
 
-    expect(throwing).toThrowError(locales.invalidFeedFormat)
+    expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
   })
 
   it('should handle undefined input', () => {
     const throwing = () => parse(undefined)
 
-    expect(throwing).toThrowError(locales.invalidFeedFormat)
+    expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
   })
 
   it('should handle array input', () => {
     const throwing = () => parse([])
 
-    expect(throwing).toThrowError(locales.invalidFeedFormat)
+    expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
   })
 
   it('should handle empty object input', () => {
     const throwing = () => parse({})
 
-    expect(throwing).toThrowError(locales.invalidFeedFormat)
+    expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
   })
 
   it('should handle empty string input', () => {
     const throwing = () => parse('')
 
-    expect(throwing).toThrowError(locales.invalidFeedFormat)
+    expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
   })
 
   it('should handle whitespace-only string input', () => {
     const throwing = () => parse('   \n  ')
 
-    expect(throwing).toThrowError(locales.invalidFeedFormat)
+    expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
   })
 
   it('should handle number input', () => {
     const throwing = () => parse(123)
 
-    expect(throwing).toThrowError(locales.invalidFeedFormat)
+    expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
   })
 
   describe('error types', () => {
@@ -239,7 +258,7 @@ describe('parse', () => {
       const throwing = () => parse('not a feed')
 
       expect(throwing).toThrowError(DetectError)
-      expect(throwing).toThrowError(locales.invalidFeedFormat)
+      expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
     })
 
     it('should throw MalformedError for malformed XML', () => {
@@ -254,7 +273,7 @@ describe('parse', () => {
       const throwing = () => parse(value)
 
       expect(throwing).toThrowError(MalformedError)
-      expect(throwing).toThrowError(locales.invalidFeedFormat)
+      expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
     })
 
     it('should throw ParseError for valid XML with invalid structure', () => {
@@ -262,7 +281,7 @@ describe('parse', () => {
       const throwing = () => parse(value)
 
       expect(throwing).toThrowError(ParseError)
-      expect(throwing).toThrowError(locales.invalidFeedFormat)
+      expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
     })
   })
 
@@ -713,6 +732,38 @@ describe('parse', () => {
         const value = `
           <?xml version="1.0" encoding="UTF-8"?>
           <rss version="2.0" xmlns:dublincore="http://purl.org/dc/elements/1.1">
+            <channel>
+              <title>Test</title>
+              <link>http://example.com</link>
+              <description>Test</description>
+              <item>
+                <title>Item</title>
+                <dublincore:creator>John</dublincore:creator>
+              </item>
+            </channel>
+          </rss>
+        `
+        const expected = {
+          title: 'Test',
+          link: 'http://example.com',
+          description: 'Test',
+          items: [
+            {
+              title: 'Item',
+              dc: {
+                creators: ['John'],
+              },
+            },
+          ],
+        }
+
+        expect(parse(value)).toEqual(expected)
+      })
+
+      it('should work with www. variant and custom prefix', () => {
+        const value = `
+          <?xml version="1.0" encoding="UTF-8"?>
+          <rss version="2.0" xmlns:dublincore="http://www.purl.org/dc/elements/1.1/">
             <channel>
               <title>Test</title>
               <link>http://example.com</link>
@@ -2463,6 +2514,7 @@ describe('parse', () => {
 
     describe('malformed XML resilience', () => {
       it('should handle BOM at start of XML (RW-E10)', () => {
+        // biome-ignore lint/plugin/useBlockFixture: The BOM must come before the XML declaration.
         const value = `\uFEFF<?xml version="1.0" encoding="UTF-8"?>
           <rss version="2.0">
             <channel>

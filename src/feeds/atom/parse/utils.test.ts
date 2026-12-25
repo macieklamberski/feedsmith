@@ -244,6 +244,19 @@ describe('escapeCdataSections', () => {
     expect(escapeCdataSections(value)).toBe(value)
   })
 
+  it('should leave an unterminated CDATA section after a terminated one untouched', () => {
+    const value = '<![CDATA[a < b]]> and <![CDATA[c < d'
+    const expected = 'a &lt; b and <![CDATA[c < d'
+
+    expect(escapeCdataSections(value)).toBe(expected)
+  })
+
+  it('should leave a long run of unterminated CDATA openers untouched in linear time', () => {
+    const value = '<![CDATA['.repeat(50000)
+
+    expect(escapeCdataSections(value)).toBe(value)
+  })
+
   it('should return a value without CDATA sections unchanged', () => {
     const value = '<p>a &lt; b</p>'
 
@@ -415,6 +428,10 @@ describe('parseTypedText', () => {
 })
 
 describe('parseText', () => {
+  it('should return undefined for a string holding only a comment', () => {
+    expect(parseText('<!-- note -->')).toBeUndefined()
+  })
+
   it('should parse simple string value', () => {
     const value = 'Simple text'
     const expected = { value: 'Simple text' }
@@ -430,8 +447,14 @@ describe('parseText', () => {
   })
 
   it('should parse object with text and type', () => {
-    const value = { '#text': 'HTML content', '@type': 'html' }
-    const expected = { value: 'HTML content', type: 'html' }
+    const value = {
+      '#text': 'HTML content',
+      '@type': 'html',
+    }
+    const expected = {
+      value: 'HTML content',
+      type: 'html',
+    }
 
     expect(parseText(value)).toEqual(expected)
   })
@@ -441,13 +464,19 @@ describe('parseText', () => {
       '#text': '<div xmlns="http://www.w3.org/1999/xhtml"><p>Rich content</p></div>',
       '@type': 'xhtml',
     }
-    const expected = { value: '<p>Rich content</p>', type: 'xhtml' }
+    const expected = {
+      value: '<p>Rich content</p>',
+      type: 'xhtml',
+    }
 
     expect(parseText(value)).toEqual(expected)
   })
 
   it('should return undefined for xhtml type with an empty div wrapper', () => {
-    const value = { '#text': '<xhtml:div/>', '@type': 'xhtml' }
+    const value = {
+      '#text': '<xhtml:div/>',
+      '@type': 'xhtml',
+    }
 
     expect(parseText(value)).toBeUndefined()
   })
@@ -628,6 +657,10 @@ describe('parseText', () => {
 })
 
 describe('parseContent', () => {
+  it('should return undefined for a string holding only a comment', () => {
+    expect(parseContent('<!-- note -->')).toBeUndefined()
+  })
+
   it('should parse simple string value', () => {
     const value = 'Simple content'
     const expected = { value: 'Simple content' }
@@ -660,7 +693,10 @@ describe('parseContent', () => {
   // Unlike parseText, which drops the whole construct when nothing is left, parseContent
   // keeps the remaining attributes, so an empty wrapper yields a content without a value.
   it('should keep the type but drop the value for a self-closing div wrapper', () => {
-    const value = { '#text': '<xhtml:div/>', '@type': 'xhtml' }
+    const value = {
+      '#text': '<xhtml:div/>',
+      '@type': 'xhtml',
+    }
     const expected = { type: 'xhtml' }
 
     expect(parseContent(value)).toEqual(expected)
