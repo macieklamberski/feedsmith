@@ -1,7 +1,8 @@
 import { Readable } from 'node:stream'
+import { isPresent, type MaybePromise } from 'trousse'
 
 export type Format = 'rss' | 'atom' | 'rdf' | 'json' | 'opml'
-export type Adapter = (content: string, format: Format) => unknown | Promise<unknown>
+export type Adapter = (content: string, format: Format) => MaybePromise<unknown>
 export type AdapterFactory = () => Promise<Adapter>
 
 // Each factory dynamically imports only the library it benchmarks, so a subprocess loads
@@ -50,8 +51,8 @@ export const adapterFactories: Record<string, AdapterFactory> = {
 
   feedparser: async () => {
     const { default: FeedParser } = await import('feedparser')
-    return (content) =>
-      new Promise((resolve, reject) => {
+    return (content) => {
+      return new Promise((resolve, reject) => {
         const stream = Readable.from([content])
         const feedparser = new FeedParser({})
         const items: Array<unknown> = []
@@ -59,7 +60,7 @@ export const adapterFactories: Record<string, AdapterFactory> = {
         feedparser.on('error', (error: Error) => reject(error))
         feedparser.on('readable', () => {
           let item: unknown = feedparser.read()
-          while (item !== null && item !== undefined) {
+          while (isPresent(item)) {
             items.push(item)
             item = feedparser.read()
           }
@@ -67,6 +68,7 @@ export const adapterFactories: Record<string, AdapterFactory> = {
         feedparser.on('end', () => resolve(items))
         stream.pipe(feedparser)
       })
+    }
   },
 
   'podcast-feed-parser': async () => {
@@ -107,8 +109,8 @@ export const adapterFactories: Record<string, AdapterFactory> = {
 
   opmlparser: async () => {
     const { default: OpmlParser } = await import('opmlparser')
-    return (content) =>
-      new Promise((resolve, reject) => {
+    return (content) => {
+      return new Promise((resolve, reject) => {
         const stream = Readable.from([content])
         const parser = new OpmlParser({})
         const outlines: Array<unknown> = []
@@ -116,7 +118,7 @@ export const adapterFactories: Record<string, AdapterFactory> = {
         parser.on('error', (error: Error) => reject(error))
         parser.on('readable', () => {
           let item: unknown = parser.read()
-          while (item !== null && item !== undefined) {
+          while (isPresent(item)) {
             outlines.push(item)
             item = parser.read()
           }
@@ -124,11 +126,12 @@ export const adapterFactories: Record<string, AdapterFactory> = {
         parser.on('end', () => resolve(outlines))
         stream.pipe(parser)
       })
+    }
   },
 
   feedsmith: async () => {
     const { parseRssFeed, parseAtomFeed, parseRdfFeed, parseJsonFeed, parseOpml } = await import(
-      '../../src/index'
+      '../../src/exports/index'
     )
     return (content, format) => {
       switch (format) {

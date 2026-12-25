@@ -1,5 +1,5 @@
 import { XMLParser } from 'fast-xml-parser'
-import { isNonEmptyString, isPlainObject, parseUrl, trimObject } from 'trousse'
+import { isNonEmptyString, isPlainObject, isString, parseUrl, trimObject } from 'trousse'
 import type { DateAny, Unreliable } from '../../../common/types.js'
 import {
   detectNamespaces,
@@ -60,10 +60,12 @@ import {
 } from '../../../namespaces/yt/parse/utils.js'
 import type { AtomFeed, ParseUtilPartial } from '../common/types.js'
 
+type NamespaceGetter = (key: string) => Unreliable
+
 export const createNamespaceGetter = (
   value: Record<string, Unreliable>,
   prefix: string | undefined,
-) => {
+): NamespaceGetter => {
   if (!prefix) {
     return (key: string) => value[key]
   }
@@ -81,6 +83,7 @@ export const createNamespaceGetter = (
 // SVG/MathML inside xhtml constructs has no observed real-world usage; extend to those bindings if
 // such feeds ever appear.
 const xhtmlDivStartRegex = /^\s*<(?:([a-zA-Z][\w.-]*):)?div[\s/>]/
+const dotRegex = /\./g
 
 // The wrapper is located by re-parsing the value with the div as a stop node, which hands back its
 // raw inner markup byte for byte while a real tag scan deals with a `>` inside a quoted attribute,
@@ -106,7 +109,7 @@ export const unwrapXhtmlDiv = (value: Unreliable): Unreliable => {
     return value
   }
 
-  const match = value.match(xhtmlDivStartRegex)
+  const match = xhtmlDivStartRegex.exec(value)
 
   if (!match) {
     return value
@@ -134,7 +137,7 @@ export const unwrapXhtmlDiv = (value: Unreliable): Unreliable => {
       continue
     }
 
-    if (typeof child['#text'] === 'string' && child['#text'].trim() === '') {
+    if (isString(child['#text']) && !isNonEmptyString(child['#text'])) {
       continue
     }
 
@@ -148,7 +151,7 @@ export const unwrapXhtmlDiv = (value: Unreliable): Unreliable => {
   const inner = divTexts[0]
 
   // A self-closing or empty wrapper is a construct with no content.
-  if (inner === '') {
+  if (!inner) {
     return
   }
 
@@ -156,7 +159,7 @@ export const unwrapXhtmlDiv = (value: Unreliable): Unreliable => {
 
   if (prefix) {
     // A prefix may contain dots, which are regex metacharacters when interpolated.
-    const escapedPrefix = prefix.replace(/\./g, '\\.')
+    const escapedPrefix = prefix.replace(dotRegex, '\\.')
 
     return inner.replace(new RegExp(`(</?)${escapedPrefix}:`, 'g'), '$1')
   }
@@ -236,15 +239,26 @@ export const mergeXhtmlDivXml = (
 // the same corruption the verbatim path exists to avoid. A section without its `]]>` terminator is
 // malformed XML and is left untouched.
 const cdataSectionRegex = /<!\[CDATA\[([\s\S]*?)\]\]>/g
+const ampersandRegex = /&/g
+const lessThanRegex = /</g
 
 export const escapeCdataSections = (value: Unreliable): Unreliable => {
   if (!isNonEmptyString(value)) {
     return value
   }
 
-  return value.replace(cdataSectionRegex, (_, content: string) => {
-    return content.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+  // `includes` goes first: `lastIndexOf` walks backward, far slower on a value without `]]>`.
+  if (!value.includes(']]>')) {
+    return value
+  }
+
+  const closedEnd = value.lastIndexOf(']]>') + 3
+  const closed = value.slice(0, closedEnd)
+  const escaped = closed.replace(cdataSectionRegex, (_, content: string) => {
+    return content.replace(ampersandRegex, '&amp;').replace(lessThanRegex, '&lt;')
   })
+
+  return `${escaped}${value.slice(closedEnd)}`
 }
 
 // Inside a genuine xhtml construct an escaped `&lt;` stands for that character and not for markup
@@ -285,7 +299,11 @@ export const parseText: ParseUtilPartial<AtomFeed.Text> = (value) => {
   if (isNonEmptyString(value)) {
     const parsed = parseString(value)
 
-    return parsed ? { value: parsed } : undefined
+    if (!parsed) {
+      return
+    }
+
+    return { value: parsed }
   }
 
   if (!isPlainObject(value)) {
@@ -312,7 +330,11 @@ export const parseContent: ParseUtilPartial<AtomFeed.Content> = (value) => {
   if (isNonEmptyString(value)) {
     const parsed = parseString(value)
 
-    return parsed ? { value: parsed } : undefined
+    if (!parsed) {
+      return
+    }
+
+    return { value: parsed }
   }
 
   if (!isPlainObject(value)) {
