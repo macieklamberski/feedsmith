@@ -1,20 +1,18 @@
 import { describe, expect, it } from 'bun:test'
-import { locales } from '../../common/config.js'
 import { MalformedError, ParseError } from '../../common/errors.js'
+import locales from '../../locales.json' with { type: 'json' }
 import { parse } from './index.js'
 
 describe('parse', () => {
   const references = ['category', 'directory', 'places', 'script', 'countries', 'subscriptions']
 
-  for (const reference of references) {
-    it(`should correctly parse ${reference} OPML to JSON`, async () => {
-      const path = `${import.meta.dir}/../references/${reference}`
-      const value = await Bun.file(`${path}.opml`).text()
-      const expected = await Bun.file(`${path}.json`).json()
+  it.each(references)('should correctly parse %s OPML to JSON', async (reference) => {
+    const path = `${import.meta.dir}/../references/${reference}`
+    const value = await Bun.file(`${path}.opml`).text()
+    const expected = await Bun.file(`${path}.json`).json()
 
-      expect(parse(value)).toEqual(expected)
-    })
-  }
+    expect(parse(value)).toEqual(expected)
+  })
 
   it('should handle OPML with one outline', () => {
     const value = `
@@ -105,7 +103,7 @@ describe('parse', () => {
       const throwing = () => parse('')
 
       expect(throwing).toThrow(ParseError)
-      expect(throwing).toThrow(locales.invalidOpmlFormat)
+      expect(throwing).toThrow(locales.errors.invalidOpmlFormat)
     })
 
     it('should throw MalformedError for invalid XML', () => {
@@ -120,7 +118,7 @@ describe('parse', () => {
       const throwing = () => parse(value)
 
       expect(throwing).toThrow(MalformedError)
-      expect(throwing).toThrow(locales.invalidOpmlFormat)
+      expect(throwing).toThrow(locales.errors.invalidOpmlFormat)
     })
 
     it('should throw ParseError for valid XML with invalid structure', () => {
@@ -128,7 +126,7 @@ describe('parse', () => {
       const throwing = () => parse(value)
 
       expect(throwing).toThrow(ParseError)
-      expect(throwing).toThrow(locales.invalidOpmlFormat)
+      expect(throwing).toThrow(locales.errors.invalidOpmlFormat)
     })
   })
 
