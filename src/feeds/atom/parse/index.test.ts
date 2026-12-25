@@ -1394,6 +1394,78 @@ describe('parse', () => {
 
   // Edge cases and quirks observed in feeds found in the wild.
   describe('real world feeds', () => {
+    describe('entries wrapped in items', () => {
+      it('should parse SPIP comment feed', () => {
+        const value = `
+          <?xml version="1.0" encoding="utf-8"?>
+          <feed version="0.3" xmlns="http://purl.org/atom/ns#" xml:lang="fr">
+            <title>Example - commentaires</title>
+            <link rel="alternate" type="text/html" href="https://example.com/article"></link>
+            <item>
+              <entry>
+                <title>First</title>
+                <link rel="alternate" type="text/html" href="https://example.com/article#comment2"></link>
+                <issued>2009-08-24T09:23:04Z</issued>
+                <id>https://example.com/article#comment2</id>
+                <modified>2009-08-25T09:23:04Z</modified>
+                <summary>&lt;p&gt;Hello&lt;/p&gt;</summary>
+              </entry>
+            </item>
+            <item>
+              <entry>
+                <title>Second</title>
+                <id>https://example.com/article#comment1</id>
+              </entry>
+            </item>
+          </feed>
+        `
+        const expected = {
+          title: { value: 'Example - commentaires' },
+          links: [{ href: 'https://example.com/article', rel: 'alternate', type: 'text/html' }],
+          entries: [
+            {
+              title: { value: 'First' },
+              links: [
+                {
+                  href: 'https://example.com/article#comment2',
+                  rel: 'alternate',
+                  type: 'text/html',
+                },
+              ],
+              published: '2009-08-24T09:23:04Z',
+              id: 'https://example.com/article#comment2',
+              updated: '2009-08-25T09:23:04Z',
+              summary: { value: '<p>Hello</p>' },
+            },
+            {
+              title: { value: 'Second' },
+              id: 'https://example.com/article#comment1',
+            },
+          ],
+          xml: { lang: 'fr' },
+        }
+
+        expect(parse(value)).toEqual(expected)
+      })
+
+      it('should keep inline markup in wrapped entry', () => {
+        const value = `
+          <feed xmlns="http://www.w3.org/2005/Atom">
+            <item>
+              <entry>
+                <title>First <em>post</em></title>
+              </entry>
+            </item>
+          </feed>
+        `
+        const expected = {
+          entries: [{ title: { value: 'First <em>post</em>' } }],
+        }
+
+        expect(parse(value)).toEqual(expected)
+      })
+    })
+
     describe('character encoding', () => {
       it('should decode HTML numeric character references in entry title (RW-E01)', () => {
         const value = `

@@ -1,5 +1,5 @@
 import { XMLParser } from 'fast-xml-parser'
-import { isNonEmptyString, isPlainObject, isString, parseUrl, trimObject } from 'trousse'
+import { isNonEmptyString, isPlainObject, isPresent, isString, parseUrl, trimObject } from 'trousse'
 import type { DateAny, Unreliable } from '../../../common/types.js'
 import {
   detectNamespaces,
@@ -559,6 +559,28 @@ export const parseEntry: ParseUtilPartial<AtomFeed.Entry<DateAny>> = (value, opt
   return trimObject(entry)
 }
 
+export const retrieveEntries: ParseUtilPartial<Array<AtomFeed.Entry<DateAny>>> = (
+  value,
+  options,
+) => {
+  if (!isPlainObject(value)) {
+    return
+  }
+
+  const get = createNamespaceGetter(value, options?.prefix)
+  const entries = get('entry')
+
+  if (isPresent(entries)) {
+    return parseArrayOf(entries, (value) => parseEntry(value, options), options?.maxItems)
+  }
+
+  // SPIP wraps each entry of its comment feeds in an RSS item.
+  const entryKey = `${options?.prefix ?? ''}entry`
+  const wrapped = parseArrayOf(get('item'), (item) => item?.[entryKey])?.flat()
+
+  return parseArrayOf(wrapped, (value) => parseEntry(value, options), options?.maxItems)
+}
+
 export const parseFeed: ParseUtilPartial<AtomFeed.Feed<DateAny>> = (value, options) => {
   if (!isPlainObject(value)) {
     return
@@ -579,7 +601,7 @@ export const parseFeed: ParseUtilPartial<AtomFeed.Feed<DateAny>> = (value, optio
     subtitle: retrieveSubtitle(value, options),
     title: parseSingularOf(get('title'), parseText),
     updated: retrieveUpdated(value, options),
-    entries: parseArrayOf(get('entry'), (value) => parseEntry(value, options), options?.maxItems),
+    entries: retrieveEntries(value, options),
     dc: namespaces?.has('dc') ? retrieveDcItemOrFeed(value, options) : undefined,
     dcterms: namespaces?.has('dcterms') ? retrieveDcTermsItemOrFeed(value, options) : undefined,
     sy: namespaces?.has('sy') ? retrieveSyFeed(value, options) : undefined,
