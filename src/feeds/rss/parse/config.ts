@@ -8,7 +8,7 @@ export const itemWrapperPaths = [
   ['items'],
 ]
 
-// Only what can hold markup: a longer list slows down parsing of every feed.
+// Only the text of the item itself. The full list slows down parsing of every feed.
 const wrappedItemStopNodes = ['item.title', 'item.description']
 
 // These elements can appear both inside <channel> and as direct children of <rss> in malformed
