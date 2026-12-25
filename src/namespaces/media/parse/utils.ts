@@ -12,6 +12,24 @@ import {
 } from '../../../common/utils.js'
 import type { MediaNs } from '../common/types.js'
 
+// Whitespace is refused, so a caption behind the address does not pass as part of it.
+const httpAddressRegex = /^https?:\/\/\S+$/i
+
+// Some generators write the address as the element's text and leave the url attribute out.
+export const retrieveUrl: ParseUtilPartial<string> = (value) => {
+  const url = parseString(value?.['@url'])
+
+  if (url) {
+    return url
+  }
+
+  const text = parseString(retrieveText(value))
+
+  if (text && httpAddressRegex.test(text)) {
+    return text
+  }
+}
+
 export const parseRating: ParseUtilPartial<MediaNs.Rating> = (value) => {
   const rating = {
     value: ((value) => parseString(retrieveText(value)))(value),
@@ -55,15 +73,11 @@ export const parseTitleOrDescription: ParseUtilPartial<MediaNs.TitleOrDescriptio
 }
 
 export const parseThumbnail: ParseUtilPartial<MediaNs.Thumbnail> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const thumbnail = {
-    url: parseString(value['@url']),
-    height: parseNumber(value['@height']),
-    width: parseNumber(value['@width']),
-    time: parseString(value['@time']),
+    url: retrieveUrl(value),
+    height: parseNumber(value?.['@height']),
+    width: parseNumber(value?.['@width']),
+    time: parseString(value?.['@time']),
   }
 
   return trimObject(thumbnail)
@@ -89,14 +103,10 @@ export const parseHash: ParseUtilPartial<MediaNs.Hash> = (value) => {
 }
 
 export const parsePlayer: ParseUtilPartial<MediaNs.Player> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const player = {
-    url: parseString(value['@url']),
-    height: parseNumber(value['@height']),
-    width: parseNumber(value['@width']),
+    url: retrieveUrl(value),
+    height: parseNumber(value?.['@height']),
+    width: parseNumber(value?.['@width']),
   }
 
   return trimObject(player)
@@ -391,25 +401,21 @@ export const retrieveCommonElements: ParseUtilPartial<MediaNs.CommonElements> = 
 }
 
 export const parseContent: ParseUtilPartial<MediaNs.Content> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const content = {
-    url: parseString(value['@url']),
-    fileSize: parseNumber(value['@filesize']),
-    type: parseString(value['@type']),
-    medium: parseString(value['@medium']),
-    isDefault: parseBoolean(value['@isdefault']),
-    expression: parseString(value['@expression']),
-    bitrate: parseNumber(value['@bitrate']),
-    framerate: parseNumber(value['@framerate']),
-    samplingrate: parseNumber(value['@samplingrate']),
-    channels: parseNumber(value['@channels']),
-    duration: parseNumber(value['@duration']),
-    height: parseNumber(value['@height']),
-    width: parseNumber(value['@width']),
-    lang: parseString(value['@lang']),
+    url: retrieveUrl(value),
+    fileSize: parseNumber(value?.['@filesize']),
+    type: parseString(value?.['@type']),
+    medium: parseString(value?.['@medium']),
+    isDefault: parseBoolean(value?.['@isdefault']),
+    expression: parseString(value?.['@expression']),
+    bitrate: parseNumber(value?.['@bitrate']),
+    framerate: parseNumber(value?.['@framerate']),
+    samplingrate: parseNumber(value?.['@samplingrate']),
+    channels: parseNumber(value?.['@channels']),
+    duration: parseNumber(value?.['@duration']),
+    height: parseNumber(value?.['@height']),
+    width: parseNumber(value?.['@width']),
+    lang: parseString(value?.['@lang']),
     ...retrieveCommonElements(value),
   }
 

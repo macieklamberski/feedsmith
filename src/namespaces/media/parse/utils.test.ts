@@ -34,6 +34,7 @@ import {
   retrieveCommonElements,
   retrieveItemOrFeed,
   retrieveRatings,
+  retrieveUrl,
 } from './utils.js'
 
 const createSimpleArrayParserTests = (
@@ -76,6 +77,108 @@ const createSimpleArrayParserTests = (
     })
   })
 }
+
+describe('retrieveUrl', () => {
+  it('should retrieve url from the url attribute', () => {
+    const value = { '@url': 'https://example.com/image.jpg' }
+    const expected = 'https://example.com/image.jpg'
+
+    expect(retrieveUrl(value)).toBe(expected)
+  })
+
+  it('should fall back to text when url attribute is missing', () => {
+    const value = {
+      '#text': 'https://example.com/image.jpg',
+      '@width': '640',
+    }
+    const expected = 'https://example.com/image.jpg'
+
+    expect(retrieveUrl(value)).toBe(expected)
+  })
+
+  it('should fall back to text when url attribute is empty', () => {
+    const value = {
+      '#text': 'https://example.com/image.jpg',
+      '@url': '',
+    }
+    const expected = 'https://example.com/image.jpg'
+
+    expect(retrieveUrl(value)).toBe(expected)
+  })
+
+  it('should retrieve url from a plain string', () => {
+    const value = 'https://example.com/image.jpg'
+
+    expect(retrieveUrl(value)).toBe(value)
+  })
+
+  it('should decode entities in text', () => {
+    const value = 'https://example.com/image.jpg?width=800&amp;height=600'
+    const expected = 'https://example.com/image.jpg?width=800&height=600'
+
+    expect(retrieveUrl(value)).toBe(expected)
+  })
+
+  it('should prefer url attribute over text', () => {
+    const value = {
+      '#text': 'https://example.com/text.jpg',
+      '@url': 'https://example.com/attribute.jpg',
+    }
+    const expected = 'https://example.com/attribute.jpg'
+
+    expect(retrieveUrl(value)).toBe(expected)
+  })
+
+  it('should retrieve url with non-ASCII host and path from text', () => {
+    const value = 'https://zdjęcia.example.com/żółw/写真.jpg'
+
+    expect(retrieveUrl(value)).toBe(value)
+  })
+
+  it('should retrieve url with uppercase scheme from text', () => {
+    const value = 'HTTPS://example.com/image.jpg'
+
+    expect(retrieveUrl(value)).toBe(value)
+  })
+
+  it('should retrieve url with many combining marks from text', () => {
+    const value = `https://a${'\u0301\u0323'.repeat(100_000)}.example.com/image.jpg`
+
+    expect(retrieveUrl(value)).toBe(value)
+  })
+
+  it('should return undefined when text is not an http address', () => {
+    const value1 = 'Photo of a cat'
+    const value2 = { '#text': 'Photo: a cat' }
+    const value3 = 'image.jpg'
+    const value4 = 'ftp://example.com/image.jpg'
+
+    expect(retrieveUrl(value1)).toBeUndefined()
+    expect(retrieveUrl(value2)).toBeUndefined()
+    expect(retrieveUrl(value3)).toBeUndefined()
+    expect(retrieveUrl(value4)).toBeUndefined()
+  })
+
+  it('should return undefined when words follow the address', () => {
+    const value = 'https://example.com/image.jpg Photo of a cat'
+
+    expect(retrieveUrl(value)).toBeUndefined()
+  })
+
+  it('should retrieve url from text with whitespace around it', () => {
+    const value = '\n  https://example.com/image.jpg\n  '
+    const expected = 'https://example.com/image.jpg'
+
+    expect(retrieveUrl(value)).toBe(expected)
+  })
+
+  it('should return undefined for unsupported input', () => {
+    expect(retrieveUrl({})).toBeUndefined()
+    expect(retrieveUrl([])).toBeUndefined()
+    expect(retrieveUrl(null)).toBeUndefined()
+    expect(retrieveUrl(undefined)).toBeUndefined()
+  })
+})
 
 describe('parseRating', () => {
   it('should parse complete rating object', () => {
@@ -491,6 +594,13 @@ describe('parseThumbnail', () => {
     expect(parseThumbnail(value)).toEqual(expected)
   })
 
+  it('should parse url from text', () => {
+    const value = 'https://example.com/image.jpg'
+    const expected = { url: 'https://example.com/image.jpg' }
+
+    expect(parseThumbnail(value)).toEqual(expected)
+  })
+
   it('should return undefined for empty objects', () => {
     const value = {}
 
@@ -773,6 +883,13 @@ describe('parsePlayer', () => {
       height: 480,
       width: 640,
     }
+
+    expect(parsePlayer(value)).toEqual(expected)
+  })
+
+  it('should parse url from text', () => {
+    const value = 'https://example.com/video.mp4'
+    const expected = { url: 'https://example.com/video.mp4' }
 
     expect(parsePlayer(value)).toEqual(expected)
   })
@@ -3367,6 +3484,13 @@ describe('parseContent', () => {
         value: 'Sample Video',
       },
     }
+
+    expect(parseContent(value)).toEqual(expected)
+  })
+
+  it('should parse url from text', () => {
+    const value = 'https://example.com/image.jpg'
+    const expected = { url: 'https://example.com/image.jpg' }
 
     expect(parseContent(value)).toEqual(expected)
   })
