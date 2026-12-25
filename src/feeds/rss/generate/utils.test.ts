@@ -1222,7 +1222,7 @@ describe('generateFeed', () => {
           webMaster: 'webmaster@example.com (Webmaster Name)',
           pubDate: 'Wed, 15 Mar 2023 12:00:00 GMT',
           lastBuildDate: 'Wed, 15 Mar 2023 12:00:00 GMT',
-          category: [{ '@domain': undefined, '#text': 'Technology' }],
+          category: [{ '#text': 'Technology' }],
           generator: 'Example Generator',
           docs: 'https://example.com/docs',
           cloud: {
@@ -1628,7 +1628,7 @@ describe('generateFeed', () => {
     const expected = {
       rss: {
         '@version': '2.0',
-        '@xmlns:googleplay': 'https://www.google.com/schemas/play-podcasts/1.0/',
+        '@xmlns:googleplay': 'http://www.google.com/schemas/play-podcasts/1.0',
         channel: {
           title: 'Podcast Feed',
           description: 'A feed with Google Play properties',
