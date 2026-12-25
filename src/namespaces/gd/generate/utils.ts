@@ -1,5 +1,5 @@
 import { XMLValidator } from 'fast-xml-parser'
-import { escapeHtml, isNonEmptyString, isPlainObject, trimObject } from 'trousse'
+import { escapeHtml, isNonEmptyString, isPlainObject, isString, trimObject } from 'trousse'
 import type { DateLike, GenerateUtil } from '../../../common/types.js'
 import {
   generateBoolean,
@@ -18,11 +18,12 @@ import {
 import type { GdNs } from '../common/types.js'
 
 const dateOnlyRegex = /^\d{4}-\d{2}-\d{2}$/
+const carriageReturnRegex = /\r/g
 
 // A date-only startTime or endTime marks an all-day event, and a full timestamp would turn it into
 // an instant at midnight UTC.
 const generateDateOrDateTime: GenerateUtil<DateLike> = (value) => {
-  if (typeof value === 'string' && dateOnlyRegex.test(value.trim())) {
+  if (isString(value) && dateOnlyRegex.test(value.trim())) {
     return value.trim()
   }
 
@@ -47,7 +48,7 @@ const generateRawXml: GenerateUtil<string> = (value) => {
   }
 
   // A literal carriage return would be normalized away by the reading XML parser (XML §2.11).
-  const xml = value.trim().replace(/\r/g, '&#13;')
+  const xml = value.trim().replace(carriageReturnRegex, '&#13;')
 
   if (XMLValidator.validate(`<x>${xml}</x>`) !== true || nonXmlEntityRegex.test(xml)) {
     return
