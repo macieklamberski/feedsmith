@@ -1,5 +1,5 @@
-import { isPlainObject, trimObject } from 'trousse'
-import type { DateAny } from '../../../common/types.js'
+import { isPlainObject, isPresent, trimObject } from 'trousse'
+import type { DateAny, Unreliable } from '../../../common/types.js'
 import {
   detectNamespaces,
   parseArrayOf,
@@ -74,6 +74,7 @@ import { retrieveItem as retrieveTrackbackItem } from '../../../namespaces/track
 import { retrieveItem as retrieveWfwItem } from '../../../namespaces/wfw/parse/utils.js'
 import { retrieveItemOrFeed as retrieveXmlItemOrFeed } from '../../../namespaces/xml/parse/utils.js'
 import type { ParseUtilPartial, RssFeed } from '../common/types.js'
+import { itemWrapperPaths } from './config.js'
 
 // The run ahead of the required dot matches no dot: an open run there is quadratic on a long value.
 const emailRegex = /^[^\s@()<>[\]]+@[^\s@()<>[\]][^\s@()<>[\].]*\.[^\s@()<>[\]]+$/
@@ -359,8 +360,32 @@ export const retrieveTextInput: ParseUtilPartial<RssFeed.TextInput<DateAny>> = (
   )
 }
 
+export const retrieveWrappedItems: ParseUtilPartial<Array<RssFeed.Item<DateAny>>> = (
+  channel,
+  options,
+) => {
+  for (const path of itemWrapperPaths) {
+    let elements: Array<Unreliable> = [channel]
+
+    for (const name of [...path, 'item']) {
+      elements = elements.flatMap(
+        (element) => parseArrayOf(element?.[name], (value) => value) ?? [],
+      )
+    }
+
+    // Checked before maxItems applies, so an empty first item does not hide the rest of the path.
+    if (elements.some((element) => parseItem(element, options))) {
+      return parseArrayOf(elements, (value) => parseItem(value, options), options?.maxItems)
+    }
+  }
+}
+
 export const retrieveItems: ParseUtilPartial<Array<RssFeed.Item<DateAny>>> = (value, options) => {
   const channel = parseSingular(value?.channel)
+
+  if (!isPresent(channel?.item) && !isPresent(value?.item)) {
+    return retrieveWrappedItems(channel, options)
+  }
 
   return (
     parseArrayOf(channel?.item, (value) => parseItem(value, options), options?.maxItems) ??

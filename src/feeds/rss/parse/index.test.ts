@@ -958,6 +958,71 @@ describe('parse', () => {
 
   // Edge cases and quirks observed in feeds found in the wild.
   describe('real world feeds', () => {
+    it('should parse items wrapped in divs in PHPKB feed', () => {
+      const value = `
+        <?xml version="1.0"?>
+        <rss version="2.0">
+          <channel>
+            <title>Example - Related Articles</title>
+            <link>https://example.com/article.php?id=37</link>
+            <description>This RSS Feed contains Related Articles of the knowledge base.</description>
+            <div class="widget widget-others phpkb-tree">
+              <div>
+                <item>
+                  <guid>https://example.com/article.php?id=110</guid>
+                  <title>First article</title>
+                  <link>https://example.com/article.php?id=110</link>
+                </item>
+                <item>
+                  <guid>https://example.com/article.php?id=485</guid>
+                  <title>Second article</title>
+                  <link>https://example.com/article.php?id=485</link>
+                </item>
+              </div>
+            </div>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Example - Related Articles',
+        link: 'https://example.com/article.php?id=37',
+        description: 'This RSS Feed contains Related Articles of the knowledge base.',
+        items: [
+          {
+            guid: { value: 'https://example.com/article.php?id=110' },
+            title: 'First article',
+            link: 'https://example.com/article.php?id=110',
+          },
+          {
+            guid: { value: 'https://example.com/article.php?id=485' },
+            title: 'Second article',
+            link: 'https://example.com/article.php?id=485',
+          },
+        ],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should keep inline markup in wrapped item', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <items>
+              <item>
+                <description>First <em>post</em></description>
+              </item>
+            </items>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        items: [{ description: 'First <em>post</em>' }],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
     it('should preserve HTML entities inside CDATA in content:encoded (RW-C01)', () => {
       const value = `
         <?xml version="1.0" encoding="UTF-8"?>
