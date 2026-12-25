@@ -134,6 +134,19 @@ describe('retrieveUrl', () => {
     expect(retrieveUrl({ '#text': 'Photo: a cat' })).toBeUndefined()
   })
 
+  it('should return undefined when words follow the address', () => {
+    const value = 'https://example.com/image.jpg Photo of a cat'
+
+    expect(retrieveUrl(value)).toBeUndefined()
+  })
+
+  it('should retrieve url from text with whitespace around it', () => {
+    const value = '\n  https://example.com/image.jpg\n  '
+    const expected = 'https://example.com/image.jpg'
+
+    expect(retrieveUrl(value)).toBe(expected)
+  })
+
   it('should return undefined for unsupported input', () => {
     expect(retrieveUrl({})).toBeUndefined()
     expect(retrieveUrl([])).toBeUndefined()

@@ -12,6 +12,8 @@ import {
 } from '../../../common/utils.js'
 import type { MediaNs } from '../common/types.js'
 
+const whitespaceRegex = /\s/
+
 // Some generators write the address as the element's text and leave the url attribute out.
 export const retrieveUrl: ParseUtilPartial<string> = (value) => {
   const url = parseString(value?.['@url'])
@@ -22,7 +24,8 @@ export const retrieveUrl: ParseUtilPartial<string> = (value) => {
 
   const text = parseString(retrieveText(value))
 
-  if (text && isHttpUrl(text)) {
+  // A url parser accepts inner spaces, so a caption behind the address would pass as part of it.
+  if (text && !whitespaceRegex.test(text) && isHttpUrl(text)) {
     return text
   }
 }
