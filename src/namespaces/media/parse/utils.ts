@@ -1,4 +1,4 @@
-import { isHttpUrl, isPlainObject, trimObject } from 'trousse'
+import { isPlainObject, trimObject } from 'trousse'
 import type { ParseUtilPartial } from '../../../common/types.js'
 import {
   isNonEmptyStringOrNumber,
@@ -12,7 +12,8 @@ import {
 } from '../../../common/utils.js'
 import type { MediaNs } from '../common/types.js'
 
-const whitespaceRegex = /\s/
+// Whitespace is refused, so a caption behind the address does not pass as part of it.
+const httpAddressRegex = /^https?:\/\/\S+$/i
 
 // Some generators write the address as the element's text and leave the url attribute out.
 export const retrieveUrl: ParseUtilPartial<string> = (value) => {
@@ -24,8 +25,7 @@ export const retrieveUrl: ParseUtilPartial<string> = (value) => {
 
   const text = parseString(retrieveText(value))
 
-  // A url parser accepts inner spaces, so a caption behind the address would pass as part of it.
-  if (text && !whitespaceRegex.test(text) && isHttpUrl(text)) {
+  if (text && httpAddressRegex.test(text)) {
     return text
   }
 }

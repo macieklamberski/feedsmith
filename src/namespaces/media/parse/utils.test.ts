@@ -129,9 +129,34 @@ describe('retrieveUrl', () => {
     expect(retrieveUrl(value)).toBe(expected)
   })
 
+  it('should retrieve url with non-ASCII host and path from text', () => {
+    const value = 'https://zdjęcia.example.com/żółw/写真.jpg'
+
+    expect(retrieveUrl(value)).toBe(value)
+  })
+
+  it('should retrieve url with uppercase scheme from text', () => {
+    const value = 'HTTPS://example.com/image.jpg'
+
+    expect(retrieveUrl(value)).toBe(value)
+  })
+
+  it('should retrieve url with many combining marks from text', () => {
+    const value = `https://a${'\u0301\u0323'.repeat(100_000)}.example.com/image.jpg`
+
+    expect(retrieveUrl(value)).toBe(value)
+  })
+
   it('should return undefined when text is not an http address', () => {
-    expect(retrieveUrl('Photo of a cat')).toBeUndefined()
-    expect(retrieveUrl({ '#text': 'Photo: a cat' })).toBeUndefined()
+    const value1 = 'Photo of a cat'
+    const value2 = { '#text': 'Photo: a cat' }
+    const value3 = 'image.jpg'
+    const value4 = 'ftp://example.com/image.jpg'
+
+    expect(retrieveUrl(value1)).toBeUndefined()
+    expect(retrieveUrl(value2)).toBeUndefined()
+    expect(retrieveUrl(value3)).toBeUndefined()
+    expect(retrieveUrl(value4)).toBeUndefined()
   })
 
   it('should return undefined when words follow the address', () => {
