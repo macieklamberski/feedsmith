@@ -1,4 +1,5 @@
 import type { X2jOptions, XmlBuilderOptions } from 'fast-xml-parser'
+import { setKey } from 'trousse'
 import {
   stopNodes as acastStopNodes,
   uris as acastUris,
@@ -131,16 +132,6 @@ export const builderConfig: XmlBuilderOptions = {
   cdataPropName: '#cdata',
 }
 
-export const locales = {
-  unrecognizedFeedFormat: 'Unrecognized feed format',
-  invalidFeedFormat: 'Invalid feed format',
-  invalidOpmlFormat: 'Invalid OPML format',
-  invalidInputOpml: 'Invalid input OPML',
-  invalidInputAtom: 'Invalid input Atom',
-  invalidInputRss: 'Invalid input RSS',
-  invalidInputJson: 'Invalid input JSON',
-}
-
 export const namespaceUris = {
   atom: atomUris,
   dc: dcUris,
@@ -180,16 +171,16 @@ export const namespaceUris = {
   rss2: rss2Uris,
 }
 
-export const namespacePrefixes = Object.entries(namespaceUris).reduce(
+export const namespacePrefixes = Object.entries(namespaceUris).reduce<Record<string, string>>(
   (prefixes, [prefix, uris]) => {
     for (const uri of uris) {
       const normalizedUri = uri.toLowerCase()
-      prefixes[normalizedUri] = prefix.toLowerCase()
+      setKey(prefixes, normalizedUri, prefix.toLowerCase())
     }
 
     return prefixes
   },
-  Object.create(null) as Record<string, string>,
+  Object.create(null),
 )
 
 export const namespaceStopNodes = [
