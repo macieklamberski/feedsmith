@@ -5,6 +5,6 @@ export const stopNodes = [
   ...namespaceStopNodes,
   ...feedPaths.map((path) => `feed.${path}`),
   ...entryPaths.map((path) => `feed.entry.${path}`),
-  // Only what can hold markup: a longer list slows down parsing of every feed.
+  // Only the text of the entry itself. The full list slows down parsing of every Atom feed.
   ...textConstructs.map((path) => `feed.item.entry.${path}`),
 ]
