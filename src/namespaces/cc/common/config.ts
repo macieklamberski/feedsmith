@@ -1,10 +1,6 @@
 export const uris = [
   'http://creativecommons.org/ns#', // Official URI
-  'https://creativecommons.org/ns#',
   'http://web.resource.org/cc/',
-  'https://web.resource.org/cc/',
-  'http://web.resource.org/cc',
-  'https://web.resource.org/cc',
 ]
 
 export const stopNodes = [

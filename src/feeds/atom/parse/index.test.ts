@@ -1,25 +1,24 @@
 import { describe, expect, it } from 'bun:test'
-import { locales, namespaceUris } from '../../../common/config.js'
+import { namespaceUris } from '../../../common/config.js'
 import { DetectError, MalformedError, ParseError } from '../../../common/errors.js'
+import locales from '../../../locales.json' with { type: 'json' }
 import type { AtomFeed } from '../common/types.js'
 import { parse } from './index.js'
 
 describe('parse', () => {
-  const versions = {
-    '03': '0.3',
-    '10': '1.0',
-    ns: 'with namespaces',
-  }
+  const versions = [
+    { key: '03', label: '0.3' },
+    { key: '10', label: '1.0' },
+    { key: 'ns', label: 'with namespaces' },
+  ]
 
-  for (const [key, label] of Object.entries(versions)) {
-    it(`should correctly parse Atom ${label} feed`, async () => {
-      const reference = `${import.meta.dir}/../references/atom-${key}`
-      const input = await Bun.file(`${reference}.xml`).text()
-      const expected = await Bun.file(`${reference}.json`).json()
+  it.each(versions)('should correctly parse Atom $label feed', async ({ key }) => {
+    const reference = `${import.meta.dir}/../references/atom-${key}`
+    const value = await Bun.file(`${reference}.xml`).text()
+    const expected = await Bun.file(`${reference}.json`).json()
 
-      expect(parse(input)).toEqual(expected)
-    })
-  }
+    expect(parse(value)).toEqual(expected)
+  })
 
   it('should correctly parse Atom 1.0 feed with mixed case tags', () => {
     const value = `
@@ -244,49 +243,49 @@ describe('parse', () => {
   it('should throw error for invalid input', () => {
     const throwing = () => parse('not a feed')
 
-    expect(throwing).toThrowError(locales.invalidFeedFormat)
+    expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
   })
 
   it('should handle null input', () => {
     const throwing = () => parse(null)
 
-    expect(throwing).toThrowError(locales.invalidFeedFormat)
+    expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
   })
 
   it('should handle undefined input', () => {
     const throwing = () => parse(undefined)
 
-    expect(throwing).toThrowError(locales.invalidFeedFormat)
+    expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
   })
 
   it('should handle array input', () => {
     const throwing = () => parse([])
 
-    expect(throwing).toThrowError(locales.invalidFeedFormat)
+    expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
   })
 
   it('should handle empty object input', () => {
     const throwing = () => parse({})
 
-    expect(throwing).toThrowError(locales.invalidFeedFormat)
+    expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
   })
 
   it('should handle empty string input', () => {
     const throwing = () => parse('')
 
-    expect(throwing).toThrowError(locales.invalidFeedFormat)
+    expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
   })
 
   it('should handle whitespace-only string input', () => {
     const throwing = () => parse('   \n  ')
 
-    expect(throwing).toThrowError(locales.invalidFeedFormat)
+    expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
   })
 
   it('should handle number input', () => {
     const throwing = () => parse(123)
 
-    expect(throwing).toThrowError(locales.invalidFeedFormat)
+    expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
   })
 
   describe('error types', () => {
@@ -294,7 +293,7 @@ describe('parse', () => {
       const throwing = () => parse('not a feed')
 
       expect(throwing).toThrowError(DetectError)
-      expect(throwing).toThrowError(locales.invalidFeedFormat)
+      expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
     })
 
     it('should throw MalformedError for malformed XML', () => {
@@ -307,7 +306,7 @@ describe('parse', () => {
       const throwing = () => parse(value)
 
       expect(throwing).toThrowError(MalformedError)
-      expect(throwing).toThrowError(locales.invalidFeedFormat)
+      expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
     })
 
     it('should throw ParseError for valid XML with invalid structure', () => {
@@ -315,7 +314,7 @@ describe('parse', () => {
       const throwing = () => parse(value)
 
       expect(throwing).toThrowError(ParseError)
-      expect(throwing).toThrowError(locales.invalidFeedFormat)
+      expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
     })
   })
 
@@ -1131,25 +1130,23 @@ describe('parse', () => {
         ],
       }
 
-      for (const uri of namespaceUris.atom) {
-        it(`should parse Atom feed with namespace URI: ${uri}`, () => {
-          const value = `
-            <?xml version="1.0" encoding="UTF-8"?>
-            <feed xmlns="${uri}">
-              <title>Test Feed</title>
-              <id>urn:uuid:feed-id</id>
+      it.each(namespaceUris.atom)('should parse Atom feed with namespace URI: %s', (uri) => {
+        const value = `
+          <?xml version="1.0" encoding="UTF-8"?>
+          <feed xmlns="${uri}">
+            <title>Test Feed</title>
+            <id>urn:uuid:feed-id</id>
+            <updated>2024-01-01T00:00:00Z</updated>
+            <entry>
+              <title>Test Entry</title>
+              <id>urn:uuid:entry-id</id>
               <updated>2024-01-01T00:00:00Z</updated>
-              <entry>
-                <title>Test Entry</title>
-                <id>urn:uuid:entry-id</id>
-                <updated>2024-01-01T00:00:00Z</updated>
-              </entry>
-            </feed>
-          `
+            </entry>
+          </feed>
+        `
 
-          expect(parse(value)).toEqual(expected)
-        })
-      }
+        expect(parse(value)).toEqual(expected)
+      })
     })
 
     describe('with maxItems option', () => {
@@ -2676,6 +2673,7 @@ describe('parse', () => {
 
     describe('malformed XML resilience', () => {
       it('should handle BOM at start of feed (RW-E10)', () => {
+        // biome-ignore lint/plugin/useBlockFixture: The BOM must come before the XML declaration.
         const value = `\uFEFF<?xml version="1.0" encoding="UTF-8"?>
           <feed xmlns="http://www.w3.org/2005/Atom">
             <title>BOM Feed</title>
