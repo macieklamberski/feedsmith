@@ -1672,7 +1672,7 @@ describe('parseArray', () => {
     expect(parseArray(value2)).toEqual(['only one item'])
   })
 
-  it('should handle object with length property', () => {
+  it('should return undefined for objects with length property', () => {
     const value1 = {
       0: 'a',
       1: 'b',
@@ -1680,8 +1680,8 @@ describe('parseArray', () => {
     }
     const value2 = { length: 3 }
 
-    expect(parseArray(value1)).toEqual(['a', 'b'])
-    expect(parseArray(value2)).toEqual([undefined, undefined, undefined])
+    expect(parseArray(value1)).toBeUndefined()
+    expect(parseArray(value2)).toBeUndefined()
   })
 
   it('should return undefined for non-sequential or non-zero-indexed objects', () => {

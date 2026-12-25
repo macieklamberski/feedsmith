@@ -185,6 +185,25 @@ describe('parse', () => {
     expect(parse(value)).toEqual(expected)
   })
 
+  it('should parse item with a length element', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <rss version="2.0">
+        <channel>
+          <item>
+            <title>Episode</title>
+            <length>3</length>
+          </item>
+        </channel>
+      </rss>
+    `
+    const expected = {
+      items: [{ title: 'Episode' }],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   it('should keep a __proto__ attribute as an own key', () => {
     const value = `
       <?xml version="1.0" encoding="UTF-8"?>
