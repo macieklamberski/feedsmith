@@ -1,24 +1,23 @@
 import { describe, expect, it } from 'bun:test'
-import { locales, namespaceUris } from '../../../common/config.js'
+import { namespaceUris } from '../../../common/config.js'
 import { DetectError, MalformedError, ParseError } from '../../../common/errors.js'
+import locales from '../../../locales.json' with { type: 'json' }
 import { parse } from './index.js'
 
 describe('parse', () => {
-  const versions = {
-    '09': '0.9',
-    '10': '1.0',
-    ns: 'with namespaces',
-  }
+  const versions = [
+    { key: '09', label: '0.9' },
+    { key: '10', label: '1.0' },
+    { key: 'ns', label: 'with namespaces' },
+  ]
 
-  for (const [key, label] of Object.entries(versions)) {
-    it(`should correctly parse RDF ${label}`, async () => {
-      const reference = `${import.meta.dir}/../references/rdf-${key}`
-      const input = await Bun.file(`${reference}.xml`).text()
-      const expected = await Bun.file(`${reference}.json`).json()
+  it.each(versions)('should correctly parse RDF $label', async ({ key }) => {
+    const reference = `${import.meta.dir}/../references/rdf-${key}`
+    const value = await Bun.file(`${reference}.xml`).text()
+    const expected = await Bun.file(`${reference}.json`).json()
 
-      expect(parse(input)).toEqual(expected)
-    })
-  }
+    expect(parse(value)).toEqual(expected)
+  })
 
   it('should correctly parse RDF with mixed case tags', () => {
     const value = `
@@ -91,49 +90,49 @@ describe('parse', () => {
   it('should throw error for invalid input', () => {
     const throwing = () => parse('not a feed')
 
-    expect(throwing).toThrowError(locales.invalidFeedFormat)
+    expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
   })
 
   it('should handle null input', () => {
     const throwing = () => parse(null)
 
-    expect(throwing).toThrowError(locales.invalidFeedFormat)
+    expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
   })
 
   it('should handle undefined input', () => {
     const throwing = () => parse(undefined)
 
-    expect(throwing).toThrowError(locales.invalidFeedFormat)
+    expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
   })
 
   it('should handle array input', () => {
     const throwing = () => parse([])
 
-    expect(throwing).toThrowError(locales.invalidFeedFormat)
+    expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
   })
 
   it('should handle empty object input', () => {
     const throwing = () => parse({})
 
-    expect(throwing).toThrowError(locales.invalidFeedFormat)
+    expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
   })
 
   it('should handle empty string input', () => {
     const throwing = () => parse('')
 
-    expect(throwing).toThrowError(locales.invalidFeedFormat)
+    expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
   })
 
   it('should handle whitespace-only string input', () => {
     const throwing = () => parse('   \n  ')
 
-    expect(throwing).toThrowError(locales.invalidFeedFormat)
+    expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
   })
 
   it('should handle number input', () => {
     const throwing = () => parse(123)
 
-    expect(throwing).toThrowError(locales.invalidFeedFormat)
+    expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
   })
 
   describe('error types', () => {
@@ -141,7 +140,7 @@ describe('parse', () => {
       const throwing = () => parse('not a feed')
 
       expect(throwing).toThrowError(DetectError)
-      expect(throwing).toThrowError(locales.invalidFeedFormat)
+      expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
     })
 
     it('should throw MalformedError for malformed XML', () => {
@@ -158,7 +157,7 @@ describe('parse', () => {
       const throwing = () => parse(value)
 
       expect(throwing).toThrowError(MalformedError)
-      expect(throwing).toThrowError(locales.invalidFeedFormat)
+      expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
     })
 
     it('should throw ParseError for valid XML with invalid structure', () => {
@@ -172,7 +171,7 @@ describe('parse', () => {
       const throwing = () => parse(value)
 
       expect(throwing).toThrowError(ParseError)
-      expect(throwing).toThrowError(locales.invalidFeedFormat)
+      expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
     })
   })
 
@@ -1112,29 +1111,27 @@ describe('parse', () => {
         ],
       }
 
-      for (const uri of namespaceUris.rdf) {
-        it(`should parse RDF feed with namespace URI: ${uri}`, () => {
-          const value = `
-            <?xml version="1.0" encoding="UTF-8"?>
-            <rdf:RDF
-              xmlns:rdf="${uri}"
-              xmlns="http://purl.org/rss/1.0/"
-            >
-              <channel rdf:about="http://example.com">
-                <title>Test Feed</title>
-                <link>http://example.com</link>
-                <description>Test Description</description>
-              </channel>
-              <item rdf:about="http://example.com/item1">
-                <title>Test Item</title>
-                <link>http://example.com/item1</link>
-              </item>
-            </rdf:RDF>
-          `
+      it.each(namespaceUris.rdf)('should parse RDF feed with namespace URI: %s', (uri) => {
+        const value = `
+          <?xml version="1.0" encoding="UTF-8"?>
+          <rdf:RDF
+            xmlns:rdf="${uri}"
+            xmlns="http://purl.org/rss/1.0/"
+          >
+            <channel rdf:about="http://example.com">
+              <title>Test Feed</title>
+              <link>http://example.com</link>
+              <description>Test Description</description>
+            </channel>
+            <item rdf:about="http://example.com/item1">
+              <title>Test Item</title>
+              <link>http://example.com/item1</link>
+            </item>
+          </rdf:RDF>
+        `
 
-          expect(parse(value)).toEqual(expected)
-        })
-      }
+        expect(parse(value)).toEqual(expected)
+      })
     })
   })
 
@@ -2400,6 +2397,7 @@ describe('parse', () => {
 
     describe('malformed XML resilience', () => {
       it('should handle BOM at start of feed (RW-E10)', () => {
+        // biome-ignore lint/plugin/useBlockFixture: The BOM must come before the XML declaration.
         const value = `\uFEFF<?xml version="1.0" encoding="UTF-8"?>
           <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns="http://purl.org/rss/1.0/">
             <channel>

@@ -34,7 +34,7 @@ Feedsmith's universal and format-specific parsers turn each feed into an object 
 
 * **Normalizes legacy elements**: Upgrades feed elements to their modern equivalents so that you never need to worry about reading feeds in older formats.
 * **CaSe INSENsiTive**: Handles fields and attributes in any case (lowercase, uppercase, mixed).
-* **Namespace URI tolerance**: Accepts non-official namespace URIs (HTTPS variants, case variations, trailing slashes, whitespace).
+* **Namespace URI tolerance**: Accepts non-official namespace URIs (HTTPS variants, a leading `www.`, case variations, trailing slashes and hashes, whitespace).
 * **Forgiving**: Gracefully handles malformed or incomplete feeds and extracts valid data. This makes it suitable for use with real-world feeds that may not strictly follow specifications.
 
 ### Performance
