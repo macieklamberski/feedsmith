@@ -12,6 +12,8 @@ import {
 import { nonXmlEntityRegex } from '../../../feeds/atom/generate/utils.js'
 import type { CbNs } from '../common/types.js'
 
+const carriageReturnRegex = /\r/g
+
 // cb:custom is written raw by the RSS builder, so a value that is not well-formed would break the
 // whole document.
 const generateRawXml: GenerateUtil<string> = (value) => {
@@ -20,7 +22,7 @@ const generateRawXml: GenerateUtil<string> = (value) => {
   }
 
   // A literal carriage return would be normalized away by the reading XML parser (XML §2.11).
-  const xml = value.trim().replace(/\r/g, '&#13;')
+  const xml = value.trim().replace(carriageReturnRegex, '&#13;')
 
   if (XMLValidator.validate(`<x>${xml}</x>`) !== true || nonXmlEntityRegex.test(xml)) {
     return

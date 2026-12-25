@@ -1,4 +1,4 @@
-import { isAnyOf, isPlainObject, trimObject } from 'trousse'
+import { isAnyOf, isPlainObject, isPresent, trimObject } from 'trousse'
 import type {
   DateAny,
   ParseMainOptions,
@@ -399,7 +399,7 @@ export const parseLegacyStatistics: ParseUtilPartial<CbNs.Statistics> = (value) 
   }
 
   const hasAnyKey = (keys: Array<string>) => {
-    return keys.some((key) => key in value)
+    return keys.some((key) => isPresent(value[key]))
   }
 
   const subtypeKeys = [
@@ -444,7 +444,7 @@ export const retrieveApplication = <R>(
     return parseString(retrieveText(value))
   })
 
-  if (!application || !isAnyOf(application, [name])) {
+  if (!application || !isAnyOf(application, name)) {
     return
   }
 

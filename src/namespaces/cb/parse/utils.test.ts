@@ -1141,9 +1141,14 @@ describe('retrieveApplication', () => {
       interestRate: { rateName: 'FedFunds' },
     }
 
-    expect(
-      retrieveApplication(value, 'statistics', parseStatistics, parseLegacyStatistics),
-    ).toEqual(expected)
+    const statistics = retrieveApplication(
+      value,
+      'statistics',
+      parseStatistics,
+      parseLegacyStatistics,
+    )
+
+    expect(statistics).toEqual(expected)
   })
 
   it('should ignore flat elements when cb:application names another type', () => {
