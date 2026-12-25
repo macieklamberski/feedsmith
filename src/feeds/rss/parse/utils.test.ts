@@ -2644,6 +2644,83 @@ describe('retrieveItems', () => {
     expect(retrieveItems(value)).toEqual(expected)
   })
 
+  it('should retrieve items from a div in channel', () => {
+    const value = {
+      channel: {
+        div: { item: [{ title: 'Item 1' }, { title: 'Item 2' }] },
+      },
+    }
+    const expected = [{ title: 'Item 1' }, { title: 'Item 2' }]
+
+    expect(retrieveItems(value)).toEqual(expected)
+  })
+
+  it('should retrieve items from a div nested in a div in channel', () => {
+    const value = {
+      channel: {
+        div: { div: { item: [{ title: 'Item 1' }, { title: 'Item 2' }] } },
+      },
+    }
+    const expected = [{ title: 'Item 1' }, { title: 'Item 2' }]
+
+    expect(retrieveItems(value)).toEqual(expected)
+  })
+
+  it('should retrieve items from an items element in channel', () => {
+    const value = {
+      channel: {
+        items: { item: [{ title: 'Item 1' }, { title: 'Item 2' }] },
+      },
+    }
+    const expected = [{ title: 'Item 1' }, { title: 'Item 2' }]
+
+    expect(retrieveItems(value)).toEqual(expected)
+  })
+
+  it('should prefer channel items over wrapped items', () => {
+    const value = {
+      channel: {
+        item: { title: 'Channel Item' },
+        div: { item: { title: 'Wrapped Item' } },
+      },
+    }
+    const expected = [{ title: 'Channel Item' }]
+
+    expect(retrieveItems(value)).toEqual(expected)
+  })
+
+  it('should limit wrapped items to maxItems when option is set', () => {
+    const value = {
+      channel: {
+        div: { item: [{ title: 'Item 1' }, { title: 'Item 2' }] },
+      },
+    }
+    const options = { maxItems: 1 }
+    const expected = [{ title: 'Item 1' }]
+
+    expect(retrieveItems(value, options)).toEqual(expected)
+  })
+
+  it('should not retrieve namespaced items from a wrapper', () => {
+    const value = {
+      channel: {
+        div: { 'image:item': { title: 'Image' } },
+      },
+    }
+
+    expect(retrieveItems(value)).toBeUndefined()
+  })
+
+  it('should not retrieve items from other elements in channel', () => {
+    const value = {
+      channel: {
+        playlists: { item: { title: 'Playlist' } },
+      },
+    }
+
+    expect(retrieveItems(value)).toBeUndefined()
+  })
+
   it('should limit items to maxItems when option is set', () => {
     const value = {
       channel: {

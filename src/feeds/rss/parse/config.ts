@@ -1,5 +1,16 @@
 import { namespaceStopNodes } from '../../../common/config.js'
 
+// Elements around the items of a channel, as paths below the channel. Any other element stays out,
+// since it can hold items that are no posts: myvideo.ge puts `playlists` beside `videos`.
+export const itemWrapperPaths = [
+  ['div'], // PHPKB
+  ['div', 'div'], // PHPKB
+  ['items'],
+]
+
+// Only what can hold markup: a longer list slows down parsing of every feed.
+const wrappedItemStopNodes = ['item.title', 'item.description']
+
 // These elements can appear both inside <channel> and as direct children of <rss> in malformed
 // feeds, so stop nodes are generated for both paths.
 const sharedStopNodes = [
@@ -48,4 +59,7 @@ export const stopNodes = [
   'rss.channel.skipdays.day',
   ...sharedStopNodes.map((node) => `rss.channel.${node}`),
   ...sharedStopNodes.map((node) => `rss.${node}`),
+  ...itemWrapperPaths.flatMap((path) => {
+    return wrappedItemStopNodes.map((node) => `rss.channel.${path.join('.')}.${node}`)
+  }),
 ]

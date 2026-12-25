@@ -1,5 +1,5 @@
-import { isPlainObject, trimObject } from 'trousse'
-import type { DateAny } from '../../../common/types.js'
+import { isPlainObject, isPresent, trimObject } from 'trousse'
+import type { DateAny, Unreliable } from '../../../common/types.js'
 import {
   detectNamespaces,
   parseArrayOf,
@@ -74,6 +74,7 @@ import { retrieveItem as retrieveTrackbackItem } from '../../../namespaces/track
 import { retrieveItem as retrieveWfwItem } from '../../../namespaces/wfw/parse/utils.js'
 import { retrieveItemOrFeed as retrieveXmlItemOrFeed } from '../../../namespaces/xml/parse/utils.js'
 import type { ParseUtilPartial, RssFeed } from '../common/types.js'
+import { itemWrapperPaths } from './config.js'
 
 // The run ahead of the required dot matches no dot: an open run there is quadratic on a long value.
 const emailRegex = /^[^\s@()<>[\]]+@[^\s@()<>[\]][^\s@()<>[\].]*\.[^\s@()<>[\]]+$/
@@ -359,12 +360,31 @@ export const retrieveTextInput: ParseUtilPartial<RssFeed.TextInput<DateAny>> = (
   )
 }
 
+export const retrieveWrappedItems = (channel: Unreliable): Unreliable => {
+  for (const path of itemWrapperPaths) {
+    let wrapper = channel
+
+    for (const name of path) {
+      wrapper = parseSingular(wrapper?.[name])
+    }
+
+    if (isPresent(wrapper?.item)) {
+      return wrapper.item
+    }
+  }
+}
+
 export const retrieveItems: ParseUtilPartial<Array<RssFeed.Item<DateAny>>> = (value, options) => {
   const channel = parseSingular(value?.channel)
 
   return (
     parseArrayOf(channel?.item, (value) => parseItem(value, options), options?.maxItems) ??
-    parseArrayOf(value?.item, (value) => parseItem(value, options), options?.maxItems)
+    parseArrayOf(value?.item, (value) => parseItem(value, options), options?.maxItems) ??
+    parseArrayOf(
+      retrieveWrappedItems(channel),
+      (value) => parseItem(value, options),
+      options?.maxItems,
+    )
   )
 }
 
