@@ -34,6 +34,7 @@ import {
   retrieveCommonElements,
   retrieveItemOrFeed,
   retrieveRatings,
+  retrieveUrl,
 } from './utils.js'
 
 const createSimpleArrayParserTests = (
@@ -76,6 +77,70 @@ const createSimpleArrayParserTests = (
     })
   })
 }
+
+describe('retrieveUrl', () => {
+  it('should retrieve url from the url attribute', () => {
+    const value = { '@url': 'https://example.com/image.jpg' }
+    const expected = 'https://example.com/image.jpg'
+
+    expect(retrieveUrl(value)).toBe(expected)
+  })
+
+  it('should fall back to text when url attribute is missing', () => {
+    const value = {
+      '#text': 'https://example.com/image.jpg',
+      '@width': '640',
+    }
+    const expected = 'https://example.com/image.jpg'
+
+    expect(retrieveUrl(value)).toBe(expected)
+  })
+
+  it('should fall back to text when url attribute is empty', () => {
+    const value = {
+      '#text': 'https://example.com/image.jpg',
+      '@url': '',
+    }
+    const expected = 'https://example.com/image.jpg'
+
+    expect(retrieveUrl(value)).toBe(expected)
+  })
+
+  it('should retrieve url from a plain string', () => {
+    const value = 'https://example.com/image.jpg'
+
+    expect(retrieveUrl(value)).toBe(value)
+  })
+
+  it('should decode entities in text', () => {
+    const value = 'https://example.com/image.jpg?width=800&amp;height=600'
+    const expected = 'https://example.com/image.jpg?width=800&height=600'
+
+    expect(retrieveUrl(value)).toBe(expected)
+  })
+
+  it('should prefer url attribute over text', () => {
+    const value = {
+      '#text': 'https://example.com/text.jpg',
+      '@url': 'https://example.com/attribute.jpg',
+    }
+    const expected = 'https://example.com/attribute.jpg'
+
+    expect(retrieveUrl(value)).toBe(expected)
+  })
+
+  it('should return undefined when text is not an http address', () => {
+    expect(retrieveUrl('Photo of a cat')).toBeUndefined()
+    expect(retrieveUrl({ '#text': 'Photo: a cat' })).toBeUndefined()
+  })
+
+  it('should return undefined for unsupported input', () => {
+    expect(retrieveUrl({})).toBeUndefined()
+    expect(retrieveUrl([])).toBeUndefined()
+    expect(retrieveUrl(null)).toBeUndefined()
+    expect(retrieveUrl(undefined)).toBeUndefined()
+  })
+})
 
 describe('parseRating', () => {
   it('should parse complete rating object', () => {
@@ -491,6 +556,13 @@ describe('parseThumbnail', () => {
     expect(parseThumbnail(value)).toEqual(expected)
   })
 
+  it('should parse url from text', () => {
+    const value = 'https://example.com/image.jpg'
+    const expected = { url: 'https://example.com/image.jpg' }
+
+    expect(parseThumbnail(value)).toEqual(expected)
+  })
+
   it('should return undefined for empty objects', () => {
     const value = {}
 
@@ -773,6 +845,13 @@ describe('parsePlayer', () => {
       height: 480,
       width: 640,
     }
+
+    expect(parsePlayer(value)).toEqual(expected)
+  })
+
+  it('should parse url from text', () => {
+    const value = 'https://example.com/video.mp4'
+    const expected = { url: 'https://example.com/video.mp4' }
 
     expect(parsePlayer(value)).toEqual(expected)
   })
@@ -3367,6 +3446,13 @@ describe('parseContent', () => {
         value: 'Sample Video',
       },
     }
+
+    expect(parseContent(value)).toEqual(expected)
+  })
+
+  it('should parse url from text', () => {
+    const value = 'https://example.com/image.jpg'
+    const expected = { url: 'https://example.com/image.jpg' }
 
     expect(parseContent(value)).toEqual(expected)
   })
