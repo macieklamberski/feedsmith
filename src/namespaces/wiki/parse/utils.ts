@@ -1,4 +1,4 @@
-import { isPlainObject, trimObject } from 'trousse'
+import { isPlainObject, isString, trimObject } from 'trousse'
 import type { ParseUtilPartial } from '../../../common/types.js'
 import {
   parseArrayOf,
@@ -16,7 +16,7 @@ const hostRegex = /<[^>]*\swiki:host\s*=\s*(["'])(.*?)\1/i
 // carry rdf:Description and rdf:value without the prefix.
 export const parseInterwiki: ParseUtilPartial<WikiNs.Interwiki> = (value) => {
   const description = isPlainObject(value)
-    ? parseSingular(value['rdf:description'] ?? value.description)
+    ? (parseSingular(value['rdf:description']) ?? parseSingular(value.description))
     : undefined
 
   if (!isPlainObject(description)) {
@@ -24,9 +24,9 @@ export const parseInterwiki: ParseUtilPartial<WikiNs.Interwiki> = (value) => {
   }
 
   const interwiki = {
-    value: parseSingularOf(description['rdf:value'] ?? description.value, (value) =>
-      parseString(retrieveText(value)),
-    ),
+    value:
+      parseSingularOf(description['rdf:value'], (value) => parseString(retrieveText(value))) ??
+      parseSingularOf(description.value, (value) => parseString(retrieveText(value))),
     link: parseString(description['@link']) ?? parseString(description['@rss:link']),
   }
 
@@ -38,7 +38,7 @@ export const parseInterwiki: ParseUtilPartial<WikiNs.Interwiki> = (value) => {
 export const parseHost: ParseUtilPartial<string> = (value) => {
   const text = retrieveText(value)
 
-  if (typeof text !== 'string') {
+  if (!isString(text)) {
     return
   }
 
