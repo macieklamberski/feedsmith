@@ -31,6 +31,8 @@ The Google Data namespace carries the contact, event and message elements of the
   </tbody>
 </table>
 
+The `xml` field of `gd:extendedProperty` holds its child XML as a raw string. It is generated only when it is well-formed and uses no entity XML cannot resolve. When you write XML into it, declare every prefix it uses inside that XML.
+
 ## Unofficial Parts
 
 These parts are not read from the reference:
