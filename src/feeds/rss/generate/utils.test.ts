@@ -2151,7 +2151,7 @@ describe('generateFeed', () => {
               'lj:mood': { '#text': 'cheerful', '@id': 12 },
               'lj:security': 'public',
               'lj:poster': 'johndoe',
-              'lj:replycount': 42,
+              'lj:reply-count': 42,
             },
           ],
         },

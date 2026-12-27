@@ -48,7 +48,7 @@ export const generateRssItem: GenerateUtil<LjNs.Item> = (item) => {
     'lj:posterid': generateCdataString(item.posterId),
     'lj:posterurl': generateCdataString(item.posterUrl),
     'lj:posteruserpic': generateCdataString(item.posterUserpic),
-    'lj:replycount': generateNumber(item.replyCount),
+    'lj:reply-count': generateNumber(item.replyCount),
   }
 
   return trimObject(value)
@@ -89,7 +89,7 @@ export const generateAtomEntry: GenerateUtil<LjNs.Item> = (item) => {
     'lj:security': generateCdataString(item.security),
     'lj:posterurl': generateCdataString(item.posterUrl),
     'lj:posteruserpic': generateCdataString(item.posterUserpic),
-    'lj:replycount': generateNumber(item.replyCount),
+    'lj:reply-count': generateNumber(item.replyCount),
   }
 
   return trimObject(value)

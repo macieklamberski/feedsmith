@@ -188,7 +188,7 @@ describe('generateRssItem', () => {
       'lj:posterid': '12345',
       'lj:posterurl': 'https://johndoe.example.com',
       'lj:posteruserpic': 'https://userpic.example.com/12345',
-      'lj:replycount': 42,
+      'lj:reply-count': 42,
     }
 
     expect(generateRssItem(value)).toEqual(expected)
@@ -210,7 +210,7 @@ describe('generateRssItem', () => {
       replyCount: 0,
     }
     const expected = {
-      'lj:replycount': 0,
+      'lj:reply-count': 0,
     }
 
     expect(generateRssItem(value)).toEqual(expected)
@@ -371,7 +371,7 @@ describe('generateAtomEntry', () => {
       'lj:security': 'public',
       'lj:posterurl': 'https://johndoe.example.com',
       'lj:posteruserpic': 'https://userpic.example.com/12345',
-      'lj:replycount': 42,
+      'lj:reply-count': 42,
     }
 
     expect(generateAtomEntry(value)).toEqual(expected)

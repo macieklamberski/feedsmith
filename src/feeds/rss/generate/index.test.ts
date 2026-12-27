@@ -1179,7 +1179,7 @@ describe('generate', () => {
       <lj:mood id="12">cheerful</lj:mood>
       <lj:security>public</lj:security>
       <lj:poster>johndoe</lj:poster>
-      <lj:replycount>42</lj:replycount>
+      <lj:reply-count>42</lj:reply-count>
     </item>
   </channel>
 </rss>
