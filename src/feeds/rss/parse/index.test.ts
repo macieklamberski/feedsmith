@@ -1106,7 +1106,7 @@ describe('parse', () => {
         expect(parse(value)).toEqual(expected)
       })
 
-      it('should keep markup inside ev:location', () => {
+      it('should keep markup inside the ev text elements', () => {
         const value = `
           <rss version="2.0" xmlns:ev="http://purl.org/rss/1.0/modules/event/">
             <channel>
@@ -1114,13 +1114,24 @@ describe('parse', () => {
               <item>
                 <title>Seminar</title>
                 <ev:location>Main Hall<br/>12 High St</ev:location>
+                <ev:organizer>City <b>Library</b></ev:organizer>
+                <ev:type>Talk<br/>Workshop</ev:type>
               </item>
             </channel>
           </rss>
         `
         const expected = {
           title: 'Events',
-          items: [{ title: 'Seminar', ev: { location: 'Main Hall<br/>12 High St' } }],
+          items: [
+            {
+              title: 'Seminar',
+              ev: {
+                location: 'Main Hall<br/>12 High St',
+                organizer: 'City <b>Library</b>',
+                type: 'Talk<br/>Workshop',
+              },
+            },
+          ],
         }
 
         expect(parse(value)).toEqual(expected)
