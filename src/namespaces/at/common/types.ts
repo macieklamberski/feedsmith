@@ -5,8 +5,8 @@ import type { AtomFeed } from '../../../feeds/atom/common/types.js'
 export namespace AtNs {
   export type DeletedEntry<TDate, TStrict extends boolean = false> = Strict<
     {
-      ref: Requirable<string> // Required in spec.
-      when: Requirable<TDate> // Required in spec.
+      ref: Requirable<string> // Required in spec
+      when: Requirable<TDate> // Required in spec
       by?: AtomFeed.Person<TStrict>
       comment?: AtomFeed.Text
       links?: Array<AtomFeed.Link<TDate, TStrict>>
