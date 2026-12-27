@@ -431,15 +431,21 @@ export const generateXml = (
   return `${declaration}\n${body}`
 }
 
-// A clock time followed by the zone it is in, such as `15:02:07Z`, `15:02 +0100` or `3:02 PM EST`.
-const zonedTimeRegex =
-  /\d:\d{2}(?::\d{2}(?:\.\d+)?)?\s*(?:[ap]m\s*)?(?:z|utc?|gmt|[ecmp][sd]t|[+-]\d)/i
+// The zone is a name, an offset right after the time, or an offset later on, as in
+// `Mar 26 06:13:55 2018 -0400`. Date skips a name in brackets, so `15:02 (UTC)` has no zone.
+const clockTimeRegex = /\d:\d{2}/
+const zoneRegex =
+  /[\d\s](?:z|utc?|gmt|[ecmp][sd]t)(?![a-z])|:\d{1,2}(?:\.\d+)?\s*(?:[ap]m\s*)?[+-]\d|[+-]\d{2}:\d{2}(?!\d)|\s[+-]\d{2}(?:\d{2})?(?!\d)/i
 const isoDateRegex = /^\d{4}(?:-\d{2}(?:-\d{2})?)?$/
 
-// Date reads a time with no zone, and any date not in ISO form, in the zone of the machine it runs
-// on. Only an ISO date with no time is read as UTC everywhere.
+// Date reads a string that names no zone in the zone of the machine it runs on, except an ISO date
+// with no time, which it reads as UTC.
 const isSameInstantEverywhere = (value: string): boolean => {
-  return zonedTimeRegex.test(value) || isoDateRegex.test(value)
+  if (isoDateRegex.test(value)) {
+    return true
+  }
+
+  return clockTimeRegex.test(value) && zoneRegex.test(value)
 }
 
 export const generateRfc822Date: GenerateUtil<DateLike> = (value) => {

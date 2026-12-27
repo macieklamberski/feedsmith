@@ -2309,6 +2309,13 @@ const zonedDates = [
   '2023-05-17T17:02:07+02:00',
   'Wed, 17 May 2023 11:02:07 EDT',
   'May 17 2023 3:02:07 PM GMT',
+  'Wed, 17 May 2023 15:02:07 UT',
+  'Wed, 17 May 2023 15:02:07 UTC',
+  'Wed, 17 May 2023 10:02:07 CDT',
+  'Wed, 17 May 2023 09:02:07 MDT',
+  'Wed, 17 May 2023 07:02:07 PST',
+  'Wed May 17 11:02:07 2023 -0400',
+  'May 17 15:02:07 2023 GMT',
 ]
 
 // Each of these is a different instant, or a different day, depending on the machine's time zone.
@@ -2317,6 +2324,7 @@ const zonelessDates = [
   'Wed, 17 May 2023 15:02:07',
   'May 17, 2023',
   'May 17 2023 3:02 PM',
+  '2023-05-17T15:02:07 (UTC)',
 ]
 
 const partialDates = ['2023', '2023-05', '2023-05-17']
