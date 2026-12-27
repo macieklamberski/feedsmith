@@ -167,6 +167,19 @@ describe('parseHost', () => {
     expect(parseHost(value)).toBeUndefined()
   })
 
+  it('should not read host from the value of another attribute', () => {
+    const value =
+      '<rdf:Description link="see wiki:host=\'192.0.2.10\'"><rdf:value>Mary</rdf:value></rdf:Description>'
+
+    expect(parseHost(value)).toBeUndefined()
+  })
+
+  it('should return undefined for a long run of tags that never close', () => {
+    const value = '<a '.repeat(150_000)
+
+    expect(parseHost(value)).toBeUndefined()
+  })
+
   it('should return undefined for plain text contributor', () => {
     expect(parseHost('Mary McConnell')).toBeUndefined()
   })
