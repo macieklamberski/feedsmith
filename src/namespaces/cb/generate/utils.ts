@@ -33,11 +33,11 @@ const xmlTokenRegex = new RegExp(
   [
     '<!\\[CDATA\\[(?<cdata>[\\s\\S]*?)\\]\\]>',
     '<!--[^-]*(?:-[^-]+)*-->',
-    `<\\?(?!xml[\\s?])[a-z_][\\w.-]*(?:${spaceSource}[\\s\\S]*?)?\\?>`,
+    `<\\?(?![xX][mM][lL][\\s?])[a-zA-Z_][\\w.-]*(?:${spaceSource}[\\s\\S]*?)?\\?>`,
     `(?<tag></${nameSource}${spaceSource}*>|<${nameSource}(?:${spaceSource}+${attributeSource})*${spaceSource}*/?>)`,
     '(?<text>[^<]+)',
   ].join('|'),
-  'iy',
+  'y',
 )
 
 const hasForbiddenReference = (value: string): boolean => {
