@@ -9,7 +9,7 @@ export namespace CbNs {
   export type Role = {
     jobTitle?: string
     affiliation?: string
-    /** @deprecated Replaced by affiliation in RSS-CB 1.2. */
+    /** @deprecated RSS-CB 1.0 syntax. Replaced by affiliation in RSS-CB 1.1. */
     body?: string
   }
 
@@ -132,7 +132,7 @@ export namespace CbNs {
     /** @deprecated RSS-CB 1.0 and 1.1 syntax. RSS-CB 1.2 uses observation and observationPeriod. */
     value?: Value
     observation?: Observation
-    /** @deprecated Defined by RSS-CB 1.1 only. */
+    /** @deprecated Defined by an early revision of RSS-CB 1.1 only. */
     publicationDate?: string
     topic?: string
     coverage?: string
