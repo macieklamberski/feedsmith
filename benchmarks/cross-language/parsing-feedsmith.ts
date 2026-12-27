@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { parseFeed } from '../../src/index'
+import { parseFeed } from '../../src/exports/index'
 
 const main = () => {
   const [, , dirPath, feedType, limit] = process.argv

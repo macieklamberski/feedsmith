@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test'
-import { locales } from '../../../common/config.js'
 import { GenerateError } from '../../../common/errors.js'
+import locales from '../../../locales.json' with { type: 'json' }
 import { generate } from './index.js'
 
 describe('generate', () => {
@@ -72,7 +72,10 @@ describe('generate', () => {
     })
 
     it('should accept feed with all required fields in strict mode', () => {
-      const value = { title: 'Test', items: [] }
+      const value = {
+        title: 'Test',
+        items: [],
+      }
       const expected = {
         version: 'https://jsonfeed.org/version/1.1',
         title: 'Test',
@@ -82,7 +85,10 @@ describe('generate', () => {
     })
 
     it('should require item id in strict mode', () => {
-      const value = { title: 'Test', items: [{ content_text: 'Hello' }] }
+      const value = {
+        title: 'Test',
+        items: [{ content_text: 'Hello' }],
+      }
       const expected = {
         version: 'https://jsonfeed.org/version/1.1',
         title: 'Test',
@@ -94,7 +100,10 @@ describe('generate', () => {
     })
 
     it('should accept items with content_html in strict mode', () => {
-      const value = { title: 'Test', items: [{ id: '1', content_html: '<p>Hello</p>' }] }
+      const value = {
+        title: 'Test',
+        items: [{ id: '1', content_html: '<p>Hello</p>' }],
+      }
       const expected = {
         version: 'https://jsonfeed.org/version/1.1',
         title: 'Test',
@@ -105,7 +114,10 @@ describe('generate', () => {
     })
 
     it('should accept items with content_text in strict mode', () => {
-      const value = { title: 'Test', items: [{ id: '1', content_text: 'Hello' }] }
+      const value = {
+        title: 'Test',
+        items: [{ id: '1', content_text: 'Hello' }],
+      }
       const expected = {
         version: 'https://jsonfeed.org/version/1.1',
         title: 'Test',
@@ -206,7 +218,7 @@ describe('generate', () => {
       const throwing = () => generate({})
 
       expect(throwing).toThrowError(GenerateError)
-      expect(throwing).toThrowError(locales.invalidInputJson)
+      expect(throwing).toThrowError(locales.errors.invalidInputJson)
     })
   })
 

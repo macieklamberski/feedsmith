@@ -1,4 +1,4 @@
-import { isPlainObject, trimObject } from 'trousse'
+import { isPlainObject, setKey, trimObject } from 'trousse'
 import type { DateAny, ParseMainOptions, ParseUtilPartial } from '../../../common/types.js'
 import {
   isXmlAttributeKey,
@@ -75,7 +75,7 @@ export const parseSubscribe: ParseUtilPartial<RawVoiceNs.Subscribe> = (value) =>
       const attrName = key.slice(1)
       const attrValue = parseString(value[key])
       if (attrValue) {
-        subscribe[attrName] = attrValue
+        setKey(subscribe, attrName, attrValue)
       }
     }
   }
