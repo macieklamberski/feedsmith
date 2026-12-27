@@ -3008,6 +3008,33 @@ describe('parse', () => {
 
         expect(parse(value)).toEqual(expected)
       })
+
+      it('should keep markup raw inside wikidot elements', () => {
+        const value = `
+          <?xml version="1.0" encoding="UTF-8"?>
+          <rss version="2.0" xmlns:wikidot="http://www.wikidot.com/rss-namespace">
+            <channel>
+              <title>Forum</title>
+              <item>
+                <title>Reply</title>
+                <wikidot:authorName>John <b>Smith</b></wikidot:authorName>
+                <wikidot:authorUserId>2200<b>357</b></wikidot:authorUserId>
+              </item>
+            </channel>
+          </rss>
+        `
+        const expected = {
+          title: 'Forum',
+          items: [
+            {
+              title: 'Reply',
+              wikidot: { authorName: 'John <b>Smith</b>', authorUserId: '2200<b>357</b>' },
+            },
+          ],
+        }
+
+        expect(parse(value)).toEqual(expected)
+      })
     })
 
     describe('partial attributes', () => {
