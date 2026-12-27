@@ -250,6 +250,17 @@ describe('parseCollection', () => {
     expect(parseCollection(value)).toEqual(expected)
   })
 
+  it('should keep empty accept with attributes as an empty string', () => {
+    const value = {
+      'app:accept': { '@xml:lang': 'en' },
+    }
+    const expected = {
+      accepts: [''],
+    }
+
+    expect(parseCollection(value)).toEqual(expected)
+  })
+
   it('should return undefined for whitespace-only values', () => {
     const value = {
       '@href': '   ',

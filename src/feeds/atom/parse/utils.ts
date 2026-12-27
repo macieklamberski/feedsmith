@@ -458,7 +458,7 @@ export const parseSource: ParseUtilPartial<AtomFeed.Source<DateAny>> = (value, o
     subtitle: parseSingularOf(get('subtitle'), parseText),
     title: parseSingularOf(get('title'), parseText),
     updated: retrieveUpdated(value, options),
-    app: namespaces?.has('app') ? retrieveAppFeed(value) : undefined,
+    app: namespaces?.has('app') ? retrieveAppFeed(value, options) : undefined,
   }
 
   return trimObject(source)
@@ -598,7 +598,7 @@ export const parseFeed: ParseUtilPartial<AtomFeed.Feed<DateAny>> = (value, optio
     creativeCommons: namespaces?.has('creativecommons')
       ? retrieveCreativeCommonsItemOrFeed(value)
       : undefined,
-    app: namespaces?.has('app') ? retrieveAppFeed(value) : undefined,
+    app: namespaces?.has('app') ? retrieveAppFeed(value, options) : undefined,
     admin: namespaces?.has('admin') ? retrieveAdminFeed(value) : undefined,
     pingback: namespaces?.has('pingback') ? retrievePingbackFeed(value) : undefined,
     yt: namespaces?.has('yt') ? retrieveYtFeed(value) : undefined,

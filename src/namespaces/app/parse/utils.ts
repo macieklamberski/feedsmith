@@ -8,7 +8,8 @@ import {
   parseYesNoBoolean,
   retrieveText,
 } from '../../../common/utils.js'
-import { parseCategory, parseText } from '../../../feeds/atom/parse/utils.js'
+import type { ParseMainOptions as AtomParseMainOptions } from '../../../feeds/atom/common/types.js'
+import { createNamespaceGetter, parseCategory, parseText } from '../../../feeds/atom/parse/utils.js'
 import type { AppNs } from '../common/types.js'
 
 export const parseControl: ParseUtilPartial<AppNs.Control> = (value) => {
@@ -23,33 +24,40 @@ export const parseControl: ParseUtilPartial<AppNs.Control> = (value) => {
   return trimObject(control)
 }
 
-export const parseCategories: ParseUtilPartial<AppNs.Categories> = (value) => {
+export const parseCategories: ParseUtilPartial<AppNs.Categories, AtomParseMainOptions<DateAny>> = (
+  value,
+  options,
+) => {
   if (!isPlainObject(value)) {
     return
   }
 
+  const get = createNamespaceGetter(value, options?.prefix)
   const categories = {
     href: parseString(value['@href']),
     fixed: parseYesNoBoolean(value['@fixed']),
     scheme: parseString(value['@scheme']),
-    categories: parseArrayOf(value.category, parseCategory),
+    categories: parseArrayOf(get('category'), (value) => parseCategory(value, options)),
   }
 
   return trimObject(categories)
 }
 
-// Atom is the primary namespace of an Atom feed, so its elements inside the collection arrive
-// unprefixed.
-export const parseCollection: ParseUtilPartial<AppNs.Collection> = (value) => {
+export const parseCollection: ParseUtilPartial<AppNs.Collection, AtomParseMainOptions<DateAny>> = (
+  value,
+  options,
+) => {
   if (!isPlainObject(value)) {
     return
   }
 
+  const get = createNamespaceGetter(value, options?.prefix)
   const collection = {
     href: parseString(value['@href']),
-    title: parseSingularOf(value.title, parseText),
+    title: parseSingularOf(get('title'), (value) => parseText(value, options)),
     accepts: parseArrayOf(value['app:accept'], (value) => {
-      const text = retrieveText(value)
+      // An element with attributes and no text arrives as an object with no `#text`.
+      const text = isPlainObject(value) ? (value['#text'] ?? '') : value
 
       // RFC 5023 §8.3.4: an empty app:accept means the collection accepts no new entries.
       if (isString(text) && !isNonEmptyString(text)) {
@@ -58,7 +66,7 @@ export const parseCollection: ParseUtilPartial<AppNs.Collection> = (value) => {
 
       return parseString(text)
     }),
-    categories: parseArrayOf(value['app:categories'], parseCategories),
+    categories: parseArrayOf(value['app:categories'], (value) => parseCategories(value, options)),
   }
 
   return trimObject(collection)
@@ -82,13 +90,16 @@ export const retrieveEntry: ParseUtilPartial<AppNs.Entry<DateAny>, ParseMainOpti
   return trimObject(entry)
 }
 
-export const retrieveFeed: ParseUtilPartial<AppNs.Feed> = (value) => {
+export const retrieveFeed: ParseUtilPartial<AppNs.Feed, AtomParseMainOptions<DateAny>> = (
+  value,
+  options,
+) => {
   if (!isPlainObject(value)) {
     return
   }
 
   const feed = {
-    collections: parseArrayOf(value['app:collection'], parseCollection),
+    collections: parseArrayOf(value['app:collection'], (value) => parseCollection(value, options)),
   }
 
   return trimObject(feed)
