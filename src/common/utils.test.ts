@@ -861,6 +861,39 @@ describe('parseString', () => {
     expect(parseString('<!-- comment --><![CDATA[content]]>')).toBe('content')
   })
 
+  it('should strip comments outside CDATA but preserve comment markers inside', () => {
+    expect(parseString('before<!-- remove --><![CDATA[<!-- keep -->]]>after')).toBe(
+      'before<!-- keep -->after',
+    )
+  })
+
+  it('should strip comments before malformed CDATA', () => {
+    expect(parseString('before<!-- remove --><![CDATA[unterminated')).toBe(
+      'before<![CDATA[unterminated',
+    )
+  })
+
+  it('should ignore a CDATA start inside a comment', () => {
+    const value = '<!-- <![CDATA[ --><!-- remove --><![CDATA[content]]>'
+    const expected = 'content'
+
+    expect(parseString(value)).toBe(expected)
+  })
+
+  it('should ignore a CDATA end inside a comment', () => {
+    const value = '<!-- ]]> --><![CDATA[<!-- keep -->]]>'
+    const expected = '<!-- keep -->'
+
+    expect(parseString(value)).toBe(expected)
+  })
+
+  it('should ignore a CDATA end in the text before CDATA', () => {
+    const value = 'before ]]> <![CDATA[<!-- keep -->]]>'
+    const expected = 'before ]]> <!-- keep -->'
+
+    expect(parseString(value)).toBe(expected)
+  })
+
   it('should return number as string', () => {
     const value = 420
 
@@ -933,12 +966,29 @@ describe('parseString', () => {
         { value: '<![CDATA[&#169;]]>', expected: '&#169;', name: '&#169; inside CDATA' },
         { value: '<![CDATA[<div>]]>', expected: '<div>', name: 'literal < inside CDATA' },
         { value: '<![CDATA[a && b]]>', expected: 'a && b', name: 'literal & inside CDATA' },
+        {
+          value: '<![CDATA[a <!-- b --> c]]>',
+          expected: 'a <!-- b --> c',
+          name: 'comment markers inside CDATA',
+        },
         { value: '<![CDATA[]]]]>', expected: ']]', name: ']] inside CDATA (only ]]> ends it)' },
       ]
 
       it.each(cases)('should preserve $name', ({ value, expected }) => {
         expect(parseString(value)).toBe(expected)
       })
+    })
+
+    it('should scan long runs of comments and CDATA in linear time', () => {
+      const cdata = '<![CDATA[x]]>'.repeat(100000)
+      const comments = '<!--x-->'.repeat(100000)
+      const malformed = '<![CDATA['.repeat(100000)
+      const start = performance.now()
+
+      expect(parseString(cdata)).toBe('x'.repeat(100000))
+      expect(parseString(comments)).toBeUndefined()
+      expect(parseString(malformed)).toBe(malformed)
+      expect(performance.now() - start).toBeLessThan(1500)
     })
 
     describe('mixed content (CDATA + regular text)', () => {
@@ -1598,6 +1648,26 @@ describe('parseSingularOf', () => {
     expect(parseSingularOf([42, 'text'], parseString)).toBe('42')
   })
 
+  it('should read the next copy when one with its own namespace holds no value', () => {
+    const value = [{ '@xmlns': 'atom', '@href': 'https://hub.example.com' }, 'https://example.com']
+    const expected = 'https://example.com'
+
+    expect(parseSingularOf(value, parseString)).toBe(expected)
+  })
+
+  it('should keep the first copy with a value when a later one has no namespace of its own', () => {
+    const value = ['1:00', { '@xmlns': 'itunes' }, '2:00']
+    const expected = '1:00'
+
+    expect(parseSingularOf(value, parseString)).toBe(expected)
+  })
+
+  it('should not read past an empty first copy without its own namespace', () => {
+    const value = ['', 'https://example.com']
+
+    expect(parseSingularOf(value, parseString)).toBeUndefined()
+  })
+
   it('should apply parse function to non-array values', () => {
     expect(parseSingularOf(42, parseString)).toBe('42')
     expect(parseSingularOf('123', parseNumber)).toBe(123)
@@ -1672,7 +1742,7 @@ describe('parseArray', () => {
     expect(parseArray(value2)).toEqual(['only one item'])
   })
 
-  it('should handle object with length property', () => {
+  it('should return undefined for objects with length property', () => {
     const value1 = {
       0: 'a',
       1: 'b',
@@ -1680,8 +1750,8 @@ describe('parseArray', () => {
     }
     const value2 = { length: 3 }
 
-    expect(parseArray(value1)).toEqual(['a', 'b'])
-    expect(parseArray(value2)).toEqual([undefined, undefined, undefined])
+    expect(parseArray(value1)).toBeUndefined()
+    expect(parseArray(value2)).toBeUndefined()
   })
 
   it('should return undefined for non-sequential or non-zero-indexed objects', () => {
@@ -2245,6 +2315,79 @@ describe('generateXml', () => {
     expect(generateXml(mockBuilder, value)).toBe(expected)
   })
 
+  it('should keep an apostrophe entity inside CDATA', () => {
+    const value = '<![CDATA[Don&apos;t]]>'
+    const expected = '<?xml version="1.0" encoding="utf-8"?>\n<root><![CDATA[Don&apos;t]]></root>'
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
+  it('should replace an apostrophe entity after a CDATA section', () => {
+    const value = '<![CDATA[Don&apos;t]]>don&apos;t'
+    const expected =
+      '<?xml version="1.0" encoding="utf-8"?>\n<root><![CDATA[Don&apos;t]]>don\'t</root>'
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
+  it('should keep an apostrophe entity in a single-quoted attribute of raw markup', () => {
+    const value = "<p title='Don&apos;t'>don&apos;t</p>"
+    const expected =
+      '<?xml version="1.0" encoding="utf-8"?>\n<root><p title=\'Don&apos;t\'>don\'t</p></root>'
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
+  it('should keep an apostrophe entity in a single-quoted attribute that holds a bracket', () => {
+    const value = "<p title = 'a > Don&apos;t'>b</p>"
+    const expected =
+      '<?xml version="1.0" encoding="utf-8"?>\n<root><p title = \'a > Don&apos;t\'>b</p></root>'
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
+  it('should replace a control character in text with a replacement character', () => {
+    const value = 'a\u0008b'
+    const expected = '<?xml version="1.0" encoding="utf-8"?>\n<root>a\uFFFDb</root>'
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
+  it('should replace a control character inside CDATA', () => {
+    const value = '<![CDATA[a\u0008b]]>'
+    const expected = '<?xml version="1.0" encoding="utf-8"?>\n<root><![CDATA[a\uFFFDb]]></root>'
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
+  it('should keep CDATA open when a control character splits its terminator', () => {
+    const value = '<![CDATA[a]]\u0008>b]]>'
+    const expected = '<?xml version="1.0" encoding="utf-8"?>\n<root><![CDATA[a]]\uFFFD>b]]></root>'
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
+  it('should replace a noncharacter', () => {
+    const value = 'a\uFFFEb\uFFFFc'
+    const expected = '<?xml version="1.0" encoding="utf-8"?>\n<root>a\uFFFDb\uFFFDc</root>'
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
+  it('should keep tabs and line breaks', () => {
+    const value = 'a\tb\nc\rd'
+    const expected = '<?xml version="1.0" encoding="utf-8"?>\n<root>a\tb\nc\rd</root>'
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
+  it('should handle a long run of unclosed CDATA openings', () => {
+    const openings = '<![CDATA['.repeat(100000)
+    const value = `don&apos;t\u0008${openings}`
+
+    expect(generateXml(mockBuilder, value)).toContain(openings)
+  })
+
   it('should handle empty value input', () => {
     const value = ''
     const expected = '<?xml version="1.0" encoding="utf-8"?>\n<root></root>'
@@ -2622,6 +2765,21 @@ describe('detectNamespaces', () => {
     ])
 
     expect(detectNamespaces(value)).toEqual(expected)
+  })
+
+  it('should detect a namespace nested under a repeated key when recursive', () => {
+    const value = {
+      link: { '@href': 'https://example.com/' },
+      entry: {
+        link: {
+          '@href': 'https://example.com/post#comments',
+          '@thr:count': 3,
+        },
+      },
+    }
+    const expected = new Set(['thr'])
+
+    expect(detectNamespaces(value, true)).toEqual(expected)
   })
 
   it('should handle objects with symbol keys', () => {
@@ -3315,12 +3473,15 @@ describe('createNamespaceResolver', () => {
     })
 
     return (value: string) => {
-      return new XMLParser({
+      const namespaceOptions = createNamespaceOptions(value)
+      const parser = new XMLParser({
         ignoreAttributes: false,
         attributeNamePrefix: '@',
         stopNodes,
-        ...createNamespaceOptions(value),
-      }).parse(value)
+        ...namespaceOptions,
+      })
+
+      return namespaceOptions.addOwnNames(parser.parse(value), value)
     }
   }
 
@@ -3415,13 +3576,135 @@ describe('createNamespaceResolver', () => {
     expect(value).toEqual(expected)
   })
 
-  it('should ignore a default namespace declared below the root', () => {
+  it('should add prefixed names to the subtree of a default namespace declared below the root', () => {
     const parse = createParser()
     const value = parse(
-      '<rss><box xmlns="http://search.yahoo.com/mrss/"><title>T</title></box></rss>',
+      '<rss><box xmlns="http://search.yahoo.com/mrss/"><title>T</title></box><title>R</title></rss>',
+    )
+    const box = {
+      '@xmlns': 'http://search.yahoo.com/mrss/',
+      title: 'T',
+      'media:title': ['T'],
+    }
+    const expected = { rss: { box, 'media:box': [box], title: 'R' } }
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should add a prefixed name behind the copy that the feed prefixes', () => {
+    const parse = createParser()
+    const value = parse(
+      '<rss><creator xmlns="http://purl.org/dc/elements/1.1/">A</creator><dc:creator>B</dc:creator></rss>',
+    )
+    const creator = {
+      '#text': 'A',
+      '@xmlns': 'http://purl.org/dc/elements/1.1/',
+    }
+    const expected = { rss: { creator, 'dc:creator': ['B', creator] } }
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should use the innermost of two nested default namespaces', () => {
+    const parse = createParser()
+    const value = parse(
+      '<rss><box xmlns="http://search.yahoo.com/mrss/"><creator xmlns="http://purl.org/dc/elements/1.1/">A</creator><p xmlns="http://www.w3.org/1999/xhtml"><b>B</b></p></box></rss>',
+    )
+    const creator = {
+      '#text': 'A',
+      '@xmlns': 'http://purl.org/dc/elements/1.1/',
+    }
+    const box = {
+      '@xmlns': 'http://search.yahoo.com/mrss/',
+      creator,
+      'dc:creator': [creator],
+      p: { '@xmlns': 'http://www.w3.org/1999/xhtml', b: 'B' },
+    }
+    const expected = { rss: { box, 'media:box': [box] } }
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should add prefixed names inside a prefixed element that declares a default namespace', () => {
+    const parse = createParser()
+    const value = parse(
+      '<rss><media:group xmlns="http://search.yahoo.com/mrss/"><title>T</title></media:group></rss>',
     )
     const expected = {
-      rss: { box: { '@xmlns': 'http://search.yahoo.com/mrss/', title: 'T' } },
+      rss: {
+        'media:group': {
+          '@xmlns': 'http://search.yahoo.com/mrss/',
+          title: 'T',
+          'media:title': ['T'],
+        },
+      },
+    }
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should ignore a processing instruction before the root that declares a namespace', () => {
+    const parse = createParser()
+    const value = parse(
+      '<?note xmlns="http://purl.org/dc/elements/1.1/"?><rss><item>A</item></rss>',
+    )
+    const expected = { item: 'A' }
+
+    expect(value.rss).toEqual(expected)
+  })
+
+  it('should ignore a processing instruction that carries a namespace declaration', () => {
+    const parse = createParser()
+    const value = parse(
+      '<rss><channel><?note xmlns="http://purl.org/dc/elements/1.1/"?><item>A</item></channel></rss>',
+    )
+    const expected = 'A'
+
+    expect(value.rss.channel.item).toBe(expected)
+  })
+
+  const plainNamespaceUris = ['http://purl.org/rss/1.0/', 'rss', 'constructor', '__proto__']
+
+  it.each(plainNamespaceUris)('should keep an item that declares %s as its namespace', (uri) => {
+    const parse = createParser()
+    const value = parse(`<rss><item xmlns="${uri}"><title>T</title></item></rss>`)
+    const expected = { rss: { item: { '@xmlns': uri, title: 'T' } } }
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should keep a creator that declares another namespace on itself', () => {
+    const parse = createParser()
+    const value = parse('<rss><creator xmlns="https://example.com/ns">Ada</creator></rss>')
+    const expected = {
+      rss: { creator: { '#text': 'Ada', '@xmlns': 'https://example.com/ns' } },
+    }
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should keep a link that declares another namespace on itself', () => {
+    const parse = createParser()
+    const value = parse(
+      '<rss><link xmlns="http://www.w3.org/1999/xhtml" href="https://example.com"/></rss>',
+    )
+    const expected = {
+      rss: { link: { '@xmlns': 'http://www.w3.org/1999/xhtml', '@href': 'https://example.com' } },
+    }
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should keep a link that repeats the primary Atom namespace', () => {
+    const parse = createParser(['atom'])
+    const value = parse(
+      '<feed xmlns="http://www.w3.org/2005/Atom"><link xmlns="http://www.w3.org/2005/Atom" href="https://example.com"/></feed>',
+    )
+    const expected = {
+      feed: {
+        '@xmlns': 'http://www.w3.org/2005/Atom',
+        link: { '@xmlns': 'http://www.w3.org/2005/Atom', '@href': 'https://example.com' },
+      },
     }
 
     expect(value).toEqual(expected)

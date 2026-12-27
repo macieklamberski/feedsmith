@@ -87,6 +87,27 @@ describe('parse', () => {
     expect(parse(value)).toEqual(expected)
   })
 
+  it('should read prefixed RSS elements when the root default is another known namespace', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:rss="http://purl.org/rss/1.0/" xmlns="http://purl.org/dc/elements/1.1/">
+        <rss:channel rdf:about="https://example.com">
+          <rss:title>Test Feed</rss:title>
+        </rss:channel>
+        <rss:item rdf:about="https://example.com/item">
+          <rss:title>Item</rss:title>
+        </rss:item>
+      </rdf:RDF>
+    `
+    const expected = {
+      title: 'Test Feed',
+      rdf: { about: 'https://example.com' },
+      items: [{ title: 'Item', rdf: { about: 'https://example.com/item' } }],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   it('should throw error for invalid input', () => {
     const throwing = () => parse('not a feed')
 
@@ -2660,5 +2681,25 @@ describe('parse', () => {
         expect(parse(value)).toEqual(expected)
       })
     })
+  })
+
+  it('should keep the title of an item that declares the iTunes namespace', () => {
+    const value = `
+      <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns="http://purl.org/rss/1.0/">
+        <channel rdf:about="https://example.com/">
+          <title>Blog</title>
+          <link>https://example.com/</link>
+        </channel>
+        <item rdf:about="https://example.com/1">
+          <title xmlns="http://www.itunes.com/dtds/podcast-1.0.dtd">Post</title>
+          <link>https://example.com/1</link>
+        </item>
+      </rdf:RDF>
+    `
+    const parsed = parse(value)
+    const expected = 'Post'
+    const title = parsed.items?.[0]?.title
+
+    expect(title).toBe(expected)
   })
 })

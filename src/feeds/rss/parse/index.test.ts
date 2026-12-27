@@ -185,6 +185,45 @@ describe('parse', () => {
     expect(parse(value)).toEqual(expected)
   })
 
+  it('should parse a single skipHours hour and a single skipDays day', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <rss version="2.0">
+        <channel>
+          <title>Example Feed</title>
+          <skipHours><hour>3</hour></skipHours>
+          <skipDays><day>Sunday</day></skipDays>
+        </channel>
+      </rss>
+    `
+    const expected: RssFeed.Feed<string> = {
+      title: 'Example Feed',
+      skipHours: [3],
+      skipDays: ['Sunday'],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
+  it('should parse item with a length element', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <rss version="2.0">
+        <channel>
+          <item>
+            <title>Episode</title>
+            <length>3</length>
+          </item>
+        </channel>
+      </rss>
+    `
+    const expected = {
+      items: [{ title: 'Episode' }],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   it('should keep a __proto__ attribute as an own key', () => {
     const value = `
       <?xml version="1.0" encoding="UTF-8"?>
@@ -954,6 +993,624 @@ describe('parse', () => {
         expect(parse(value)).toEqual(expected)
       })
     })
+
+    it('should read a creator, a date and a thumbnail that declare their own namespace', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>Podcast</title>
+            <item>
+              <title>Episode</title>
+              <creator xmlns="http://purl.org/dc/elements/1.1/">Ada</creator>
+              <date xmlns="http://purl.org/dc/elements/1.1/">2024-01-01</date>
+              <thumbnail xmlns="http://search.yahoo.com/mrss/" url="https://example.com/a.jpg"/>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Podcast',
+        items: [
+          {
+            title: 'Episode',
+            dc: { creators: ['Ada'], dates: ['2024-01-01'] },
+            media: { thumbnails: [{ url: 'https://example.com/a.jpg' }] },
+          },
+        ],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should read an author that declares the iTunes namespace as both authors', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>Podcast</title>
+            <item>
+              <title>Episode</title>
+              <author xmlns="http://www.itunes.com/dtds/podcast-1.0.dtd">Ada</author>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Podcast',
+        items: [{ title: 'Episode', authors: [{ name: 'Ada' }], itunes: { author: 'Ada' } }],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should keep the prefixed keywords below keywords that declare the iTunes namespace', () => {
+      const value = `
+        <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+          <channel>
+            <title>Podcast</title>
+            <item>
+              <title>Episode</title>
+              <keywords xmlns="http://www.itunes.com/dtds/podcast-1.0.dtd">jazz podcast</keywords>
+              <itunes:keywords>jazz,podcast</itunes:keywords>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Podcast',
+        items: [{ title: 'Episode', itunes: { keywords: ['jazz', 'podcast'] } }],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should read containers that declare their own namespace', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>Podcast</title>
+            <owner xmlns="http://www.itunes.com/dtds/podcast-1.0.dtd">
+              <name>Ada</name>
+              <email>ada@example.com</email>
+            </owner>
+            <category xmlns="http://www.itunes.com/dtds/podcast-1.0.dtd" text="Arts"/>
+            <item>
+              <title>Episode</title>
+              <group xmlns="http://search.yahoo.com/mrss/">
+                <content url="https://example.com/a.mp4"/>
+                <title>Video</title>
+              </group>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Podcast',
+        itunes: {
+          owner: { name: 'Ada', email: 'ada@example.com' },
+          categories: [{ text: 'Arts' }],
+        },
+        items: [
+          {
+            title: 'Episode',
+            media: {
+              groups: [
+                { contents: [{ url: 'https://example.com/a.mp4' }], title: { value: 'Video' } },
+              ],
+            },
+          },
+        ],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should decode the CDATA of encoded content that declares its own namespace once', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>Blog</title>
+            <item>
+              <title>Post</title>
+              <encoded xmlns="http://purl.org/rss/1.0/modules/content/"><![CDATA[<p>a &lt;b&gt;</p>]]></encoded>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Blog',
+        items: [{ title: 'Post', content: { encoded: '<p>a &lt;b&gt;</p>' } }],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should read an element that names a prefix as its namespace', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>News</title>
+            <link>https://example.com</link>
+            <link xmlns="atom" href="https://example.com/feed" rel="self"/>
+            <item>
+              <title>Post</title>
+              <creator xmlns="dc">Ann</creator>
+              <thumbnail xmlns="media" url="https://example.com/a.jpg"/>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'News',
+        link: 'https://example.com',
+        items: [
+          {
+            title: 'Post',
+            dc: { creators: ['Ann'] },
+            media: { thumbnails: [{ url: 'https://example.com/a.jpg' }] },
+          },
+        ],
+        atom: { links: [{ href: 'https://example.com/feed', rel: 'self' }] },
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should read an element that names a prefix with capitals as its namespace', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>News</title>
+            <item>
+              <title>Post</title>
+              <license xmlns="creativeCommons">https://creativecommons.org/licenses/by/4.0/</license>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'News',
+        items: [
+          {
+            title: 'Post',
+            creativeCommons: { licenses: ['https://creativecommons.org/licenses/by/4.0/'] },
+          },
+        ],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should read the remote item of a podcast publisher that declares its own namespace', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>Show</title>
+            <publisher xmlns="https://podcastindex.org/namespace/1.0">
+              <remoteItem feedGuid="917393e3-1b1e-5cef-ace4-edaa54e1f810" medium="publisher"/>
+            </publisher>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Show',
+        podcast: {
+          publisher: {
+            remoteItem: {
+              feedGuid: '917393e3-1b1e-5cef-ace4-edaa54e1f810',
+              medium: 'publisher',
+            },
+          },
+        },
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should keep markup inside a contributor that declares its own namespace', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>Blog</title>
+            <item>
+              <title>Post</title>
+              <contributor xmlns="http://purl.org/dc/elements/1.1/">Ada <b>Lovelace</b></contributor>
+              <guid>1</guid>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Blog',
+        items: [
+          { title: 'Post', guid: { value: '1' }, dc: { contributors: ['Ada <b>Lovelace</b>'] } },
+        ],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should keep a closing tag in the CDATA of an element that declares its own namespace', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>Blog</title>
+            <item>
+              <title>Post</title>
+              <encoded xmlns="http://purl.org/rss/1.0/modules/content/"><![CDATA[Write </encoded> last]]></encoded>
+              <guid>1</guid>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Blog',
+        items: [
+          { title: 'Post', guid: { value: '1' }, content: { encoded: 'Write </encoded> last' } },
+        ],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should end the text of a creator at its own closing tag when markup inside never closes', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>Blog</title>
+            <item>
+              <title>Post</title>
+              <creator xmlns="http://purl.org/dc/elements/1.1/">Ada <ada@example.com></creator>
+              <creator xmlns="http://purl.org/dc/elements/1.1/">Bob</creator>
+              <guid>1</guid>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Blog',
+        items: [{ title: 'Post', dc: { creators: ['Ada <ada@example.com>'] } }],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should keep the parsed text of a creator with its own namespace that a cut off feed never closes', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>Blog</title>
+            <item>
+              <title>Post</title>
+              <creator xmlns="http://purl.org/dc/elements/1.1/">Ada <b>Lovelace</b> wrote`
+      const expected = {
+        title: 'Blog',
+        items: [{ title: 'Post', dc: { creators: ['Ada'] } }],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should read a duration with its own namespace behind an empty one', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>Blog</title>
+            <item>
+              <title>Post</title>
+              <duration xmlns="http://www.itunes.com/dtds/podcast-1.0.dtd"/>
+              <duration xmlns="http://www.itunes.com/dtds/podcast-1.0.dtd">1:00</duration>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Blog',
+        items: [{ title: 'Post', itunes: { duration: 60 } }],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should read many elements with their own namespace that close under another name', () => {
+      const creators = '<creator xmlns="http://purl.org/dc/elements/1.1/">Ada</author>'.repeat(
+        20000,
+      )
+      const value = `<rss version="2.0"><channel><title>Blog</title><item>${creators}</item></channel></rss>`
+
+      const expected = {
+        title: 'Blog',
+        items: [{ dc: { creators: new Array(20000).fill('Ada') } }],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should read an element with its own namespace that holds many comment openings', () => {
+      const openings = '<!--'.repeat(100000)
+      const value = `<rss version="2.0"><channel><title>Blog</title><item><encoded xmlns="http://purl.org/rss/1.0/modules/content/"><b title="${openings}"/>Bold</encoded></item></channel></rss>`
+      const expected = {
+        title: 'Blog',
+        items: [{ content: { encoded: 'Bold' } }],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should read an element with its own namespace that holds many CDATA openings', () => {
+      const openings = '<![CDATA['.repeat(50000)
+      const value = `<rss version="2.0"><channel><title>Blog</title><item><creator xmlns="http://purl.org/dc/elements/1.1/"><b title="${openings}"/>Ada</creator></item></channel></rss>`
+      const expected = {
+        title: 'Blog',
+        items: [{ dc: { creators: ['Ada'] } }],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should read a line break in a creator that declares its own namespace as a newline', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>Blog</title>
+            <item>
+              <title>Post</title>
+              <creator xmlns="http://purl.org/dc/elements/1.1/">Ada\r\nLovelace</creator>
+              <guid>1</guid>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Blog',
+        items: [{ title: 'Post', guid: { value: '1' }, dc: { creators: ['Ada\nLovelace'] } }],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should read a creator that declares its own namespace and holds a dotted capital I', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>Blog</title>
+            <item>
+              <title>Post</title>
+              <creator xmlns="http://purl.org/dc/elements/1.1/">Nisa İrem</creator>
+              <guid>1</guid>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Blog',
+        items: [{ title: 'Post', guid: { value: '1' }, dc: { creators: ['Nisa İrem'] } }],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should keep an entity in the CDATA of a creator that declares its own namespace', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>Blog</title>
+            <item>
+              <title>Post</title>
+              <creator xmlns="http://purl.org/dc/elements/1.1/"><![CDATA[Tom &amp; Jerry]]></creator>
+              <guid>1</guid>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Blog',
+        items: [{ title: 'Post', guid: { value: '1' }, dc: { creators: ['Tom &amp; Jerry'] } }],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should keep the items around a plain date closed in another letter case', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>Blog</title>
+            <item>
+              <title>First</title>
+              <Date>2024-01-01</date>
+            </item>
+            <item>
+              <title>Second</title>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Blog',
+        items: [{ title: 'First' }, { title: 'Second' }],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should read a creator with its own namespace beside a prefixed one', () => {
+      const value = `
+        <rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/">
+          <channel>
+            <title>Blog</title>
+            <item>
+              <title>Post</title>
+              <dc:creator>Ada</dc:creator>
+              <creator xmlns="http://purl.org/dc/elements/1.1/">Grace</creator>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Blog',
+        items: [{ title: 'Post', dc: { creators: ['Ada', 'Grace'] } }],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should keep a channel that declares a namespace', () => {
+      const value = `
+        <rss version="2.0">
+          <channel xmlns="http://search.yahoo.com/mrss/">
+            <title>Blog</title>
+            <link>https://example.com/</link>
+          </channel>
+        </rss>
+      `
+      const parsed = parse(value)
+
+      expect(parsed.title).toBe('Blog')
+      expect(parsed.link).toBe('https://example.com/')
+    })
+
+    it('should keep an item that declares a namespace', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>Blog</title>
+            <item xmlns="http://purl.org/rss/1.0/modules/content/">
+              <title>Post</title>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Blog',
+        items: [{ title: 'Post' }],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should keep a link with its own namespace before a blank copy', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>Blog</title>
+            <link xmlns="http://purl.org/dc/elements/1.1/">https://example.com/</link>
+            <link> </link>
+          </channel>
+        </rss>
+      `
+      const parsed = parse(value)
+      const expected = 'https://example.com/'
+
+      expect(parsed.link).toBe(expected)
+    })
+
+    it('should keep a guid with its own namespace before a copy that holds only attributes', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>Blog</title>
+            <item>
+              <title>Post</title>
+              <guid xmlns="http://purl.org/dc/elements/1.1/">1</guid>
+              <guid isPermaLink="false"/>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Blog',
+        items: [{ title: 'Post', guid: { value: '1' } }],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should keep an item after a processing instruction that carries a namespace', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>Blog</title>
+            <?note xmlns="http://search.yahoo.com/mrss/"?>
+            <item>
+              <title>Post</title>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Blog',
+        items: [{ title: 'Post' }],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should read a creator with its own namespace that closes in another letter case', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>Blog</title>
+            <item>
+              <title>Post</title>
+              <Creator xmlns="http://purl.org/dc/elements/1.1/">Ada</creator>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Blog',
+        items: [{ title: 'Post', dc: { creators: ['Ada'] } }],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should keep the prefixed rating beside one that declares the Media RSS namespace', () => {
+      const value = `
+        <rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+          <channel>
+            <title>Blog</title>
+            <item>
+              <title>Post</title>
+              <adult xmlns="http://search.yahoo.com/mrss/">false</adult>
+              <media:adult>true</media:adult>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Blog',
+        items: [{ title: 'Post', media: { ratings: [{ value: 'adult', scheme: 'urn:simple' }] } }],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should keep the channel link beside a link that declares the Atom namespace on itself', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>Blog</title>
+            <link xmlns="http://www.w3.org/2005/Atom" rel="hub" href="https://hub.example.com"/>
+            <link>https://example.com/</link>
+            <item>
+              <title>Post</title>
+              <author xmlns="http://www.w3.org/2005/Atom"><name>Ada</name></author>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Blog',
+        link: 'https://example.com/',
+        items: [
+          { title: 'Post', authors: [{ name: 'Ada' }], atom: { authors: [{ name: 'Ada' }] } },
+        ],
+        atom: { links: [{ href: 'https://hub.example.com', rel: 'hub' }] },
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
   })
 
   // Edge cases and quirks observed in feeds found in the wild.
@@ -1261,6 +1918,38 @@ describe('parse', () => {
           items: [
             {
               title: 'Jahresr&uuml;ckblick 2017',
+            },
+          ],
+        }
+
+        expect(parse(value)).toEqual(expected)
+      })
+
+      it('should preserve XML comments inside CDATA (RW-C15)', () => {
+        const value = `
+          <?xml version="1.0" encoding="UTF-8"?>
+          <rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+            <channel>
+              <title>Test</title>
+              <link>https://example.com</link>
+              <description>Test</description>
+              <item>
+                <title>Post</title>
+                <content:encoded><![CDATA[<p>Intro</p><!--more--><p>Rest</p>]]></content:encoded>
+              </item>
+            </channel>
+          </rss>
+        `
+        const expected = {
+          title: 'Test',
+          link: 'https://example.com',
+          description: 'Test',
+          items: [
+            {
+              title: 'Post',
+              content: {
+                encoded: '<p>Intro</p><!--more--><p>Rest</p>',
+              },
             },
           ],
         }

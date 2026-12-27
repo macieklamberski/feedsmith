@@ -34,7 +34,9 @@ export const retrieveRatings: ParseUtilPartial<Array<MediaNs.Rating>> = (value) 
   // <media:adult>true</media:adult> → <media:rating scheme="urn:simple">adult</media:rating>
   // <media:adult>false</media:adult> → <media:rating scheme="urn:simple">nonadult</media:rating>
   if (value['media:adult']) {
-    const isAdult = parseBoolean(retrieveText(value['media:adult']))
+    const isAdult = parseSingularOf(value['media:adult'], (value) => {
+      return parseBoolean(retrieveText(value))
+    })
 
     const rating = {
       value: isAdult ? 'adult' : 'nonadult',

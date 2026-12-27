@@ -1,10 +1,12 @@
 import { decodeHTMLStrict } from 'entities'
 import type { XMLBuilder } from 'fast-xml-parser'
 import {
+  coerceArray,
   coerceBoolean,
   coerceNumber,
   coerceSingular,
   foldUri,
+  isAnyOf,
   isBoolean,
   isFiniteNumber,
   isJsonLike,
@@ -33,6 +35,8 @@ type NamespaceHooks = {
   transformAttributeName: (name: string) => string
   attributeValueProcessor: (attrName: string, value: unknown) => unknown
   updateTag: (tagName: string) => string
+  resolveOwnPrefix: (uri: string) => string
+  addOwnNames: (document: Unreliable, source: string) => Unreliable
 }
 
 type NamespaceHooksFactory = (document?: string) => NamespaceHooks
@@ -41,6 +45,8 @@ type NamespaceResolverOptions<T extends Record<string, Array<string>>> = {
   namespaceUris: T
   namespacePrefixes: Record<string, string>
   primaryNamespaces?: Array<keyof T>
+  stopNodes?: Array<string>
+  positionKey?: symbol
 }
 
 type GenerateXmlOptions = {
@@ -135,25 +141,50 @@ export const hasEntities = (text: string): boolean => {
 }
 
 const stripComments = (text: string): string => {
-  let currentIndex = text.indexOf(commentStartTag)
-
-  if (currentIndex === -1) {
-    return text
-  }
-
   let result = ''
   let lastIndex = 0
+  let commentIndex = text.indexOf(commentStartTag)
+  let cdataIndex = text.indexOf(cdataStartTag)
+  let cdataEndIndex = text.indexOf(cdataEndTag)
 
-  while (currentIndex !== -1) {
-    result += text.slice(lastIndex, currentIndex)
-    const endIndex = text.indexOf(commentEndTag, currentIndex + commentStartTag.length)
+  while (commentIndex !== -1 || cdataIndex !== -1) {
+    // Comment markers inside CDATA are character data, not XML comments.
+    if (commentIndex !== -1 && (cdataIndex === -1 || commentIndex < cdataIndex)) {
+      result += text.slice(lastIndex, commentIndex)
+      const endIndex = text.indexOf(commentEndTag, commentIndex + commentStartTag.length)
 
-    if (endIndex === -1) {
-      return text
+      if (endIndex === -1) {
+        return text
+      }
+
+      lastIndex = endIndex + commentEndTag.length
+
+      if (cdataIndex !== -1 && cdataIndex < lastIndex) {
+        cdataIndex = text.indexOf(cdataStartTag, lastIndex)
+      }
+      if (cdataEndIndex !== -1 && cdataEndIndex < lastIndex) {
+        cdataEndIndex = text.indexOf(cdataEndTag, lastIndex)
+      }
+      commentIndex = text.indexOf(commentStartTag, lastIndex)
+      continue
     }
 
-    lastIndex = endIndex + commentEndTag.length
-    currentIndex = text.indexOf(commentStartTag, lastIndex)
+    if (cdataEndIndex !== -1 && cdataEndIndex < cdataIndex + cdataStartTag.length) {
+      cdataEndIndex = text.indexOf(cdataEndTag, cdataIndex + cdataStartTag.length)
+    }
+
+    if (cdataEndIndex === -1) {
+      // Malformed CDATA: keep scanning the remainder as ordinary text.
+      cdataIndex = text.indexOf(cdataStartTag, cdataIndex + cdataStartTag.length)
+      continue
+    }
+
+    const nextIndex = cdataEndIndex + cdataEndTag.length
+    if (commentIndex !== -1 && commentIndex < nextIndex) {
+      commentIndex = text.indexOf(commentStartTag, nextIndex)
+    }
+    cdataIndex = text.indexOf(cdataStartTag, nextIndex)
+    cdataEndIndex = text.indexOf(cdataEndTag, nextIndex)
   }
 
   result += text.slice(lastIndex)
@@ -292,10 +323,6 @@ export const parseArray: ParseUtilExact<Array<Unreliable>> = (value) => {
     return
   }
 
-  if (value.length) {
-    return Array.from(value as Unreliable as ArrayLike<Unreliable>)
-  }
-
   const keys = Object.keys(value)
 
   if (keys.length === 0) {
@@ -347,7 +374,18 @@ export const parseSingular = <T>(value: T | Array<T>): T | undefined => {
 }
 
 export const parseSingularOf = <R>(value: Unreliable, parse: ParseUtilExact<R>): R | undefined => {
-  return parse(parseSingular(value))
+  if (!Array.isArray(value)) {
+    return parse(value)
+  }
+
+  for (const item of value) {
+    const parsed = parse(item)
+
+    // `<link xmlns="...atom" href="..."/>` holds no RSS link, so it never hides the one after it.
+    if (isPresent(parsed) || !item?.['@xmlns']) {
+      return parsed
+    }
+  }
 }
 
 export const parseCsvOf = <T>(
@@ -403,7 +441,17 @@ export const generateXmlStylesheet = (stylesheet: XmlStylesheet): string | undef
   return `<?xml-stylesheet${attributes}?>`
 }
 
-const aposEntityRegex = /&apos;/g
+// Matches the entities the builder writes, and first the places where one is the author's text: a
+// CDATA section, and a single-quoted attribute value in raw xhtml.
+const aposEntityRegex = /<!\[CDATA\[[\s\S]*?(?:\]\]>|$)|=\s*'[^'<]*'|&apos;/g
+// The characters XML 1.0 allows in no document, not even as a character reference.
+// See: https://www.w3.org/TR/xml/#charsets.
+// biome-ignore lint/suspicious/noControlCharactersInRegex: These characters are the ones replaced.
+const forbiddenCharsRegex = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g
+
+export const replaceForbiddenChars = (value: string): string => {
+  return value.replace(forbiddenCharsRegex, '\uFFFD')
+}
 
 export const generateXml = (
   builder: XMLBuilder,
@@ -413,8 +461,12 @@ export const generateXml = (
   let body = builder.build(value)
 
   if (body.includes('&apos;')) {
-    body = body.replace(aposEntityRegex, "'")
+    body = body.replace(aposEntityRegex, (match) => {
+      return match === '&apos;' ? "'" : match
+    })
   }
+
+  body = replaceForbiddenChars(body)
 
   let declaration = '<?xml version="1.0" encoding="utf-8"?>'
 
@@ -514,17 +566,16 @@ export const detectNamespaces = (value: unknown, recursive = false): Set<string>
     if (isPlainObject(current)) {
       // biome-ignore lint/suspicious/noForIn: Plain object; avoids per-call Object.keys allocation.
       for (const key in current) {
-        if (seenKeys?.has(key)) {
-          continue
-        }
+        // A repeated key adds no prefix of its own, but its value can still hold a new one.
+        if (!seenKeys?.has(key)) {
+          seenKeys?.add(key)
 
-        seenKeys?.add(key)
+          const keyWithoutAt = isXmlAttributeKey(key) ? key.slice(1) : key
+          const colonIndex = keyWithoutAt.indexOf(':')
 
-        const keyWithoutAt = isXmlAttributeKey(key) ? key.slice(1) : key
-        const colonIndex = keyWithoutAt.indexOf(':')
-
-        if (colonIndex > 0) {
-          namespaces.add(keyWithoutAt.slice(0, colonIndex))
+          if (colonIndex > 0) {
+            namespaces.add(keyWithoutAt.slice(0, colonIndex))
+          }
         }
 
         if (recursive) {
@@ -620,6 +671,25 @@ export const generateNamespaceAttrs = (
 }
 
 const reservedPrefixes = ['xmlns', 'xml']
+const plainNamespaces = ['rss', 'rss2']
+
+const openingTagRegex = /^<(?=([^\s/>]+))(?:[^>"']|"[^"]*"|'[^']*')*>/
+const closingTagRegex = /<!--[\s\S]*?(?:-->|$)|<!\[CDATA\[[\s\S]*?(?:\]\]>|$)|<\/([^\s>]+)/g
+const lineBreakRegex = /\r\n?/g
+
+// The element as a stop node gives it, with the text up to its own closing tag as the feed spells
+// it. Without that tag, as in a feed that is cut off, the parsed text stays.
+const toStopNode = (element: Unreliable, raw: string): Unreliable => {
+  const [openingTag = '', name = ''] = openingTagRegex.exec(raw) ?? []
+  const text = raw.slice(openingTag.length)
+  const closingTag = [...text.matchAll(closingTagRegex)].find((tag) => isAnyOf(tag[1], name))
+
+  if (!closingTag) {
+    return element
+  }
+
+  return { ...element, '#text': text.slice(0, closingTag.index).replace(lineBreakRegex, '\n') }
+}
 
 // Read from right after an `xmlns` token: an optional prefix, then the quoted value. An attribute
 // value cannot hold `<`, so a stray quote never reads past the next tag.
@@ -680,15 +750,19 @@ export const hasNamespaceDeclaration = (document: string, uris: Array<string>): 
 // right away. The one exception is an element that declares its own prefix: its name arrives before
 // its attributes, so updateTag renames it once more after they are read.
 //
-// A default `xmlns` renames nothing. Feeds that put another namespace's URI on the root still mean
-// plain RSS, Atom or RDF, and the end of a default declared below it is unknown here.
+// A default `xmlns` on the root renames nothing. Feeds that put another namespace's URI there still
+// mean plain RSS, Atom or RDF.
 //
-// The map is flat and first-wins: real feeds declare namespaces once, on the root, and re-binding a
-// prefix deeper in a document has no observed usage. Add scope tracking if such feeds ever appear.
+// An element below the root that declares a default namespace, as `<creator xmlns="...dc">`, keeps
+// its plain name and gets the prefixed one beside it, and so do its unprefixed children. Feeds put
+// such a declaration on plain RSS elements too, so the plain name has to stay readable.
+//
+// The prefix map is flat and first-wins: real feeds declare prefixes once, on the root, and
+// re-binding one deeper in a document has no observed usage.
 export const createNamespaceResolver = <T extends Record<string, Array<string>>>(
   options: NamespaceResolverOptions<T>,
 ): NamespaceHooksFactory => {
-  const { namespaceUris, namespacePrefixes, primaryNamespaces } = options
+  const { namespaceUris, namespacePrefixes, primaryNamespaces, stopNodes, positionKey } = options
 
   const exactPrefixes: Record<string, string> = Object.create(null)
   const foldedPrefixes: Record<string, string> = Object.create(null)
@@ -725,6 +799,61 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
     }
 
     return foldedPrefixes[folded]
+  }
+
+  const namespaceKeys = Object.keys(namespaceUris).map((key) => key.toLowerCase())
+
+  // Canonical prefix for a default namespace declared below the root, or an empty string for a
+  // primary or an unknown namespace, and for RSS itself, which no format reads by prefix. Some
+  // feeds write a prefix as the URI, as `<thumbnail xmlns="media">`.
+  const resolveOwnPrefix = (uri: string): string => {
+    const lowercased = uri.trim().toLowerCase()
+    const canonical = resolveUri(uri) ?? (namespaceKeys.includes(lowercased) ? lowercased : '')
+    const isPlain = plainNamespaces.includes(canonical) || primaryNamespaces?.includes(canonical)
+
+    return isPlain ? '' : canonical
+  }
+
+  const addPrefixedNames = (element: Unreliable, inheritedPrefix: string, source: string) => {
+    const prefixed: Record<string, Array<Unreliable>> = {}
+
+    for (const name of Object.keys(element)) {
+      if (isXmlAttributeKey(name) || name === '#text') {
+        continue
+      }
+
+      for (const item of coerceArray<Unreliable>(element[name])) {
+        const uri = item?.['@xmlns']
+        const prefix = isString(uri) ? resolveOwnPrefix(uri) : inheritedPrefix
+
+        if (prefix && !name.includes(':')) {
+          const prefixedName = `${prefix}:${name}`
+
+          if (!prefixed[prefixedName]) {
+            setKey(prefixed, prefixedName, [])
+          }
+
+          // The parser only saw the plain name, which the prefixed stop nodes never match.
+          const isStopNode = stopNodes?.includes(`*.${prefixedName}`)
+          const position = positionKey && isStopNode && item?.[positionKey]
+
+          prefixed[prefixedName].push(
+            position
+              ? toStopNode(item, source.slice(position.startIndex, position.endIndex))
+              : item,
+          )
+        }
+
+        if (isPlainObject(item)) {
+          addPrefixedNames(item, prefix, source)
+        }
+      }
+    }
+
+    // A copy the feed prefixed itself stays first, so a single value is still read from it.
+    for (const name of Object.keys(prefixed)) {
+      element[name] = [element[name] ?? [], prefixed[name]].flat()
+    }
   }
 
   // Far above the deepest alternate-prefix declaration observed in real feeds.
@@ -766,6 +895,8 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
     // Stays false while every declaration binds its conventional prefix, which keeps the per-tag
     // work at a single boolean check for the overwhelming majority of feeds.
     let hasRemapping = false
+    let tagsSeen = 0
+    let hasOwnNamespace = false
 
     const recordPrefix = (prefix: string, uri: string) => {
       if (!prefixMap.has(prefix)) {
@@ -827,6 +958,16 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
 
       const attrName = rawAttrName.toLowerCase()
 
+      if (attrName === 'xmlns') {
+        // A default declared below the root scopes to its own subtree, so addOwnNames handles it
+        // once the tree is complete.
+        if (tagsSeen > 1) {
+          hasOwnNamespace = true
+        }
+
+        return
+      }
+
       if (attrName.startsWith('xmlns:')) {
         const prefix = attrName.slice(6)
 
@@ -870,6 +1011,12 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
       return canonical ? `${canonical}:${local}` : local
     }
 
+    const transformTagName = (name: string) => {
+      tagsSeen++
+
+      return transformName(name)
+    }
+
     // The parser hands attribute names in with the `@` marker already applied.
     const transformAttributeName = (name: string) => `@${transformName(name.slice(1))}`
 
@@ -908,11 +1055,25 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
       return canonical ? `${canonical}:${local}` : local
     }
 
+    const addOwnNames = (document: Unreliable, source: string): Unreliable => {
+      if (hasOwnNamespace) {
+        for (const root of Object.values(document)) {
+          if (isPlainObject(root)) {
+            addPrefixedNames(root, '', source)
+          }
+        }
+      }
+
+      return document
+    }
+
     return {
-      transformTagName: transformName,
+      transformTagName,
       transformAttributeName,
       attributeValueProcessor,
       updateTag,
+      resolveOwnPrefix,
+      addOwnNames,
     }
   }
 }
