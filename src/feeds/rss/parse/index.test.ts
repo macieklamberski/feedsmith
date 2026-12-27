@@ -1260,6 +1260,7 @@ describe('parse', () => {
             <item>
               <title>Post</title>
               <creator xmlns="http://purl.org/dc/elements/1.1/">Ada <ada@example.com></creator>
+              <creator xmlns="http://purl.org/dc/elements/1.1/">Bob</creator>
               <guid>1</guid>
             </item>
           </channel>
@@ -1268,6 +1269,22 @@ describe('parse', () => {
       const expected = {
         title: 'Blog',
         items: [{ title: 'Post', dc: { creators: ['Ada <ada@example.com>'] } }],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should keep the parsed text of a creator with its own namespace that a cut off feed never closes', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>Blog</title>
+            <item>
+              <title>Post</title>
+              <creator xmlns="http://purl.org/dc/elements/1.1/">Ada <b>Lovelace</b> wrote`
+      const expected = {
+        title: 'Blog',
+        items: [{ title: 'Post', dc: { creators: ['Ada'] } }],
       }
 
       expect(parse(value)).toEqual(expected)

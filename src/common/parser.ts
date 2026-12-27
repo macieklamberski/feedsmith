@@ -3,6 +3,9 @@ import { namespacePrefixes, namespaceUris, parserConfig } from './config.js'
 import type { Unreliable } from './types.js'
 import { createNamespaceResolver } from './utils.js'
 
+const tagRegex = /<[a-z_]/i
+const defaultNamespaceRegex = /xmlns\s*=/i
+
 export type FeedParserOptions = {
   primaryNamespaces: Array<keyof typeof namespaceUris>
   stopNodes: Array<string>
@@ -18,26 +21,38 @@ export const createFeedParser = (options: FeedParserOptions): FeedParser => {
     namespacePrefixes,
     primaryNamespaces,
     stopNodes,
+    positionKey: XMLParser.getMetaDataSymbol() as symbol,
   })
 
   // Replaced per document, so the hooks below always read the declarations of the feed being parsed
   // and nothing survives into the next one.
   let namespaceOptions = createNamespaceOptions()
 
-  const parser = new XMLParser({
-    ...parserConfig,
-    stopNodes,
-    // addOwnNames reads the text of an element from the source at these positions.
-    captureMetaData: true,
-    transformTagName: (name) => namespaceOptions.transformTagName(name),
-    transformAttributeName: (name) => namespaceOptions.transformAttributeName(name),
-    attributeValueProcessor: (name, value) => namespaceOptions.attributeValueProcessor(name, value),
-    updateTag: (name) => namespaceOptions.updateTag(name),
-  })
+  const createParser = (captureMetaData: boolean) => {
+    return new XMLParser({
+      ...parserConfig,
+      stopNodes,
+      captureMetaData,
+      transformTagName: (name) => namespaceOptions.transformTagName(name),
+      transformAttributeName: (name) => namespaceOptions.transformAttributeName(name),
+      attributeValueProcessor: (name, value) =>
+        namespaceOptions.attributeValueProcessor(name, value),
+      updateTag: (name) => namespaceOptions.updateTag(name),
+    })
+  }
+
+  // Recording the position of every element is slow in a feed with CRLF line breaks, and only
+  // addOwnNames reads it.
+  const parser = createParser(false)
+  const positionParser = createParser(true)
 
   return (value) => {
     namespaceOptions = createNamespaceOptions(value)
 
-    return namespaceOptions.addOwnNames(parser.parse(value), value)
+    const rootEnd = value.indexOf('>', value.search(tagRegex))
+    const hasOwnNamespace = defaultNamespaceRegex.test(value.slice(rootEnd))
+    const document = (hasOwnNamespace ? positionParser : parser).parse(value)
+
+    return namespaceOptions.addOwnNames(document, value)
   }
 }

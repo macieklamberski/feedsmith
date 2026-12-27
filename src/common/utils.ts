@@ -1,11 +1,12 @@
 import { decodeHTMLStrict } from 'entities'
-import { type XMLBuilder, XMLParser } from 'fast-xml-parser'
+import type { XMLBuilder } from 'fast-xml-parser'
 import {
   coerceArray,
   coerceBoolean,
   coerceNumber,
   coerceSingular,
   foldUri,
+  isAnyOf,
   isBoolean,
   isFiniteNumber,
   isJsonLike,
@@ -44,6 +45,7 @@ type NamespaceResolverOptions<T extends Record<string, Array<string>>> = {
   namespacePrefixes: Record<string, string>
   primaryNamespaces?: Array<keyof T>
   stopNodes?: Array<string>
+  positionKey?: symbol
 }
 
 type GenerateXmlOptions = {
@@ -665,26 +667,23 @@ export const generateNamespaceAttrs = (
 
 const reservedPrefixes = ['xmlns', 'xml']
 const plainNamespaces = ['rss', 'rss2']
-const metaDataSymbol = XMLParser.getMetaDataSymbol() as symbol
 
 const openingTagRegex = /^<(?=([^\s/>]+))(?:[^>"']|"[^"]*"|'[^']*')*>/
+const closingTagRegex = /<!--[\s\S]*?(?:-->|$)|<!\[CDATA\[[\s\S]*?(?:\]\]>|$)|<\/([^\s>]+)/g
 const lineBreakRegex = /\r\n?/g
 
-// The element as a stop node gives it, with the text between its tags as the feed spells it.
-const retrieveRawElement = (element: Unreliable, source: string): Unreliable => {
-  const position = element?.[metaDataSymbol]
+// The element as a stop node gives it, with the text up to its own closing tag as the feed spells
+// it. Without that tag, as in a feed that is cut off, the parsed text stays.
+const toStopNode = (element: Unreliable, raw: string): Unreliable => {
+  const [openingTag = '', name = ''] = openingTagRegex.exec(raw) ?? []
+  const text = raw.slice(openingTag.length)
+  const closingTag = [...text.matchAll(closingTagRegex)].find((tag) => isAnyOf(tag[1], name))
 
-  if (!position) {
+  if (!closingTag) {
     return element
   }
 
-  const raw = source.slice(position.startIndex, position.endIndex)
-  const [openingTag = '', name = ''] = openingTagRegex.exec(raw) ?? []
-  const closingTag = raw.lastIndexOf(`</${name}`)
-  // `<Creator>` can close as `</creator>`, which the parser accepts.
-  const end = closingTag === -1 ? raw.lastIndexOf('</') : closingTag
-
-  return { ...element, '#text': raw.slice(openingTag.length, end).replace(lineBreakRegex, '\n') }
+  return { ...element, '#text': text.slice(0, closingTag.index).replace(lineBreakRegex, '\n') }
 }
 
 // Read from right after an `xmlns` token: an optional prefix, then the quoted value. An attribute
@@ -755,7 +754,7 @@ export const hasNamespaceDeclaration = (document: string, uris: Array<string>): 
 export const createNamespaceResolver = <T extends Record<string, Array<string>>>(
   options: NamespaceResolverOptions<T>,
 ): NamespaceHooksFactory => {
-  const { namespaceUris, namespacePrefixes, primaryNamespaces, stopNodes } = options
+  const { namespaceUris, namespacePrefixes, primaryNamespaces, stopNodes, positionKey } = options
 
   const exactPrefixes: Record<string, string> = Object.create(null)
   const foldedPrefixes: Record<string, string> = Object.create(null)
@@ -828,8 +827,13 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
 
           // The parser only saw the plain name, which the prefixed stop nodes never match.
           const isStopNode = stopNodes?.includes(`*.${prefixedName}`)
+          const position = positionKey && isStopNode && item?.[positionKey]
 
-          prefixed[prefixedName].push(isStopNode ? retrieveRawElement(item, source) : item)
+          prefixed[prefixedName].push(
+            position
+              ? toStopNode(item, source.slice(position.startIndex, position.endIndex))
+              : item,
+          )
         }
 
         if (isPlainObject(item)) {
