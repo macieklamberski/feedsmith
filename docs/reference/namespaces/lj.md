@@ -2,9 +2,9 @@
 title: "Reference: LiveJournal Namespace"
 ---
 
-# LiveJournal Namespace
+# LiveJournal Namespace Reference
 
-The LiveJournal namespace adds journal-specific metadata to RSS and Atom feeds: the journal's name, id and type on the channel, and the author's current mood and music, the entry's security level, the posting user and the reply count on each item. LiveJournal (and compatible platforms like Dreamwidth and Scribbld) emit these elements in their journal feeds.
+The LiveJournal namespace adds journal-specific metadata to RSS, Atom and RDF feeds: the journal's name, id and type on the channel, and the author's current mood and music, the entry's security level, the posting user and the reply count on each item. LiveJournal writes these elements in its journal feeds. Dreamwidth and Scribbld write them in their RSS feeds too.
 
 LiveJournal's Atom feeds declare a different URI and write the journal and the poster as attributes, `<lj:journal userid username type/>` and `<lj:poster user userid/>`. Both forms parse into the same properties, and each format is generated in its own form.
 
@@ -19,7 +19,7 @@ LiveJournal's Atom feeds declare a different URI and write the journal and the p
     </tr>
     <tr>
       <th>Specification</th>
-      <td><a href="https://github.com/apparentlymart/livejournal/blob/8c24ffae22479331728a543ca87b7d6d5d64be8b/cgi-bin/ljfeed.pl" target="_blank">LiveJournal feed generator source</a></td>
+      <td><a href="https://web.archive.org/web/20070819070010/http://www.livejournal.org:80/rss/lj/1.0/" target="_blank">LiveJournal RSS Module 1.0</a> (Web Archive)</td>
     </tr>
     <tr>
       <th>Prefix</th>
@@ -39,6 +39,13 @@ LiveJournal's Atom feeds declare a different URI and write the journal and the p
     </tr>
   </tbody>
 </table>
+
+The specification defines `lj:music` and `lj:mood`. The other elements and the Atom form are unofficial, inferred from live feeds:
+
+- `lj:journal`, `lj:journalid` and `lj:journaltype`
+- `lj:security`
+- `lj:poster`, `lj:posterid`, `lj:posterurl` and `lj:posteruserpic`
+- `lj:reply-count` and `lj:replycount`
 
 ## Types
 

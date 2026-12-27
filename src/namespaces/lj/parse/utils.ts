@@ -41,7 +41,7 @@ export const retrievePosterId: ParseUtilPartial<string> = (value) => {
   )
 }
 
-// Current LiveJournal writes lj:replycount. Older LiveJournal and Dreamwidth write lj:reply-count.
+// LiveJournal and Dreamwidth write lj:reply-count. Other feeds write lj:replycount.
 export const retrieveReplyCount: ParseUtilPartial<number> = (value) => {
   return (
     parseSingularOf(value['lj:replycount'], (value) => parseNumber(retrieveText(value))) ??

@@ -71,8 +71,8 @@ export const generateAtomFeed: GenerateUtil<LjNs.Feed> = (feed) => {
   return trimObject(value)
 }
 
-// LiveJournal's Atom feed carries none of the fields after lj:poster. They keep the RSS text form,
-// so generating Atom drops nothing.
+// LiveJournal's Atom feed carries lj:music as text and none of the other fields after lj:poster.
+// They keep the RSS text form, so generating Atom drops nothing.
 export const generateAtomEntry: GenerateUtil<LjNs.Item> = (item) => {
   if (!isPlainObject(item)) {
     return
