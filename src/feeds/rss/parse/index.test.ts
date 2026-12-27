@@ -1041,6 +1041,51 @@ describe('parse', () => {
 
         expect(parse(value)).toEqual(expected)
       })
+
+      const alternateUris = [
+        'http://purl.org/rss/2.0/modules/event/',
+        'http://web.resource.org/rss/1.0/modules/event/',
+      ]
+
+      it.each(alternateUris)('should parse ev elements declared with %s', (uri) => {
+        const value = `
+          <rss version="2.0" xmlns:event="${uri}">
+            <channel>
+              <title>Events</title>
+              <item>
+                <title>Seminar</title>
+                <event:startdate>2025-10-15T15:30:00-04:00</event:startdate>
+              </item>
+            </channel>
+          </rss>
+        `
+        const expected = {
+          title: 'Events',
+          items: [{ title: 'Seminar', ev: { startDate: '2025-10-15T15:30:00-04:00' } }],
+        }
+
+        expect(parse(value)).toEqual(expected)
+      })
+
+      it('should keep markup inside ev:location', () => {
+        const value = `
+          <rss version="2.0" xmlns:ev="http://purl.org/rss/1.0/modules/event/">
+            <channel>
+              <title>Events</title>
+              <item>
+                <title>Seminar</title>
+                <ev:location>Main Hall<br/>12 High St</ev:location>
+              </item>
+            </channel>
+          </rss>
+        `
+        const expected = {
+          title: 'Events',
+          items: [{ title: 'Seminar', ev: { location: 'Main Hall<br/>12 High St' } }],
+        }
+
+        expect(parse(value)).toEqual(expected)
+      })
     })
 
     it('should preserve HTML entities inside CDATA in content:encoded (RW-C01)', () => {
