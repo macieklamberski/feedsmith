@@ -264,6 +264,21 @@ describe('generate', () => {
     expect(generate(value)).toBe(expected)
   })
 
+  it('should write line breaks in an outline as character references', () => {
+    const value = {
+      body: { outlines: [{ text: 'Real World Fitness\nWeekly' }] },
+    }
+    const expected = `<?xml version="1.0" encoding="utf-8"?>
+<opml version="2.0">
+  <body>
+    <outline text="Real World Fitness&#10;Weekly"/>
+  </body>
+</opml>
+`
+
+    expect(generate(value)).toEqual(expected)
+  })
+
   it('should generate OPML with stylesheets', () => {
     const value = {
       body: {
