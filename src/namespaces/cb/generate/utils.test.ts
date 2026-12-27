@@ -821,12 +821,12 @@ describe('generateItem', () => {
     expect(generateItem(value)).toEqual(expected)
   })
 
-  it('should write a CDATA section as text when it holds an apostrophe entity', () => {
+  it('should keep a CDATA section with an apostrophe entity in custom child XML', () => {
     const value = {
       custom: '<contact><![CDATA[<b>it&apos;s</b>]]></contact>',
     }
     const expected = {
-      'cb:custom': '<contact>&lt;b&gt;it&amp;apos;s&lt;/b&gt;</contact>\n',
+      'cb:custom': '<contact><![CDATA[<b>it&apos;s</b>]]></contact>\n',
     }
 
     expect(generateItem(value)).toEqual(expected)
