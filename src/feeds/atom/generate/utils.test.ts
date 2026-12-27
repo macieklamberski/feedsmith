@@ -448,6 +448,21 @@ describe('generateLink', () => {
 })
 
 describe('generateAuthor', () => {
+  it('should skip activity namespace properties when Atom is used as a namespace', () => {
+    const value = {
+      name: 'balleyne',
+      activity: {
+        id: 'https://example.com/user/1',
+        objectType: 'http://activitystrea.ms/schema/1.0/person',
+      },
+    }
+    const expected = {
+      'atom:name': 'balleyne',
+    }
+
+    expect(generateAuthor(value, { prefix: 'atom:', asNamespace: true })).toEqual(expected)
+  })
+
   it('should generate person properties', () => {
     const value = {
       name: 'balleyne',

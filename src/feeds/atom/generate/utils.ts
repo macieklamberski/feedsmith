@@ -228,7 +228,7 @@ export const generateAuthor: GenerateUtil<AtomFeed.Author<DateLike>> = (author, 
 
   const value = {
     ...generatePerson(author, options),
-    ...generateActivityPerson(author.activity),
+    ...(options?.asNamespace ? undefined : generateActivityPerson(author.activity)),
   }
 
   return trimObject(value)

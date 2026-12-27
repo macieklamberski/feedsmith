@@ -34,6 +34,21 @@ describe('retrievePerson', () => {
     expect(retrievePerson(value)).toEqual(expected)
   })
 
+  it('should parse atom-prefixed id, summary and links', () => {
+    const value = {
+      'atom:id': { '#text': 'https://example.com/users/john' },
+      'atom:summary': { '#text': 'Writes about feeds.' },
+      'atom:link': { '@rel': 'avatar', '@href': 'https://example.com/john.jpg' },
+    }
+    const expected = {
+      id: 'https://example.com/users/john',
+      summary: { value: 'Writes about feeds.' },
+      links: [{ href: 'https://example.com/john.jpg', rel: 'avatar' }],
+    }
+
+    expect(retrievePerson(value, { prefix: 'atom:' })).toEqual(expected)
+  })
+
   it('should parse object type from CDATA', () => {
     const value = {
       'activity:object-type': { '#text': '<![CDATA[http://activitystrea.ms/schema/1.0/person]]>' },

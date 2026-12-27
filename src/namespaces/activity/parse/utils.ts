@@ -3,6 +3,7 @@ import type { DateAny, ParseUtilPartial } from '../../../common/types.js'
 import { parseArrayOf, parseSingularOf, parseString, retrieveText } from '../../../common/utils.js'
 import type { ParseUtilPartial as AtomParseUtilPartial } from '../../../feeds/atom/common/types.js'
 import {
+  createNamespaceGetter,
   parseEntry as parseAtomEntry,
   parseLink as parseAtomLink,
   parseText as parseAtomText,
@@ -17,10 +18,11 @@ export const retrievePerson: AtomParseUtilPartial<ActivityNs.Person<DateAny>> = 
     return
   }
 
+  const get = createNamespaceGetter(value, options?.prefix)
   const person = {
-    id: parseSingularOf(value.id, (value) => parseString(retrieveText(value))),
-    summary: parseSingularOf(value.summary, parseAtomText),
-    links: parseArrayOf(value.link, (value) => parseAtomLink(value, options)),
+    id: parseSingularOf(get('id'), (value) => parseString(retrieveText(value))),
+    summary: parseSingularOf(get('summary'), parseAtomText),
+    links: parseArrayOf(get('link'), (value) => parseAtomLink(value, options)),
     objectType: parseSingularOf(value['activity:object-type'], (value) =>
       parseString(retrieveText(value)),
     ),
