@@ -185,7 +185,7 @@ describe('parseCollection', () => {
     }
     const expected = {
       href: 'http://example.com/blog/edit/',
-      title: 'Blog Entries',
+      title: { value: 'Blog Entries' },
       accepts: ['image/png', 'image/jpeg'],
       categories: [{ fixed: true, categories: [{ term: 'news' }] }],
     }
@@ -209,7 +209,7 @@ describe('parseCollection', () => {
       title: 'Blog Entries',
     }
     const expected = {
-      title: 'Blog Entries',
+      title: { value: 'Blog Entries' },
     }
 
     expect(parseCollection(value)).toEqual(expected)
@@ -220,7 +220,7 @@ describe('parseCollection', () => {
       title: { '#text': '<![CDATA[Blog Entries]]>' },
     }
     const expected = {
-      title: 'Blog Entries',
+      title: { value: 'Blog Entries' },
     }
 
     expect(parseCollection(value)).toEqual(expected)
@@ -231,7 +231,43 @@ describe('parseCollection', () => {
       title: { '#text': 'News &amp; Views' },
     }
     const expected = {
-      title: 'News & Views',
+      title: { value: 'News & Views' },
+    }
+
+    expect(parseCollection(value)).toEqual(expected)
+  })
+
+  it('should parse title of type text', () => {
+    const value = {
+      title: { '#text': 'Blog Entries', '@type': 'text' },
+    }
+    const expected = {
+      title: { value: 'Blog Entries', type: 'text' },
+    }
+
+    expect(parseCollection(value)).toEqual(expected)
+  })
+
+  it('should parse title of type html', () => {
+    const value = {
+      title: { '#text': '&lt;b&gt;Blog&lt;/b&gt; Entries', '@type': 'html' },
+    }
+    const expected = {
+      title: { value: '<b>Blog</b> Entries', type: 'html' },
+    }
+
+    expect(parseCollection(value)).toEqual(expected)
+  })
+
+  it('should parse title of type xhtml', () => {
+    const value = {
+      title: {
+        '#text': '<div xmlns="http://www.w3.org/1999/xhtml"><b>Blog</b> Entries</div>',
+        '@type': 'xhtml',
+      },
+    }
+    const expected = {
+      title: { value: '<b>Blog</b> Entries', type: 'xhtml' },
     }
 
     expect(parseCollection(value)).toEqual(expected)
@@ -259,12 +295,12 @@ describe('parseCollection', () => {
     expect(parseCollection(value)).toEqual(expected)
   })
 
-  it('should skip empty accept values', () => {
+  it('should keep empty accept as an empty string', () => {
     const value = {
-      'app:accept': ['', 'image/png'],
+      'app:accept': '',
     }
     const expected = {
-      accepts: ['image/png'],
+      accepts: [''],
     }
 
     expect(parseCollection(value)).toEqual(expected)
@@ -274,7 +310,6 @@ describe('parseCollection', () => {
     const value = {
       '@href': '   ',
       title: '   ',
-      'app:accept': '   ',
     }
 
     expect(parseCollection(value)).toBeUndefined()
@@ -438,16 +473,18 @@ describe('retrieveFeed', () => {
       },
     }
     const expected = {
-      collection: {
-        href: 'http://example.com/blog/edit/',
-        title: 'Blog Entries',
-      },
+      collections: [
+        {
+          href: 'http://example.com/blog/edit/',
+          title: { value: 'Blog Entries' },
+        },
+      ],
     }
 
     expect(retrieveFeed(value)).toEqual(expected)
   })
 
-  it('should use the first collection when multiple are present', () => {
+  it('should parse multiple collections', () => {
     const value = {
       'app:collection': [
         { '@href': 'http://example.com/blog/edit/' },
@@ -455,9 +492,10 @@ describe('retrieveFeed', () => {
       ],
     }
     const expected = {
-      collection: {
-        href: 'http://example.com/blog/edit/',
-      },
+      collections: [
+        { href: 'http://example.com/blog/edit/' },
+        { href: 'http://example.com/blog/media/' },
+      ],
     }
 
     expect(retrieveFeed(value)).toEqual(expected)

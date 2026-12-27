@@ -158,13 +158,13 @@ describe('generateCollection', () => {
   it('should generate collection with all properties', () => {
     const value = {
       href: 'http://example.com/blog/edit/',
-      title: 'Blog Entries',
+      title: { value: 'Blog Entries' },
       accepts: ['image/png', 'image/jpeg'],
       categories: [{ fixed: true, categories: [{ term: 'news' }] }],
     }
     const expected = {
       '@href': 'http://example.com/blog/edit/',
-      title: 'Blog Entries',
+      title: { '#text': 'Blog Entries' },
       'app:accept': ['image/png', 'image/jpeg'],
       'app:categories': [{ '@fixed': 'yes', category: [{ '@term': 'news' }] }],
     }
@@ -185,7 +185,7 @@ describe('generateCollection', () => {
 
   it('should wrap title with special characters in CDATA', () => {
     const value = {
-      title: 'News & Views',
+      title: { value: 'News & Views' },
     }
     const expected = {
       title: { '#cdata': 'News & Views' },
@@ -194,12 +194,48 @@ describe('generateCollection', () => {
     expect(generateCollection(value)).toEqual(expected)
   })
 
-  it('should skip empty accept values', () => {
+  it('should generate title of type text', () => {
     const value = {
-      accepts: ['', 'image/png'],
+      title: { value: 'Blog Entries', type: 'text' },
     }
     const expected = {
-      'app:accept': ['image/png'],
+      title: { '#text': 'Blog Entries', '@type': 'text' },
+    }
+
+    expect(generateCollection(value)).toEqual(expected)
+  })
+
+  it('should generate title of type html', () => {
+    const value = {
+      title: { value: '<b>Blog</b> Entries', type: 'html' },
+    }
+    const expected = {
+      title: { '#cdata': '<b>Blog</b> Entries', '@type': 'html' },
+    }
+
+    expect(generateCollection(value)).toEqual(expected)
+  })
+
+  it('should generate title of type xhtml', () => {
+    const value = {
+      title: { value: '<b>Blog</b> Entries', type: 'xhtml' },
+    }
+    const expected = {
+      title: {
+        '#text': '<div xmlns="http://www.w3.org/1999/xhtml"><b>Blog</b> Entries</div>\n',
+        '@type': 'xhtml',
+      },
+    }
+
+    expect(generateCollection(value)).toEqual(expected)
+  })
+
+  it('should keep empty accept values', () => {
+    const value = {
+      accepts: [''],
+    }
+    const expected = {
+      'app:accept': [''],
     }
 
     expect(generateCollection(value)).toEqual(expected)
@@ -208,8 +244,7 @@ describe('generateCollection', () => {
   it('should return undefined for empty strings', () => {
     const value = {
       href: '',
-      title: '',
-      accepts: [''],
+      title: { value: '' },
     }
 
     expect(generateCollection(value)).toBeUndefined()
@@ -378,16 +413,37 @@ describe('generateEntry', () => {
 describe('generateFeed', () => {
   it('should generate feed with collection', () => {
     const value = {
-      collection: {
-        href: 'http://example.com/blog/edit/',
-        title: 'Blog Entries',
-      },
+      collections: [
+        {
+          href: 'http://example.com/blog/edit/',
+          title: { value: 'Blog Entries' },
+        },
+      ],
     }
     const expected = {
-      'app:collection': {
-        '@href': 'http://example.com/blog/edit/',
-        title: 'Blog Entries',
-      },
+      'app:collection': [
+        {
+          '@href': 'http://example.com/blog/edit/',
+          title: { '#text': 'Blog Entries' },
+        },
+      ],
+    }
+
+    expect(generateFeed(value)).toEqual(expected)
+  })
+
+  it('should generate feed with multiple collections', () => {
+    const value = {
+      collections: [
+        { href: 'http://example.com/blog/edit/' },
+        { href: 'http://example.com/blog/media/' },
+      ],
+    }
+    const expected = {
+      'app:collection': [
+        { '@href': 'http://example.com/blog/edit/' },
+        { '@href': 'http://example.com/blog/media/' },
+      ],
     }
 
     expect(generateFeed(value)).toEqual(expected)
@@ -395,7 +451,7 @@ describe('generateFeed', () => {
 
   it('should return undefined for empty collection', () => {
     const value = {
-      collection: {},
+      collections: [{}],
     }
 
     expect(generateFeed(value)).toBeUndefined()

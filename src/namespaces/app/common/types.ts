@@ -1,4 +1,5 @@
 import type { Requirable, Strict } from '../../../common/types.js'
+import type { AtomFeed } from '../../../feeds/atom/common/types.js'
 
 // #region reference
 export namespace AppNs {
@@ -25,7 +26,7 @@ export namespace AppNs {
   export type Collection<TStrict extends boolean = false> = Strict<
     {
       href: Requirable<string> // Required in spec
-      title: Requirable<string> // Required in spec
+      title: Requirable<AtomFeed.Text> // Required in spec
       accepts?: Array<string>
       categories?: Array<Categories<TStrict>>
     },
@@ -38,7 +39,7 @@ export namespace AppNs {
   }
 
   export type Feed<TStrict extends boolean = false> = {
-    collection?: Collection<TStrict>
+    collections?: Array<Collection<TStrict>>
   }
 }
 // #endregion reference

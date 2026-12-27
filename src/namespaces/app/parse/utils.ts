@@ -8,6 +8,7 @@ import {
   parseYesNoBoolean,
   retrieveText,
 } from '../../../common/utils.js'
+import { parseText } from '../../../feeds/atom/parse/utils.js'
 import type { AppNs } from '../common/types.js'
 
 export const parseControl: ParseUtilPartial<AppNs.Control> = (value) => {
@@ -60,8 +61,17 @@ export const parseCollection: ParseUtilPartial<AppNs.Collection> = (value) => {
 
   const collection = {
     href: parseString(value['@href']),
-    title: parseSingularOf(value.title, (value) => parseString(retrieveText(value))),
-    accepts: parseArrayOf(value['app:accept'], (value) => parseString(retrieveText(value))),
+    title: parseSingularOf(value.title, parseText),
+    accepts: parseArrayOf(value['app:accept'], (value) => {
+      const text = retrieveText(value)
+
+      // RFC 5023 §8.3.4: an empty app:accept means the collection accepts no new entries.
+      if (typeof text === 'string' && text.trim() === '') {
+        return ''
+      }
+
+      return parseString(text)
+    }),
     categories: parseArrayOf(value['app:categories'], parseCategories),
   }
 
@@ -92,7 +102,7 @@ export const retrieveFeed: ParseUtilPartial<AppNs.Feed> = (value) => {
   }
 
   const feed = {
-    collection: parseSingularOf(value['app:collection'], parseCollection),
+    collections: parseArrayOf(value['app:collection'], parseCollection),
   }
 
   return trimObject(feed)

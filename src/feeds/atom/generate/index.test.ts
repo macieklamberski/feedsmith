@@ -772,6 +772,11 @@ describe('generate', () => {
         totalResults: 1000,
         startIndex: 0,
         itemsPerPage: 10,
+        link: {
+          href: 'http://example.com/opensearchdescription.xml',
+          rel: 'search',
+          type: 'application/opensearchdescription+xml',
+        },
       },
     }
     const expected = `<?xml version="1.0" encoding="utf-8"?>
@@ -782,6 +787,52 @@ describe('generate', () => {
   <opensearch:totalResults>1000</opensearch:totalResults>
   <opensearch:startIndex>0</opensearch:startIndex>
   <opensearch:itemsPerPage>10</opensearch:itemsPerPage>
+  <opensearch:link href="http://example.com/opensearchdescription.xml" rel="search" type="application/opensearchdescription+xml"/>
+</feed>
+`
+
+    expect(generate(value)).toEqual(expected)
+  })
+
+  it('should generate Atom feed with prism namespace', () => {
+    const value = {
+      id: 'https://example.com/feed',
+      title: { value: 'Journal of Examples' },
+      updated: new Date('2024-01-10T12:00:00Z'),
+      prism: {
+        publicationName: 'Journal of Examples',
+        issn: '1100-9233',
+      },
+      entries: [
+        {
+          id: 'https://example.com/articles/1',
+          title: { value: 'Example Article' },
+          updated: new Date('2024-01-10T12:00:00Z'),
+          prism: {
+            volume: '24',
+            number: '6',
+            startingPage: '975',
+            endingPage: '986',
+          },
+        },
+      ],
+    }
+    const expected = `<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:prism="http://prismstandard.org/namespaces/basic/3.0/">
+  <id>https://example.com/feed</id>
+  <title>Journal of Examples</title>
+  <updated>2024-01-10T12:00:00.000Z</updated>
+  <prism:publicationName>Journal of Examples</prism:publicationName>
+  <prism:issn>1100-9233</prism:issn>
+  <entry>
+    <id>https://example.com/articles/1</id>
+    <title>Example Article</title>
+    <updated>2024-01-10T12:00:00.000Z</updated>
+    <prism:volume>24</prism:volume>
+    <prism:number>6</prism:number>
+    <prism:startingPage>975</prism:startingPage>
+    <prism:endingPage>986</prism:endingPage>
+  </entry>
 </feed>
 `
 
@@ -977,21 +1028,28 @@ describe('generate', () => {
       title: { value: 'My Blog' },
       updated: new Date('2024-03-15T16:00:00Z'),
       app: {
-        collection: {
-          href: 'http://example.com/blog/edit/',
-          title: 'Blog Entries',
-          accepts: ['image/png', 'image/jpeg'],
-          categories: [
-            {
-              fixed: true,
-              scheme: 'http://example.com/cats',
-              categories: [{ term: 'news', label: 'News' }],
-            },
-            {
-              href: 'http://example.com/blog/categories',
-            },
-          ],
-        },
+        collections: [
+          {
+            href: 'http://example.com/blog/edit/',
+            title: { value: 'Blog Entries' },
+            accepts: ['image/png', 'image/jpeg'],
+            categories: [
+              {
+                fixed: true,
+                scheme: 'http://example.com/cats',
+                categories: [{ term: 'news', label: 'News' }],
+              },
+              {
+                href: 'http://example.com/blog/categories',
+              },
+            ],
+          },
+          {
+            href: 'http://example.com/blog/comments/',
+            title: { value: '<b>Comments</b>', type: 'xhtml' },
+            accepts: [''],
+          },
+        ],
       },
     }
     const expected = `<?xml version="1.0" encoding="utf-8"?>
@@ -1007,6 +1065,12 @@ describe('generate', () => {
       <category term="news" label="News"/>
     </app:categories>
     <app:categories href="http://example.com/blog/categories"/>
+  </app:collection>
+  <app:collection href="http://example.com/blog/comments/">
+    <title type="xhtml">
+<div xmlns="http://www.w3.org/1999/xhtml"><b>Comments</b></div>
+    </title>
+    <app:accept/>
   </app:collection>
 </feed>
 `
@@ -1100,6 +1164,7 @@ describe('generate', () => {
           pingback: {
             server: 'https://example.com/xmlrpc.php',
             target: 'https://example.net/article',
+            abouts: ['https://example.org/post/1', 'https://example.org/post/2'],
           },
         },
       ],
@@ -1116,6 +1181,8 @@ describe('generate', () => {
     <updated>2024-01-05T10:30:00.000Z</updated>
     <pingback:server>https://example.com/xmlrpc.php</pingback:server>
     <pingback:target>https://example.net/article</pingback:target>
+    <pingback:about>https://example.org/post/1</pingback:about>
+    <pingback:about>https://example.org/post/2</pingback:about>
   </entry>
 </feed>
 `
