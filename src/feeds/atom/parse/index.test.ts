@@ -383,6 +383,70 @@ describe('parse', () => {
       expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
     })
 
+    it('should throw MalformedError for several feed links that are never closed', () => {
+      const value = `
+        <?xml version="1.0"?>
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <title>Example</title>
+          <link href="https://example.com/feed" rel="self">
+          <link href="https://example.com/" rel="alternate">
+          <link href="https://example.com/hub" rel="hub">
+          <entry>
+            <title>First entry</title>
+          </entry>
+        </feed>
+      `
+      const throwing = () => parse(value)
+
+      expect(throwing).toThrowError(MalformedError)
+      expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
+    })
+
+    it('should throw MalformedError for unclosed entry links after a closed one', () => {
+      const value = `
+        <?xml version="1.0"?>
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <title>Example</title>
+          <entry>
+            <link href="https://example.com/first" />
+            <link href="https://example.com/first.jpg" rel="enclosure">
+            <link href="https://example.com/first/comments" rel="replies">
+            <title>First entry</title>
+          </entry>
+          <entry>
+            <title>Second entry</title>
+          </entry>
+        </feed>
+      `
+      const throwing = () => parse(value)
+
+      expect(throwing).toThrowError(MalformedError)
+      expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
+    })
+
+    it('should throw MalformedError for source links that are never closed', () => {
+      const value = `
+        <?xml version="1.0"?>
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <title>Example</title>
+          <entry>
+            <source>
+              <link href="https://example.org/feed" rel="self">
+              <link href="https://example.org/" rel="alternate">
+            </source>
+            <title>First entry</title>
+          </entry>
+          <entry>
+            <title>Second entry</title>
+          </entry>
+        </feed>
+      `
+      const throwing = () => parse(value)
+
+      expect(throwing).toThrowError(MalformedError)
+      expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
+    })
+
     it('should accept a closed link that holds Atom elements', () => {
       const value = `
         <?xml version="1.0"?>

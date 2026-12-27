@@ -607,16 +607,21 @@ export const parseFeed: ParseUtilPartial<AtomFeed.Feed<DateAny>> = (value, optio
   return trimObject(feed)
 }
 
-// The parser pairs tags by order alone, so after a link that is never closed the next entry ends up
-// inside that link or inside the entry holding it.
+const holdsEntry = (value: Unreliable): boolean => {
+  const links = parseArrayOf(value?.link, (link) => link) ?? []
+  const sources = parseArrayOf(value?.source, (source) => source) ?? []
+
+  return isPresent(value?.entry) || [...links, ...sources].some(holdsEntry)
+}
+
+// The parser pairs tags by order alone, so links that are never closed nest in each other, and the
+// next entry ends up inside one of them or inside the entry or source holding them.
 export const hasUnclosedLink = (value: Unreliable): boolean => {
   const feed = parseSingular(value?.feed)
   const links = parseArrayOf(feed?.link, (link) => link) ?? []
   const entries = parseArrayOf(feed?.entry, (entry) => entry) ?? []
 
-  return [...links, ...entries].some((element) => {
-    return isPresent(element.entry) || isPresent(parseSingular(element.link)?.entry)
-  })
+  return [...links, ...entries].some(holdsEntry)
 }
 
 export const retrieveFeed: ParseUtilPartial<AtomFeed.Feed<DateAny>> = (value, options) => {
