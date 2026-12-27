@@ -398,6 +398,32 @@ describe('parse', () => {
     expect(parse(value)).toEqual(expected)
   })
 
+  it('should parse opds namespace inside a feed link', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <feed xmlns="http://www.w3.org/2005/Atom" xmlns:opds="http://opds-spec.org/2010/catalog">
+        <title>Catalog</title>
+        <id>urn:catalog</id>
+        <link href="https://example.com/subscribe" rel="http://opds-spec.org/acquisition/subscribe">
+          <opds:price currencycode="USD">9.99</opds:price>
+        </link>
+      </feed>
+    `
+    const expected = {
+      title: { value: 'Catalog' },
+      id: 'urn:catalog',
+      links: [
+        {
+          href: 'https://example.com/subscribe',
+          rel: 'http://opds-spec.org/acquisition/subscribe',
+          opds: { prices: [{ value: 9.99, currencyCode: 'USD' }] },
+        },
+      ],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   it('should parse opds namespace inside an entry source link', () => {
     const value = `
       <?xml version="1.0" encoding="UTF-8"?>
