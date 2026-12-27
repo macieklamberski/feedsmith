@@ -1308,6 +1308,20 @@ describe('parseSource', () => {
     expect(parseSource(value)).toEqual(expected)
   })
 
+  it('should ignore the fa namespace when used as a namespace', () => {
+    const value = {
+      'atom:id': 'https://example.com',
+      'fa:max-age': '10800000',
+    }
+    const options = {
+      prefix: 'atom:',
+      asNamespace: true,
+    }
+    const expected = { id: 'https://example.com' }
+
+    expect(parseSource(value, options)).toEqual(expected)
+  })
+
   it('should handle coercible values', () => {
     const value = {
       id: { '#text': '123' },
