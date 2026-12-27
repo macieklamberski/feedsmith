@@ -431,6 +431,7 @@ export const retrieveEntry: ParseUtilPartial<GdNs.Entry<DateAny>, ParseOptions> 
   }
 
   const entry = {
+    etag: parseString(value['@gd:etag']),
     comments: parseSingularOf(value['gd:comments'], (value) => parseComments(value, options)),
     // A marker element: its presence alone marks the entry deleted.
     deleted: value['gd:deleted'] !== undefined ? true : undefined,
@@ -480,6 +481,7 @@ export const retrieveFeed: ParseUtilPartial<GdNs.Feed<DateAny>, ParseOptions> = 
   }
 
   const feed = {
+    etag: parseString(value['@gd:etag']),
     wheres: parseArrayOf(value['gd:where'], (value) => parseWhere(value, options)),
   }
 

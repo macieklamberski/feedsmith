@@ -557,6 +557,7 @@ export const generateEntry: GenerateUtil<GdNs.Entry<DateLike>> = (entry) => {
   }
 
   const value = {
+    '@gd:etag': generatePlainString(entry.etag),
     'gd:comments': generateComments(entry.comments),
     'gd:deleted': entry.deleted ? '' : undefined,
     'gd:email': trimArray(entry.emails, generateEmail),
@@ -596,6 +597,7 @@ export const generateFeed: GenerateUtil<GdNs.Feed<DateLike>> = (feed) => {
   }
 
   const value = {
+    '@gd:etag': generatePlainString(feed.etag),
     'gd:where': trimArray(feed.wheres, generateWhere),
   }
 

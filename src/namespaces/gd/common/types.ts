@@ -226,6 +226,7 @@ export namespace GdNs {
   }
 
   export type Entry<TDate, TStrict extends boolean = false> = {
+    etag?: string
     comments?: Comments<TDate, TStrict>
     deleted?: boolean
     emails?: Array<Email<TStrict>>
@@ -256,6 +257,7 @@ export namespace GdNs {
   }
 
   export type Feed<TDate, TStrict extends boolean = false> = {
+    etag?: string
     wheres?: Array<Where<TDate, TStrict>>
   }
 }

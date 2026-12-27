@@ -428,6 +428,37 @@ describe('parse', () => {
     expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
   })
 
+  it('should parse gd:etag on a feed and an entry', () => {
+    const value = `
+      <feed xmlns="http://www.w3.org/2005/Atom" xmlns:gd="http://schemas.google.com/g/2005" gd:etag="W/&quot;C0QBRXcycSp7ImA9WxRVFUk.&quot;">
+        <id>https://example.com/feed</id>
+        <title>Example</title>
+        <updated>2024-01-10T12:00:00.000Z</updated>
+        <entry gd:etag="W/&quot;C0QBRXcycSp7ImA9WxRVGUo.&quot;">
+          <id>https://example.com/entry</id>
+          <title>First entry</title>
+          <updated>2024-01-05T10:30:00.000Z</updated>
+        </entry>
+      </feed>
+    `
+    const expected = {
+      id: 'https://example.com/feed',
+      title: { value: 'Example' },
+      updated: '2024-01-10T12:00:00.000Z',
+      entries: [
+        {
+          id: 'https://example.com/entry',
+          title: { value: 'First entry' },
+          updated: '2024-01-05T10:30:00.000Z',
+          gd: { etag: 'W/"C0QBRXcycSp7ImA9WxRVGUo."' },
+        },
+      ],
+      gd: { etag: 'W/"C0QBRXcycSp7ImA9WxRVFUk."' },
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   describe('error types', () => {
     it('should throw DetectError for non-feed input', () => {
       const throwing = () => parse('not a feed')

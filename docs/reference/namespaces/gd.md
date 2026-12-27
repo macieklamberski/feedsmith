@@ -33,6 +33,8 @@ The Google Data namespace carries the contact, event and message elements of the
 
 The `xml` field of `gd:extendedProperty` holds its child XML as a raw string. It is generated only when it is well-formed and uses no entity XML cannot resolve. When you write XML into it, declare every prefix it uses inside that XML.
 
+`etag` holds the `gd:etag` attribute of the feed and of an entry, with its quotes. The [protocol reference](https://developers.google.com/gdata/docs/2.0/reference#ResourceVersioning) defines it.
+
 ## Unofficial Parts
 
 These parts are not read from the reference:

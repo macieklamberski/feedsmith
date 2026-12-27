@@ -1188,6 +1188,17 @@ describe('retrievePerson', () => {
 })
 
 describe('retrieveEntry', () => {
+  it('should parse etag with its quotes', () => {
+    const value = {
+      '@gd:etag': 'W/&quot;C0QBRXcycSp7ImA9WxRVFUk.&quot;',
+    }
+    const expected = {
+      etag: 'W/"C0QBRXcycSp7ImA9WxRVFUk."',
+    }
+
+    expect(retrieveEntry(value)).toEqual(expected)
+  })
+
   it('should parse Blogger comment extended properties', () => {
     const value = {
       'gd:extendedproperty': [
@@ -1426,6 +1437,17 @@ describe('retrieveEntry', () => {
 })
 
 describe('retrieveFeed', () => {
+  it('should parse etag with its quotes', () => {
+    const value = {
+      '@gd:etag': 'W/&quot;C0QBRXcycSp7ImA9WxRVFUk.&quot;',
+    }
+    const expected = {
+      etag: 'W/"C0QBRXcycSp7ImA9WxRVFUk."',
+    }
+
+    expect(retrieveFeed(value)).toEqual(expected)
+  })
+
   it('should parse feed-level where', () => {
     const value = {
       'gd:where': { '@valuestring': 'Google Cafeteria (Building 40)' },

@@ -1190,6 +1190,17 @@ describe('generatePerson', () => {
 })
 
 describe('generateEntry', () => {
+  it('should generate etag', () => {
+    const value = {
+      etag: 'W/"C0QBRXcycSp7ImA9WxRVFUk."',
+    }
+    const expected = {
+      '@gd:etag': 'W/"C0QBRXcycSp7ImA9WxRVFUk."',
+    }
+
+    expect(generateEntry(value)).toEqual(expected)
+  })
+
   it('should generate entry with all properties', () => {
     const value = {
       comments: { feedLink: { href: 'https://example.com/posts/1/comments' } },
@@ -1292,6 +1303,17 @@ describe('generateEntry', () => {
 })
 
 describe('generateFeed', () => {
+  it('should generate etag', () => {
+    const value = {
+      etag: 'W/"C0QBRXcycSp7ImA9WxRVFUk."',
+    }
+    const expected = {
+      '@gd:etag': 'W/"C0QBRXcycSp7ImA9WxRVFUk."',
+    }
+
+    expect(generateFeed(value)).toEqual(expected)
+  })
+
   it('should generate feed-level where', () => {
     const value = {
       wheres: [{ valueString: 'Google Cafeteria (Building 40)' }],

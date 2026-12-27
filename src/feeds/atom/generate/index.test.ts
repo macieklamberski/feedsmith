@@ -1230,6 +1230,37 @@ describe('generate', () => {
     expect(generate(value)).toEqual(expected)
   })
 
+  it('should generate gd:etag on a feed and an entry', () => {
+    const value = {
+      id: 'https://example.com/feed',
+      title: { value: 'Example' },
+      updated: new Date('2024-01-10T12:00:00.000Z'),
+      entries: [
+        {
+          id: 'https://example.com/entry',
+          title: { value: 'First entry' },
+          updated: new Date('2024-01-05T10:30:00.000Z'),
+          gd: { etag: 'W/"C0QBRXcycSp7ImA9WxRVGUo."' },
+        },
+      ],
+      gd: { etag: 'W/"C0QBRXcycSp7ImA9WxRVFUk."' },
+    }
+    const expected = `<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:gd="http://schemas.google.com/g/2005" gd:etag="W/&quot;C0QBRXcycSp7ImA9WxRVFUk.&quot;">
+  <id>https://example.com/feed</id>
+  <title>Example</title>
+  <updated>2024-01-10T12:00:00.000Z</updated>
+  <entry gd:etag="W/&quot;C0QBRXcycSp7ImA9WxRVGUo.&quot;">
+    <id>https://example.com/entry</id>
+    <title>First entry</title>
+    <updated>2024-01-05T10:30:00.000Z</updated>
+  </entry>
+</feed>
+`
+
+    expect(generate(value)).toEqual(expected)
+  })
+
   it('should generate Atom feed with raw child XML in gd extended properties', () => {
     // Constructed specimen: no sampled feed carries child XML in gd:extendedProperty.
     const value = {
