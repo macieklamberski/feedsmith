@@ -944,6 +944,45 @@ describe('generate', () => {
     expect(generate(value)).toEqual(expected)
   })
 
+  it('should declare the thr namespace when only a later link uses it', () => {
+    const value = {
+      id: 'https://example.com/feed',
+      title: { value: 'Example Feed' },
+      updated: new Date('2023-03-15T12:00:00Z'),
+      links: [{ href: 'https://example.com/' }],
+      entries: [
+        {
+          id: 'https://example.com/entry/1',
+          title: { value: 'Discussion post' },
+          updated: new Date('2023-03-15T12:00:00Z'),
+          links: [
+            {
+              href: 'https://example.com/entry/1#comments',
+              rel: 'replies',
+              thr: { count: 3 },
+            },
+          ],
+        },
+      ],
+    }
+    const expected = `<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:thr="http://purl.org/syndication/thread/1.0">
+  <id>https://example.com/feed</id>
+  <link href="https://example.com/"/>
+  <title>Example Feed</title>
+  <updated>2023-03-15T12:00:00.000Z</updated>
+  <entry>
+    <id>https://example.com/entry/1</id>
+    <link href="https://example.com/entry/1#comments" rel="replies" thr:count="3"/>
+    <title>Discussion post</title>
+    <updated>2023-03-15T12:00:00.000Z</updated>
+  </entry>
+</feed>
+`
+
+    expect(generate(value)).toEqual(expected)
+  })
+
   it('should generate Atom feed with app namespace', () => {
     const value = {
       id: 'http://example.com/blog',
