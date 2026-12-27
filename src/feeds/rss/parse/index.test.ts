@@ -2987,6 +2987,35 @@ describe('parse', () => {
 
         expect(parse(value)).toEqual(expected)
       })
+
+      it('should keep markup raw inside castbox elements', () => {
+        const value = `
+          <?xml version="1.0" encoding="UTF-8"?>
+          <rss version="2.0" xmlns:castbox="http://castbox.fm/dtds/podcast-1.0.dtd">
+            <channel>
+              <title>Podcast</title>
+              <castbox:uid>17834af7<b>8de544b6</b></castbox:uid>
+              <castbox:pid>1318<b>014</b></castbox:pid>
+              <castbox:type><b>private</b></castbox:type>
+              <item>
+                <title>Episode</title>
+                <castbox:tid>90<b>123456</b></castbox:tid>
+              </item>
+            </channel>
+          </rss>
+        `
+        const expected = {
+          title: 'Podcast',
+          castbox: {
+            uid: '17834af7<b>8de544b6</b>',
+            pid: '1318<b>014</b>',
+            type: '<b>private</b>',
+          },
+          items: [{ title: 'Episode', castbox: { tid: '90<b>123456</b>' } }],
+        }
+
+        expect(parse(value)).toEqual(expected)
+      })
     })
 
     describe('partial attributes', () => {
