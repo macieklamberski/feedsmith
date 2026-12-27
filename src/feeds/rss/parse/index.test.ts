@@ -4819,6 +4819,38 @@ describe('parse', () => {
       expect(parse(value, { parseDateFn: (raw) => new Date(raw) })).toEqual(expected)
     })
 
+    it('should apply custom parseDateFn to image namespace dates', () => {
+      const value = `
+        <?xml version="1.0" encoding="UTF-8"?>
+        <rss
+          version="2.0"
+          xmlns:dc="http://purl.org/dc/elements/1.1/"
+          xmlns:image="http://purl.org/rss/1.0/modules/image/"
+        >
+          <channel>
+            <title>Test</title>
+            <image:favicon><dc:date>2002-07-30</dc:date></image:favicon>
+            <item>
+              <title>Item</title>
+              <image:item><dc:date>2002-07-31</dc:date></image:item>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Test',
+        imageNs: { favicon: { dc: { dates: [new Date('2002-07-30')] } } },
+        items: [
+          {
+            title: 'Item',
+            imageNs: { item: { dc: { dates: [new Date('2002-07-31')] } } },
+          },
+        ],
+      }
+
+      expect(parse(value, { parseDateFn: (raw) => new Date(raw) })).toEqual(expected)
+    })
+
     it('should propagate error when parseDateFn throws', () => {
       const value = `
         <?xml version="1.0" encoding="UTF-8" ?>

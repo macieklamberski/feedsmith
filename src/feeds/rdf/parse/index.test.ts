@@ -1515,6 +1515,55 @@ describe('parse', () => {
     expect(parse(value)).toEqual(expected)
   })
 
+  it('should parse image namespace URLs written in rdf:resource', () => {
+    const value = `
+      <rdf:RDF
+        xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+        xmlns="http://purl.org/rss/1.0/"
+        xmlns:dc="http://purl.org/dc/elements/1.1/"
+        xmlns:image="http://purl.org/rss/1.0/modules/image/"
+      >
+        <channel rdf:about="https://example.com">
+          <title>Example Feed</title>
+          <image:favicon rdf:resource="https://example.com/favicon.ico" image:size="small">
+            <dc:title>Example</dc:title>
+          </image:favicon>
+        </channel>
+        <item rdf:about="https://example.com/story">
+          <title>Culture</title>
+          <image:item rdf:resource="https://example.com/culture.jpg">
+            <dc:title>Culture</dc:title>
+          </image:item>
+        </item>
+      </rdf:RDF>
+    `
+    const expected = {
+      title: 'Example Feed',
+      imageNs: {
+        favicon: {
+          resource: 'https://example.com/favicon.ico',
+          size: 'small',
+          dc: { titles: ['Example'] },
+        },
+      },
+      rdf: { about: 'https://example.com' },
+      items: [
+        {
+          title: 'Culture',
+          imageNs: {
+            item: {
+              resource: 'https://example.com/culture.jpg',
+              dc: { titles: ['Culture'] },
+            },
+          },
+          rdf: { about: 'https://example.com/story' },
+        },
+      ],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   it('should parse RDF with opensearch namespace', () => {
     const value = `
       <?xml version="1.0" encoding="UTF-8"?>
@@ -2087,6 +2136,41 @@ describe('parse', () => {
           updateBase: new Date('2023-03-15T12:00:00Z'),
         },
       }
+      expect(parse(value, { parseDateFn: (raw) => new Date(raw) })).toEqual(expected)
+    })
+
+    it('should apply custom parseDateFn to image namespace dates', () => {
+      const value = `
+        <?xml version="1.0" encoding="UTF-8"?>
+        <rdf:RDF
+          xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+          xmlns="http://purl.org/rss/1.0/"
+          xmlns:dc="http://purl.org/dc/elements/1.1/"
+          xmlns:image="http://purl.org/rss/1.0/modules/image/"
+        >
+          <channel rdf:about="http://example.com">
+            <title>Test</title>
+            <image:favicon><dc:date>2002-07-30</dc:date></image:favicon>
+          </channel>
+          <item rdf:about="http://example.com/item1">
+            <title>Item</title>
+            <image:item><dc:date>2002-07-31</dc:date></image:item>
+          </item>
+        </rdf:RDF>
+      `
+      const expected = {
+        title: 'Test',
+        imageNs: { favicon: { dc: { dates: [new Date('2002-07-30')] } } },
+        rdf: { about: 'http://example.com' },
+        items: [
+          {
+            title: 'Item',
+            imageNs: { item: { dc: { dates: [new Date('2002-07-31')] } } },
+            rdf: { about: 'http://example.com/item1' },
+          },
+        ],
+      }
+
       expect(parse(value, { parseDateFn: (raw) => new Date(raw) })).toEqual(expected)
     })
 

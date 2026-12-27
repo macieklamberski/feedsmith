@@ -290,7 +290,7 @@
     <media:price type="subscription" info="monthly" price="4.99" currency="USD"/>
 
     <!-- Image Namespace: Channel Level Tags -->
-    <image:favicon rdf:about="https://example.org/favicon.ico" image:size="small">
+    <image:favicon rdf:about="https://example.org/favicon.ico" rdf:resource="https://example.org" image:size="small">
       <dc:title>Example Feed</dc:title>
     </image:favicon>
 
@@ -785,7 +785,7 @@
         <image:height>65</image:height>
         <dc:title>Example Item Image</dc:title>
       </image:item>
-      <image:favicon rdf:about="https://example.org/item/1/favicon.ico" image:size="medium">
+      <image:favicon rdf:about="https://example.org/item/1/favicon.ico" rdf:resource="https://example.org/item/1" image:size="medium">
         <dc:title>Example Item</dc:title>
       </image:favicon>
 

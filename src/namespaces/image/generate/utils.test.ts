@@ -103,11 +103,13 @@ describe('generateFavicon', () => {
   it('should generate favicon with all properties', () => {
     const value = {
       about: 'https://example.com/favicon.ico',
+      resource: 'https://example.com/',
       size: 'small',
       dc: { titles: ['Example Diary'] },
     }
     const expected = {
       '@rdf:about': 'https://example.com/favicon.ico',
+      '@rdf:resource': 'https://example.com/',
       '@image:size': 'small',
       'dc:title': ['Example Diary'],
     }

@@ -27,6 +27,7 @@ export const generateFavicon: GenerateUtil<ImageNs.Favicon<DateLike>> = (favicon
 
   const value = {
     '@rdf:about': generatePlainString(favicon.about),
+    '@rdf:resource': generatePlainString(favicon.resource),
     '@image:size': generatePlainString(favicon.size),
     ...generateDcItemOrFeed(favicon.dc),
   }

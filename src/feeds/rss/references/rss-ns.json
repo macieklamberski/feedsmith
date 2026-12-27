@@ -734,6 +734,7 @@
         },
         "favicon": {
           "about": "https://example.org/item/1/favicon.ico",
+          "resource": "https://example.org/item/1",
           "size": "medium",
           "dc": {
             "titles": ["Example Item"]
@@ -1677,6 +1678,7 @@
   "imageNs": {
     "favicon": {
       "about": "https://example.org/favicon.ico",
+      "resource": "https://example.org",
       "size": "small",
       "dc": {
         "titles": ["Example Feed"]

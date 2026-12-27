@@ -35,7 +35,7 @@ The RSS 1.0 Image module adds an image to each item and a favicon to the channel
 
 <<< @/../src/namespaces/image/common/types.ts#reference
 
-The `image:item` element maps to `item`, and its `dc:title` child to `dc.titles`. The spec puts the image URL in `rdf:about` and an optional link for the item in `rdf:resource`. Both are kept as written, in `about` and `resource`.
+The `image:item` element maps to `item`, and its `dc:title` child to `dc.titles`. The spec puts the image URL in `rdf:about` and an optional link for the item in `rdf:resource`. Both are kept as written, in `about` and `resource`. The example file the spec links puts the image URL in `rdf:resource` instead, for `image:item` and `image:favicon` alike, so read `resource` when `about` is missing.
 
 Inferred from live feeds: the spec does not say how many `image:item` or `image:favicon` elements one item or channel may carry. Real feeds carry one, so both are singular.
 

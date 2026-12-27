@@ -16,6 +16,7 @@ export namespace ImageNs {
 
   export type Favicon<TDate> = {
     about?: string
+    resource?: string
     size?: string
     dc?: DcNs.ItemOrFeed<TDate>
   }

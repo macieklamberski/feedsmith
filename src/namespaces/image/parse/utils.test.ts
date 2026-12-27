@@ -154,6 +154,17 @@ describe('parseImage', () => {
     expect(parseImage(value)).toBeUndefined()
   })
 
+  it('should apply custom parseDateFn', () => {
+    const value = {
+      'dc:date': { '#text': '2002-07-31' },
+    }
+    const expected = {
+      dc: { dates: [new Date('2002-07-31')] },
+    }
+
+    expect(parseImage(value, { parseDateFn: (raw) => new Date(raw) })).toEqual(expected)
+  })
+
   it('should return undefined for empty object', () => {
     const value = {}
 
@@ -176,11 +187,13 @@ describe('parseFavicon', () => {
   it('should parse favicon with all properties', () => {
     const value = {
       '@rdf:about': 'https://example.com/favicon.ico',
+      '@rdf:resource': 'https://example.com/',
       '@image:size': 'small',
       'dc:title': { '#text': 'Example Diary' },
     }
     const expected = {
       about: 'https://example.com/favicon.ico',
+      resource: 'https://example.com/',
       size: 'small',
       dc: { titles: ['Example Diary'] },
     }
@@ -194,6 +207,28 @@ describe('parseFavicon', () => {
     }
     const expected = {
       about: 'https://example.com/favicon.ico',
+    }
+
+    expect(parseFavicon(value)).toEqual(expected)
+  })
+
+  it('should parse favicon with only resource', () => {
+    const value = {
+      '@rdf:resource': 'https://example.com/favicon.ico',
+    }
+    const expected = {
+      resource: 'https://example.com/favicon.ico',
+    }
+
+    expect(parseFavicon(value)).toEqual(expected)
+  })
+
+  it('should parse resource without the rdf prefix', () => {
+    const value = {
+      '@resource': 'https://example.com/favicon.ico',
+    }
+    const expected = {
+      resource: 'https://example.com/favicon.ico',
     }
 
     expect(parseFavicon(value)).toEqual(expected)
@@ -274,6 +309,17 @@ describe('parseFavicon', () => {
     expect(parseFavicon(value)).toBeUndefined()
   })
 
+  it('should apply custom parseDateFn', () => {
+    const value = {
+      'dc:date': { '#text': '2002-07-31' },
+    }
+    const expected = {
+      dc: { dates: [new Date('2002-07-31')] },
+    }
+
+    expect(parseFavicon(value, { parseDateFn: (raw) => new Date(raw) })).toEqual(expected)
+  })
+
   it('should return undefined for empty object', () => {
     const value = {}
 
@@ -335,6 +381,17 @@ describe('retrieveFeed', () => {
     }
 
     expect(retrieveFeed(value)).toBeUndefined()
+  })
+
+  it('should apply custom parseDateFn', () => {
+    const value = {
+      'image:favicon': { 'dc:date': { '#text': '2002-07-31' } },
+    }
+    const expected = {
+      favicon: { dc: { dates: [new Date('2002-07-31')] } },
+    }
+
+    expect(retrieveFeed(value, { parseDateFn: (raw) => new Date(raw) })).toEqual(expected)
   })
 
   it('should return undefined for empty object', () => {
@@ -427,6 +484,19 @@ describe('retrieveItem', () => {
     }
 
     expect(retrieveItem(value)).toBeUndefined()
+  })
+
+  it('should apply custom parseDateFn', () => {
+    const value = {
+      'image:item': { 'dc:date': { '#text': '2002-07-31' } },
+      'image:favicon': { 'dc:date': { '#text': '2002-07-31' } },
+    }
+    const expected = {
+      item: { dc: { dates: [new Date('2002-07-31')] } },
+      favicon: { dc: { dates: [new Date('2002-07-31')] } },
+    }
+
+    expect(retrieveItem(value, { parseDateFn: (raw) => new Date(raw) })).toEqual(expected)
   })
 
   it('should return undefined for empty object', () => {

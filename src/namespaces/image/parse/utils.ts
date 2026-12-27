@@ -33,6 +33,7 @@ export const parseFavicon: ParseUtilPartial<ImageNs.Favicon<DateAny>, ParseMainO
 
   const favicon = {
     about: parseString(value['@about']) ?? parseString(value['@rdf:about']),
+    resource: parseString(value['@resource']) ?? parseString(value['@rdf:resource']),
     size: parseString(value['@image:size']),
     dc: retrieveDcItemOrFeed(value, options),
   }
