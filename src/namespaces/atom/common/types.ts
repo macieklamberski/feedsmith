@@ -25,10 +25,17 @@ type NsKeys =
   | 'wfw'
   | 'yt'
 
+// As a namespace, Atom carries no `feedburner`, `thr` only on links and `xml` only on text and
+// content. NsKeys drops a key at every level, so these are dropped from the top level here.
+type NsEntryKeys = 'feedburner' | 'thr' | 'xml'
+type NsFeedKeys = 'feedburner' | 'xml'
+
 // #region reference
 export namespace AtomNs {
-  export type Entry<TDate> = DeepOmit<AtomFeed.Entry<TDate>, NsKeys>
+  export type Entry<TDate> = DeepOmit<Omit<AtomFeed.Entry<TDate>, NsEntryKeys>, NsKeys>
 
-  export type Feed<TDate> = DeepOmit<AtomFeed.Feed<TDate>, NsKeys>
+  export type Feed<TDate> = DeepOmit<Omit<AtomFeed.Feed<TDate>, NsFeedKeys | 'entries'>, NsKeys> & {
+    entries?: Array<Entry<TDate>>
+  }
 }
 // #endregion reference
