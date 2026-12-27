@@ -68,7 +68,7 @@ export namespace RdfFeed {
       media?: MediaNs.ItemOrFeed<TStrict>
       feedburner?: FeedBurnerNs.Item
       prism?: PrismNs.ItemOrFeed<TDate>
-      cb?: CbNs.Item<TDate>
+      cb?: CbNs.Item<TDate, TStrict>
       cc?: CcNs.ItemOrFeed
       wfw?: WfwNs.Item
       pingback?: PingbackNs.Item

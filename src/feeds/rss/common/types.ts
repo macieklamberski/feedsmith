@@ -155,7 +155,7 @@ export namespace RssFeed {
       feedburner?: FeedBurnerNs.Item
       arxiv?: ArxivNs.Entry
       prism?: PrismNs.ItemOrFeed<TDate>
-      cb?: CbNs.Item<TDate>
+      cb?: CbNs.Item<TDate, TStrict>
       cc?: CcNs.ItemOrFeed
       creativeCommons?: CreativeCommonsNs.ItemOrFeed
       thr?: ThrNs.Item<TStrict>

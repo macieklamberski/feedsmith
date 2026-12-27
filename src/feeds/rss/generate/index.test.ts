@@ -1647,6 +1647,34 @@ describe('generate', () => {
       expect(generate(value, { strict: true })).toEqual(expected)
     })
 
+    it('should require the cb fields the specification requires in strict mode', () => {
+      const value = {
+        title: 'Test',
+        link: 'https://example.com',
+        description: 'Desc',
+        items: [{ title: 'Item', cb: { news: { simpleTitle: 'News' } } }],
+      }
+
+      // @ts-expect-error: This is for testing purposes.
+      expect(generate(value, { strict: true })).toContain('<cb:simpleTitle>News</cb:simpleTitle>')
+    })
+
+    it('should accept cb with all required fields in strict mode', () => {
+      const value = {
+        title: 'Test',
+        link: 'https://example.com',
+        description: 'Desc',
+        items: [
+          {
+            title: 'Item',
+            cb: { news: { simpleTitle: 'News', occurrenceDate: new Date('2024-01-05T00:00:00Z') } },
+          },
+        ],
+      }
+
+      expect(generate(value, { strict: true })).toContain('<cb:simpleTitle>News</cb:simpleTitle>')
+    })
+
     it('should accept nested types with all required fields in strict mode', () => {
       const value = {
         title: 'Test',

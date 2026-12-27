@@ -1,3 +1,5 @@
+import type { Requirable, Strict } from '../../../common/types.js'
+
 // #region reference
 export namespace CbNs {
   export type Resource = {
@@ -23,59 +25,71 @@ export namespace CbNs {
     role?: Role
   }
 
-  export type Event<TDate> = {
-    simpleTitle?: string
-    occurrenceDate?: TDate
-    institutionAbbrev?: string
-    audience?: string
-    keywords?: Array<string>
-    resources?: Array<Resource>
-    persons?: Array<Person>
-    venue?: string
-    locationAsWritten?: string
-    locationCountry?: string
-    locationState?: string
-    locationCity?: string
-    eventDateEnd?: TDate
-  }
+  export type Event<TDate, TStrict extends boolean = false> = Strict<
+    {
+      simpleTitle: Requirable<string> // Required in spec
+      occurrenceDate: Requirable<TDate> // Required in spec
+      institutionAbbrev?: string
+      audience?: string
+      keywords?: Array<string>
+      resources?: Array<Resource>
+      persons?: Array<Person>
+      venue?: string
+      locationAsWritten?: string
+      locationCountry?: string
+      locationState?: string
+      locationCity?: string
+      eventDateEnd?: TDate
+    },
+    TStrict
+  >
 
-  export type News<TDate> = {
-    simpleTitle?: string
-    occurrenceDate?: TDate
-    institutionAbbrev?: string
-    keywords?: Array<string>
-    resources?: Array<Resource>
-    persons?: Array<Person>
-  }
+  export type News<TDate, TStrict extends boolean = false> = Strict<
+    {
+      simpleTitle: Requirable<string> // Required in spec
+      occurrenceDate: Requirable<TDate> // Required in spec
+      institutionAbbrev?: string
+      keywords?: Array<string>
+      resources?: Array<Resource>
+      persons?: Array<Person>
+    },
+    TStrict
+  >
 
-  export type Paper<TDate> = {
-    simpleTitle?: string
-    occurrenceDate?: TDate
-    institutionAbbrev?: string
-    keywords?: Array<string>
-    resources?: Array<Resource>
-    persons?: Array<Person>
-    bylines?: Array<string>
-    publicationDate?: string
-    publication?: string
-    issue?: string
-    jelCodes?: Array<string>
-  }
+  export type Paper<TDate, TStrict extends boolean = false> = Strict<
+    {
+      simpleTitle: Requirable<string> // Required in spec
+      occurrenceDate?: TDate
+      institutionAbbrev?: string
+      keywords?: Array<string>
+      resources?: Array<Resource>
+      persons?: Array<Person>
+      bylines?: Array<string>
+      publicationDate?: string
+      publication?: string
+      issue?: string
+      jelCodes?: Array<string>
+    },
+    TStrict
+  >
 
-  export type Speech<TDate> = {
-    simpleTitle?: string
-    occurrenceDate?: TDate
-    institutionAbbrev?: string
-    audience?: string
-    keywords?: Array<string>
-    resources?: Array<Resource>
-    persons?: Array<Person>
-    venue?: string
-    locationAsWritten?: string
-    locationCountry?: string
-    locationState?: string
-    locationCity?: string
-  }
+  export type Speech<TDate, TStrict extends boolean = false> = Strict<
+    {
+      simpleTitle: Requirable<string> // Required in spec
+      occurrenceDate: Requirable<TDate> // Required in spec
+      institutionAbbrev?: string
+      audience?: string
+      keywords?: Array<string>
+      resources?: Array<Resource>
+      persons?: Array<Person>
+      venue?: string
+      locationAsWritten?: string
+      locationCountry?: string
+      locationState?: string
+      locationCity?: string
+    },
+    TStrict
+  >
 
   export type Value = {
     value?: number
@@ -85,76 +99,97 @@ export namespace CbNs {
     units?: string
   }
 
-  export type Observation = {
-    value?: number
-    unit?: string
-    unitMult?: number
-    decimals?: number
-  }
+  export type Observation<TStrict extends boolean = false> = Strict<
+    {
+      value: Requirable<number> // Required in spec
+      unit: Requirable<string> // Required in spec
+      unitMult?: number
+      decimals?: number
+    },
+    TStrict
+  >
 
-  export type ObservationPeriod = {
-    frequency?: string
-    period?: string
-  }
+  export type ObservationPeriod<TStrict extends boolean = false> = Strict<
+    {
+      frequency: Requirable<string> // Required in spec
+      period: Requirable<string> // Required in spec
+    },
+    TStrict
+  >
 
-  export type ExchangeRate = {
-    /** @deprecated RSS-CB 1.0 and 1.1 syntax. RSS-CB 1.2 uses observation and observationPeriod. */
-    value?: Value
-    observation?: Observation
-    baseCurrency?: string
-    /** @deprecated RSS-CB 1.0 and 1.1 syntax. RSS-CB 1.2 uses observation.unitMult. */
-    baseCurrencyUnitMult?: number
-    targetCurrency?: string
-    rateType?: string
-    observationPeriod?: ObservationPeriod
-  }
+  export type ExchangeRate<TStrict extends boolean = false> = Strict<
+    {
+      /** @deprecated RSS-CB 1.0 and 1.1 syntax. RSS-CB 1.2 uses observation and observationPeriod. */
+      value?: Value
+      observation: Requirable<Observation<TStrict>> // Required in spec
+      baseCurrency: Requirable<string> // Required in spec
+      /** @deprecated RSS-CB 1.0 and 1.1 syntax. RSS-CB 1.2 uses observation.unitMult. */
+      baseCurrencyUnitMult?: number
+      targetCurrency: Requirable<string> // Required in spec
+      rateType: Requirable<string> // Required in spec
+      observationPeriod: Requirable<ObservationPeriod<TStrict>> // Required in spec
+    },
+    TStrict
+  >
 
-  export type InterestRate = {
-    /** @deprecated RSS-CB 1.0 and 1.1 syntax. RSS-CB 1.2 uses observation and observationPeriod. */
-    value?: Value
-    observation?: Observation
-    rateName?: string
-    rateType?: string
-    observationPeriod?: ObservationPeriod
-  }
+  export type InterestRate<TStrict extends boolean = false> = Strict<
+    {
+      /** @deprecated RSS-CB 1.0 and 1.1 syntax. RSS-CB 1.2 uses observation and observationPeriod. */
+      value?: Value
+      observation: Requirable<Observation<TStrict>> // Required in spec
+      rateName: Requirable<string> // Required in spec
+      rateType: Requirable<string> // Required in spec
+      observationPeriod: Requirable<ObservationPeriod<TStrict>> // Required in spec
+    },
+    TStrict
+  >
 
-  export type Transaction = {
-    /** @deprecated RSS-CB 1.0 and 1.1 syntax. RSS-CB 1.2 uses observation and observationPeriod. */
-    value?: Value
-    observation?: Observation
-    transactionName?: string
-    transactionType?: string
-    observationPeriod?: ObservationPeriod
-    transactionTerm?: string
-  }
+  export type Transaction<TStrict extends boolean = false> = Strict<
+    {
+      /** @deprecated RSS-CB 1.0 and 1.1 syntax. RSS-CB 1.2 uses observation and observationPeriod. */
+      value?: Value
+      observation: Requirable<Observation<TStrict>> // Required in spec
+      transactionName: Requirable<string> // Required in spec
+      transactionType: Requirable<string> // Required in spec
+      observationPeriod: Requirable<ObservationPeriod<TStrict>> // Required in spec
+      transactionTerm?: string
+    },
+    TStrict
+  >
 
-  export type OtherStatistic = {
-    /** @deprecated RSS-CB 1.0 and 1.1 syntax. RSS-CB 1.2 uses observation and observationPeriod. */
-    value?: Value
-    observation?: Observation
-    /** @deprecated Defined by an early revision of RSS-CB 1.1 only. */
-    publicationDate?: string
-    topic?: string
-    coverage?: string
-    observationPeriod?: ObservationPeriod
-    dataType?: string
-  }
+  export type OtherStatistic<TStrict extends boolean = false> = Strict<
+    {
+      /** @deprecated RSS-CB 1.0 and 1.1 syntax. RSS-CB 1.2 uses observation and observationPeriod. */
+      value?: Value
+      observation: Requirable<Observation<TStrict>> // Required in spec
+      /** @deprecated Defined by an early revision of RSS-CB 1.1 only. */
+      publicationDate?: string
+      topic: Requirable<string> // Required in spec
+      coverage: Requirable<string> // Required in spec
+      observationPeriod: Requirable<ObservationPeriod<TStrict>> // Required in spec
+      dataType?: string
+    },
+    TStrict
+  >
 
-  export type Statistics = {
-    country?: string
-    institutionAbbrev?: string
-    exchangeRate?: ExchangeRate
-    interestRate?: InterestRate
-    transaction?: Transaction
-    otherStatistic?: OtherStatistic
-  }
+  export type Statistics<TStrict extends boolean = false> = Strict<
+    {
+      country: Requirable<string> // Required in spec
+      institutionAbbrev: Requirable<string> // Required in spec
+      exchangeRate?: ExchangeRate<TStrict>
+      interestRate?: InterestRate<TStrict>
+      transaction?: Transaction<TStrict>
+      otherStatistic?: OtherStatistic<TStrict>
+    },
+    TStrict
+  >
 
-  export type Item<TDate> = {
-    event?: Event<TDate>
-    news?: News<TDate>
-    paper?: Paper<TDate>
-    speech?: Speech<TDate>
-    statistics?: Statistics
+  export type Item<TDate, TStrict extends boolean = false> = {
+    event?: Event<TDate, TStrict>
+    news?: News<TDate, TStrict>
+    paper?: Paper<TDate, TStrict>
+    speech?: Speech<TDate, TStrict>
+    statistics?: Statistics<TStrict>
     custom?: string
   }
 }

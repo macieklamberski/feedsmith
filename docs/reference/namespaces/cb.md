@@ -50,6 +50,8 @@ RSS-CB 1.0 is legacy syntax. It writes its elements directly under the item and 
 
 `observationPeriod` reads both forms: the RSS-CB 1.1 `frequency` attribute with the period as the element's text, and the RSS-CB 1.2 `frequency` and `period` child elements.
 
+Required fields follow RSS-CB 1.2, the version feedsmith generates. The specification calls `resource` and `person` of a speech required in their own sections, but counts only `simpleTitle` and `occurrenceDate` as required in the section on `cb:speech`. Both stay optional.
+
 These parts are inferred, not read from a specification:
 
 - `keywords`, `resources`, `persons`, `bylines` and `jelCodes` are lists. The specifications do not say how often these elements may appear, and live feeds repeat keywords, persons, bylines and JEL codes.
@@ -58,7 +60,7 @@ These parts are inferred, not read from a specification:
 ## Types
 
 > [!INFO]
-> For details on type parameters (`TDate`), see [TypeScript Reference](/reference/typescript#tdate).
+> For details on type parameters (`TDate`, `TStrict`) and `Requirable<T>` markers, see [TypeScript Reference](/reference/typescript#tdate).
 
 <<< @/../src/namespaces/cb/common/types.ts#reference
 
