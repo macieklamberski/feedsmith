@@ -12,13 +12,9 @@ import {
 import type { OpdsNs } from '../common/types.js'
 
 export const parsePrice: ParseUtilPartial<OpdsNs.Price> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const price = {
     value: parseNumber(retrieveText(value)),
-    currencyCode: parseString(value['@currencycode']),
+    currencyCode: parseString(value?.['@currencycode']),
   }
 
   return trimObject(price)

@@ -66,9 +66,7 @@ describe('parsePrice', () => {
   })
 
   it('should parse price without currency code', () => {
-    const value = {
-      '#text': '9.99',
-    }
+    const value = '9.99'
     const expected = {
       value: 9.99,
     }
@@ -124,12 +122,11 @@ describe('parsePrice', () => {
     expect(parsePrice(value)).toBeUndefined()
   })
 
-  it('should return undefined for non-object input', () => {
-    expect(parsePrice('not an object')).toBeUndefined()
+  it('should return undefined for input without a number', () => {
+    expect(parsePrice('not a number')).toBeUndefined()
     expect(parsePrice(undefined)).toBeUndefined()
     expect(parsePrice(null)).toBeUndefined()
     expect(parsePrice([])).toBeUndefined()
-    expect(parsePrice(123)).toBeUndefined()
   })
 })
 
@@ -846,6 +843,18 @@ describe('retrieveLink', () => {
     }
 
     expect(retrieveLink(value)).toEqual(expected)
+  })
+
+  it('should parse availability dates with custom parseDateFn', () => {
+    const value = {
+      'opds:availability': { '@status': 'reserved', '@since': '2024-03-01T09:00:00Z' },
+    }
+    const options = { parseDateFn: (raw: string) => new Date(raw) }
+    const expected = {
+      availability: { status: 'reserved', since: new Date('2024-03-01T09:00:00Z') },
+    }
+
+    expect(retrieveLink(value, options)).toEqual(expected)
   })
 
   it('should handle HTML entities in facetGroup', () => {
