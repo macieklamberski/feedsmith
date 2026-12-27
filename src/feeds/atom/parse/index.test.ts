@@ -259,6 +259,22 @@ describe('parse', () => {
     expect(parse(value)).toEqual(expected)
   })
 
+  it('should keep markup inside the metadata expiration elements as text', () => {
+    const value = `
+      <feed xmlns="http://www.w3.org/2005/Atom" xmlns:fa="http://purl.org/atompub/age/1.0">
+        <id>example-feed</id>
+        <fa:expires>2005-12-12T12:00:00Z <i>UTC</i></fa:expires>
+        <fa:max-age>5000 <i>ms</i></fa:max-age>
+      </feed>
+    `
+    const expected = {
+      id: 'example-feed',
+      fa: { expires: '2005-12-12T12:00:00Z <i>UTC</i>' },
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   it('should parse entry with a length element', () => {
     const value = `
       <?xml version="1.0" encoding="UTF-8"?>
