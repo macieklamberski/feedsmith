@@ -728,6 +728,27 @@ describe('parse', () => {
         expect(parse(value)).toEqual(expected)
       })
 
+      it('should work with wikidot.org URI and custom prefix', () => {
+        const value = `
+          <?xml version="1.0" encoding="UTF-8"?>
+          <rss version="2.0" xmlns:wiki="http://wikidot.org/rss-namespace">
+            <channel>
+              <title>Test</title>
+              <item>
+                <title>Item</title>
+                <wiki:authorName>John</wiki:authorName>
+              </item>
+            </channel>
+          </rss>
+        `
+        const expected = {
+          title: 'Test',
+          items: [{ title: 'Item', wikidot: { authorName: 'John' } }],
+        }
+
+        expect(parse(value)).toEqual(expected)
+      })
+
       it('should work without trailing slash and custom prefix', () => {
         const value = `
           <?xml version="1.0" encoding="UTF-8"?>
