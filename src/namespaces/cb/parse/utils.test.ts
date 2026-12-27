@@ -352,11 +352,26 @@ describe('parsePaper', () => {
         },
       ],
       persons: [{ nameAsWritten: 'Thomas Lustenberger' }, { nameAsWritten: 'Enzo Rossi' }],
-      byline: 'Thomas Lustenberger and Enzo Rossi',
+      bylines: ['Thomas Lustenberger and Enzo Rossi'],
       publicationDate: 'June 2026',
       publication: 'SNB Working Papers',
       issue: '2026-06',
       jelCodes: ['E52', 'E58'],
+    }
+
+    expect(parsePaper(value)).toEqual(expected)
+  })
+
+  it('should parse a paper with one byline per author', () => {
+    const value = {
+      'cb:byline': [
+        { '#text': 'Francesco D’Acunto' },
+        { '#text': 'Fiorella De Fiore' },
+        { '#text': 'Damiano Sandri' },
+      ],
+    }
+    const expected = {
+      bylines: ['Francesco D’Acunto', 'Fiorella De Fiore', 'Damiano Sandri'],
     }
 
     expect(parsePaper(value)).toEqual(expected)
@@ -1285,7 +1300,7 @@ describe('retrieveItem', () => {
       paper: {
         simpleTitle: 'Financial discussion paper',
         occurrenceDate: '2006-12-19',
-        byline: 'Gonzalez, Arturo and di Taranto, Mario',
+        bylines: ['Gonzalez, Arturo and di Taranto, Mario'],
         jelCodes: ['E11'],
       },
     }

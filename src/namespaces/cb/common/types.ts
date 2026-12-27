@@ -55,7 +55,7 @@ export namespace CbNs {
     keywords?: Array<string>
     resources?: Array<Resource>
     persons?: Array<Person>
-    byline?: string
+    bylines?: Array<string>
     publicationDate?: string
     publication?: string
     issue?: string

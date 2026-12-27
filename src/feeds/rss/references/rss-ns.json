@@ -970,7 +970,7 @@
               "nameAsWritten": "John Smith"
             }
           ],
-          "byline": "Jane Doe and John Smith",
+          "bylines": ["Jane Doe and John Smith"],
           "publicationDate": "June 2022",
           "publication": "Staff Working Papers",
           "issue": "2022-25",

@@ -161,7 +161,7 @@ export const parsePaper: ParseUtilPartial<CbNs.Paper<DateAny>, ParseMainOptions<
     keywords: parseArrayOf(value['cb:keyword'], (value) => parseString(retrieveText(value))),
     resources: parseArrayOf(value['cb:resource'], parseResource),
     persons: parseArrayOf(value['cb:person'], parsePerson),
-    byline: parseSingularOf(value['cb:byline'], (value) => parseString(retrieveText(value))),
+    bylines: parseArrayOf(value['cb:byline'], (value) => parseString(retrieveText(value))),
     publicationDate: parseSingularOf(value['cb:publicationdate'], (value) =>
       parseString(retrieveText(value)),
     ),

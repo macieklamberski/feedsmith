@@ -274,7 +274,7 @@ describe('generatePaper', () => {
       keywords: ['Content analysis'],
       resources: [{ link: 'https://example.com/working-paper-2026-06' }],
       persons: [{ nameAsWritten: 'Thomas Lustenberger' }, { nameAsWritten: 'Enzo Rossi' }],
-      byline: 'Thomas Lustenberger and Enzo Rossi',
+      bylines: ['Thomas Lustenberger and Enzo Rossi'],
       publicationDate: 'June 2026',
       publication: 'SNB Working Papers',
       issue: '2026-06',
@@ -290,11 +290,22 @@ describe('generatePaper', () => {
         { 'cb:nameAsWritten': 'Thomas Lustenberger' },
         { 'cb:nameAsWritten': 'Enzo Rossi' },
       ],
-      'cb:byline': 'Thomas Lustenberger and Enzo Rossi',
+      'cb:byline': ['Thomas Lustenberger and Enzo Rossi'],
       'cb:publicationDate': 'June 2026',
       'cb:publication': 'SNB Working Papers',
       'cb:issue': '2026-06',
       'cb:JELCode': ['E52', 'E58'],
+    }
+
+    expect(generatePaper(value)).toEqual(expected)
+  })
+
+  it('should generate one byline element per entry', () => {
+    const value = {
+      bylines: ['Francesco D’Acunto', 'Fiorella De Fiore'],
+    }
+    const expected = {
+      'cb:byline': ['Francesco D’Acunto', 'Fiorella De Fiore'],
     }
 
     expect(generatePaper(value)).toEqual(expected)

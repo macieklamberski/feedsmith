@@ -219,7 +219,7 @@ export const generatePaper: GenerateUtil<CbNs.Paper<DateLike>> = (paper) => {
     'cb:keyword': trimArray(paper.keywords, generateCdataString),
     'cb:resource': trimArray(paper.resources, generateResource),
     'cb:person': trimArray(paper.persons, generatePerson),
-    'cb:byline': generateCdataString(paper.byline),
+    'cb:byline': trimArray(paper.bylines, generateCdataString),
     'cb:publicationDate': generateCdataString(paper.publicationDate),
     'cb:publication': generateCdataString(paper.publication),
     'cb:issue': generateCdataString(paper.issue),
