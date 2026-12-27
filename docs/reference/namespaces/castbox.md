@@ -31,7 +31,7 @@ The Castbox namespace carries the Castbox identifiers of a podcast, its owner an
   </tbody>
 </table>
 
-Castbox publishes no document for this namespace, and its URI does not resolve. Every element below is inferred from live feeds:
+Castbox publishes no document for this namespace, and its URI redirects to a 404 page. Every element below is inferred from live feeds:
 
 - `castbox:uid` on the channel, a 32-character hexadecimal identifier that several podcasts can share.
 - `castbox:pid` on the channel, the numeric podcast identifier.
