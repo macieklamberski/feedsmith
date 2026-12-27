@@ -591,6 +591,35 @@ describe('generateGenerator', () => {
 })
 
 describe('generateSource', () => {
+  it('should generate app:collection', () => {
+    const value = {
+      id: 'https://example.com/source',
+      app: {
+        collections: [{ href: 'https://example.com/edit/', title: { value: 'Blog Entries' } }],
+      },
+    }
+    const expected = {
+      id: 'https://example.com/source',
+      'app:collection': [
+        { '@href': 'https://example.com/edit/', title: { '#text': 'Blog Entries' } },
+      ],
+    }
+
+    expect(generateSource(value)).toEqual(expected)
+  })
+
+  it('should not generate app:collection when Atom is a namespace', () => {
+    const value = {
+      id: 'https://example.com/source',
+      app: { collections: [{ href: 'https://example.com/edit/' }] },
+    }
+    const expected = {
+      'atom:id': 'https://example.com/source',
+    }
+
+    expect(generateSource(value, { prefix: 'atom:', asNamespace: true })).toEqual(expected)
+  })
+
   it('should generate valid source object with all properties', () => {
     const date = new Date('2023-03-15T12:00:00Z')
     const value = {

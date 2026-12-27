@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import {
   parseCategories,
-  parseCategory,
   parseCollection,
   parseControl,
   retrieveEntry,
@@ -53,61 +52,6 @@ describe('parseControl', () => {
     expect(parseControl(undefined)).toBeUndefined()
     expect(parseControl('string')).toBeUndefined()
     expect(parseControl(123)).toBeUndefined()
-  })
-})
-
-describe('parseCategory', () => {
-  it('should parse category with all properties', () => {
-    const value = {
-      '@term': 'news',
-      '@scheme': 'http://example.com/cats',
-      '@label': 'News',
-    }
-    const expected = {
-      term: 'news',
-      scheme: 'http://example.com/cats',
-      label: 'News',
-    }
-
-    expect(parseCategory(value)).toEqual(expected)
-  })
-
-  it('should parse category with term only', () => {
-    const value = {
-      '@term': 'news',
-    }
-    const expected = {
-      term: 'news',
-    }
-
-    expect(parseCategory(value)).toEqual(expected)
-  })
-
-  it('should decode HTML entities in label', () => {
-    const value = {
-      '@term': 'arts',
-      '@label': 'Arts &amp; Culture',
-    }
-    const expected = {
-      term: 'arts',
-      label: 'Arts & Culture',
-    }
-
-    expect(parseCategory(value)).toEqual(expected)
-  })
-
-  it('should return undefined for empty object', () => {
-    const value = {}
-
-    expect(parseCategory(value)).toBeUndefined()
-  })
-
-  it('should return undefined for non-object inputs', () => {
-    expect(parseCategory(null)).toBeUndefined()
-    expect(parseCategory(undefined)).toBeUndefined()
-    expect(parseCategory('string')).toBeUndefined()
-    expect(parseCategory(123)).toBeUndefined()
-    expect(parseCategory([])).toBeUndefined()
   })
 })
 

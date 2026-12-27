@@ -114,6 +114,7 @@ export namespace AtomFeed {
     subtitle?: Text
     title?: Text
     updated?: TDate
+    app?: AppNs.Feed<TStrict>
   }
 
   export type Entry<TDate, TStrict extends boolean = false> = Strict<

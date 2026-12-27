@@ -1205,6 +1205,36 @@ describe('parseGenerator', () => {
 })
 
 describe('parseSource', () => {
+  it('should parse app:collection', () => {
+    const value = {
+      title: { '#text': 'Example Feed' },
+      'app:collection': {
+        '@href': 'https://example.com/edit/',
+        title: { '#text': 'Blog Entries' },
+      },
+    }
+    const expected = {
+      title: { value: 'Example Feed' },
+      app: {
+        collections: [{ href: 'https://example.com/edit/', title: { value: 'Blog Entries' } }],
+      },
+    }
+
+    expect(parseSource(value)).toEqual(expected)
+  })
+
+  it('should not parse app:collection when Atom is a namespace', () => {
+    const value = {
+      'atom:id': 'https://example.com/source',
+      'app:collection': { '@href': 'https://example.com/edit/' },
+    }
+    const expected = {
+      id: 'https://example.com/source',
+    }
+
+    expect(parseSource(value, { prefix: 'atom:', asNamespace: true })).toEqual(expected)
+  })
+
   const expectedFull = {
     id: 'urn:uuid:60a76c80-d399-11d9-b91C-0003939e0af6',
     title: { value: 'Example Feed' },

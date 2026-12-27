@@ -270,6 +270,7 @@ export const generateSource: GenerateUtil<AtomFeed.Source<DateLike>> = (source, 
     [key('subtitle')]: generateText(source.subtitle),
     [key('title')]: generateText(source.title),
     [key('updated')]: generateRfc3339Date(source.updated),
+    ...(options?.asNamespace ? undefined : generateAppFeed(source.app)),
   }
 
   return trimObject(value)

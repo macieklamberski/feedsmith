@@ -1,4 +1,4 @@
-import { isPlainObject, trimObject } from 'trousse'
+import { isNonEmptyString, isPlainObject, isString, trimObject } from 'trousse'
 import type { DateAny, ParseMainOptions, ParseUtilPartial } from '../../../common/types.js'
 import {
   parseArrayOf,
@@ -8,7 +8,7 @@ import {
   parseYesNoBoolean,
   retrieveText,
 } from '../../../common/utils.js'
-import { parseText } from '../../../feeds/atom/parse/utils.js'
+import { parseCategory, parseText } from '../../../feeds/atom/parse/utils.js'
 import type { AppNs } from '../common/types.js'
 
 export const parseControl: ParseUtilPartial<AppNs.Control> = (value) => {
@@ -21,20 +21,6 @@ export const parseControl: ParseUtilPartial<AppNs.Control> = (value) => {
   }
 
   return trimObject(control)
-}
-
-export const parseCategory: ParseUtilPartial<AppNs.Category> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
-  const category = {
-    term: parseString(value['@term']),
-    scheme: parseString(value['@scheme']),
-    label: parseString(value['@label']),
-  }
-
-  return trimObject(category)
 }
 
 export const parseCategories: ParseUtilPartial<AppNs.Categories> = (value) => {
@@ -66,7 +52,7 @@ export const parseCollection: ParseUtilPartial<AppNs.Collection> = (value) => {
       const text = retrieveText(value)
 
       // RFC 5023 §8.3.4: an empty app:accept means the collection accepts no new entries.
-      if (typeof text === 'string' && text.trim() === '') {
+      if (isString(text) && !isNonEmptyString(text)) {
         return ''
       }
 

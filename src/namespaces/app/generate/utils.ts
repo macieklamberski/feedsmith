@@ -7,7 +7,7 @@ import {
   generateYesNoBoolean,
   trimArray,
 } from '../../../common/utils.js'
-import { generateText } from '../../../feeds/atom/generate/utils.js'
+import { generateCategory, generateText } from '../../../feeds/atom/generate/utils.js'
 import type { AppNs } from '../common/types.js'
 
 export const generateControl: GenerateUtil<AppNs.Control> = (control) => {
@@ -17,20 +17,6 @@ export const generateControl: GenerateUtil<AppNs.Control> = (control) => {
 
   const value = {
     'app:draft': generateYesNoBoolean(control.draft),
-  }
-
-  return trimObject(value)
-}
-
-export const generateCategory: GenerateUtil<AppNs.Category> = (category) => {
-  if (!isPlainObject(category)) {
-    return
-  }
-
-  const value = {
-    '@term': generatePlainString(category.term),
-    '@scheme': generatePlainString(category.scheme),
-    '@label': generatePlainString(category.label),
   }
 
   return trimObject(value)
@@ -63,7 +49,7 @@ export const generateCollection: GenerateUtil<AppNs.Collection> = (collection) =
     title: generateText(collection.title),
     // RFC 5023 §8.3.4: an empty app:accept means the collection accepts no new entries.
     'app:accept': trimArray(collection.accepts, (accept) => {
-      return accept === '' ? '' : generateCdataString(accept)
+      return accept ? generateCdataString(accept) : accept
     }),
     'app:categories': trimArray(collection.categories, generateCategories),
   }

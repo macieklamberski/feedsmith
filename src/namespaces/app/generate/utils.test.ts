@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import {
   generateCategories,
-  generateCategory,
   generateCollection,
   generateControl,
   generateEntry,
@@ -45,55 +44,6 @@ describe('generateControl', () => {
     expect(generateControl(undefined)).toBeUndefined()
     // @ts-expect-error: This is for testing purposes.
     expect(generateControl(null)).toBeUndefined()
-  })
-})
-
-describe('generateCategory', () => {
-  it('should generate category with all properties', () => {
-    const value = {
-      term: 'news',
-      scheme: 'http://example.com/cats',
-      label: 'News',
-    }
-    const expected = {
-      '@term': 'news',
-      '@scheme': 'http://example.com/cats',
-      '@label': 'News',
-    }
-
-    expect(generateCategory(value)).toEqual(expected)
-  })
-
-  it('should generate category with term only', () => {
-    const value = {
-      term: 'news',
-    }
-    const expected = {
-      '@term': 'news',
-    }
-
-    expect(generateCategory(value)).toEqual(expected)
-  })
-
-  it('should return undefined for empty strings', () => {
-    const value = {
-      term: '',
-      label: '',
-    }
-
-    expect(generateCategory(value)).toBeUndefined()
-  })
-
-  it('should handle non-object inputs', () => {
-    // @ts-expect-error: This is for testing purposes.
-    expect(generateCategory('string')).toBeUndefined()
-    // @ts-expect-error: This is for testing purposes.
-    expect(generateCategory(123)).toBeUndefined()
-    expect(generateCategory(undefined)).toBeUndefined()
-    // @ts-expect-error: This is for testing purposes.
-    expect(generateCategory(null)).toBeUndefined()
-    // @ts-expect-error: This is for testing purposes.
-    expect(generateCategory([])).toBeUndefined()
   })
 })
 

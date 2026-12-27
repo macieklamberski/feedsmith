@@ -7,20 +7,11 @@ export namespace AppNs {
     draft?: boolean
   }
 
-  export type Category<TStrict extends boolean = false> = Strict<
-    {
-      term: Requirable<string> // Required in spec
-      scheme?: string
-      label?: string
-    },
-    TStrict
-  >
-
   export type Categories<TStrict extends boolean = false> = {
     href?: string
     fixed?: boolean
     scheme?: string
-    categories?: Array<Category<TStrict>>
+    categories?: Array<AtomFeed.Category<TStrict>>
   }
 
   export type Collection<TStrict extends boolean = false> = Strict<
