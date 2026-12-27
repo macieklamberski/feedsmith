@@ -37,9 +37,9 @@ import {
   generateItem as generateItunesItem,
 } from '../../../namespaces/itunes/generate/utils.js'
 import {
-  generateAtomFeed as generateLivejournalFeed,
-  generateAtomEntry as generateLivejournalItem,
-} from '../../../namespaces/livejournal/generate/utils.js'
+  generateAtomFeed as generateLjFeed,
+  generateAtomEntry as generateLjItem,
+} from '../../../namespaces/lj/generate/utils.js'
 import { generateItemOrFeed as generateMediaItemOrFeed } from '../../../namespaces/media/generate/utils.js'
 import { generateFeed as generateOpenSearchFeed } from '../../../namespaces/opensearch/generate/utils.js'
 import {
@@ -324,7 +324,7 @@ export const generateEntry: GenerateUtil<AtomFeed.Entry<DateLike>> = (entry, opt
     ...generateYtItem(entry.yt),
     ...generateGeoItemOrFeed(entry.geo),
     ...generateGeoRssItemOrFeed(entry.georss),
-    ...generateLivejournalItem(entry.livejournal),
+    ...generateLjItem(entry.lj),
     ...generateXmlItemOrFeed(entry.xml),
   }
 
@@ -395,7 +395,7 @@ export const generateFeed: GenerateUtil<AtomFeed.Feed<DateLike>> = (feed, option
     ...generateYtFeed(feed.yt),
     ...generateGeoItemOrFeed(feed.geo),
     ...generateGeoRssItemOrFeed(feed.georss),
-    ...generateLivejournalFeed(feed.livejournal),
+    ...generateLjFeed(feed.lj),
     ...generateXmlItemOrFeed(feed.xml),
     ...valueEntries,
   })

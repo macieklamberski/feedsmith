@@ -15,6 +15,7 @@ type NsKeys =
   | 'georss'
   | 'googleplay'
   | 'itunes'
+  | 'lj'
   | 'media'
   | 'opensearch'
   | 'pingback'

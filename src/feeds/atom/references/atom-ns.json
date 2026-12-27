@@ -756,7 +756,7 @@
         "floor": 4,
         "radius": 50000
       },
-      "livejournal": {
+      "lj": {
         "music": "The Beatles - Hey Jude",
         "mood": "cheerful",
         "security": "public",
@@ -1484,7 +1484,7 @@
     "floor": 4,
     "radius": 50000
   },
-  "livejournal": {
+  "lj": {
     "journal": "example_community",
     "journalId": "67890",
     "journalType": "community"

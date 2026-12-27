@@ -1,7 +1,7 @@
 import { isPlainObject, trimObject } from 'trousse'
 import type { ParseUtilPartial } from '../../../common/types.js'
 import { parseNumber, parseSingularOf, parseString, retrieveText } from '../../../common/utils.js'
-import type { LivejournalNs } from '../common/types.js'
+import type { LjNs } from '../common/types.js'
 
 // RSS writes lj:journal, lj:journalid and lj:journaltype as text. Atom writes one
 // <lj:journal userid username type/> instead.
@@ -49,7 +49,7 @@ export const retrieveReplyCount: ParseUtilPartial<number> = (value) => {
   )
 }
 
-export const retrieveFeed: ParseUtilPartial<LivejournalNs.Feed> = (value) => {
+export const retrieveFeed: ParseUtilPartial<LjNs.Feed> = (value) => {
   if (!isPlainObject(value)) {
     return
   }
@@ -63,7 +63,7 @@ export const retrieveFeed: ParseUtilPartial<LivejournalNs.Feed> = (value) => {
   return trimObject(feed)
 }
 
-export const retrieveItem: ParseUtilPartial<LivejournalNs.Item> = (value) => {
+export const retrieveItem: ParseUtilPartial<LjNs.Item> = (value) => {
   if (!isPlainObject(value)) {
     return
   }

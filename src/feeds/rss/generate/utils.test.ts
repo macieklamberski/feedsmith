@@ -2116,17 +2116,17 @@ describe('generateFeed', () => {
     expect(generateFeed(value)).toEqual(expected)
   })
 
-  it('should generate livejournal namespace properties for feed and item', () => {
+  it('should generate RSS feed with lj namespace properties', () => {
     const value = {
       title: 'Feed with LiveJournal',
       description: 'A feed with LiveJournal properties',
-      livejournal: {
+      lj: {
         journal: 'example_community',
       },
       items: [
         {
           title: 'Journal entry',
-          livejournal: {
+          lj: {
             music: 'The Beatles - Hey Jude',
             mood: 'cheerful',
             security: 'public',

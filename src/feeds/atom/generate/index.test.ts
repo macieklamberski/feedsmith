@@ -1271,12 +1271,12 @@ describe('generate', () => {
     expect(generate(value)).toEqual(expected)
   })
 
-  it('should generate Atom feed with livejournal namespace', () => {
+  it('should generate Atom feed with lj namespace', () => {
     const value = {
       id: 'https://example.com/feed',
       title: { value: 'Feed with LiveJournal namespace' },
       updated: new Date('2023-03-15T12:00:00Z'),
-      livejournal: {
+      lj: {
         journal: 'example_community',
         journalId: '67890',
         journalType: 'community',
@@ -1286,7 +1286,7 @@ describe('generate', () => {
           id: 'https://example.com/entry/1',
           title: { value: 'Journal entry' },
           updated: new Date('2023-03-15T12:00:00Z'),
-          livejournal: {
+          lj: {
             poster: 'johndoe',
             posterId: '12345',
           },

@@ -1147,17 +1147,17 @@ describe('generate', () => {
     expect(generate(value)).toEqual(expected)
   })
 
-  it('should generate RSS with livejournal namespace', () => {
+  it('should generate RSS with lj namespace', () => {
     const value = {
-      title: 'Feed with livejournal namespace',
+      title: 'Feed with lj namespace',
       description: 'Test feed with LiveJournal namespace',
-      livejournal: {
+      lj: {
         journal: 'example_community',
       },
       items: [
         {
           title: 'Journal entry',
-          livejournal: {
+          lj: {
             music: 'The Beatles - Hey Jude',
             mood: 'cheerful',
             security: 'public',
@@ -1170,7 +1170,7 @@ describe('generate', () => {
     const expected = `<?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0" xmlns:lj="http://www.livejournal.org/rss/lj/1.0/">
   <channel>
-    <title>Feed with livejournal namespace</title>
+    <title>Feed with lj namespace</title>
     <description>Test feed with LiveJournal namespace</description>
     <lj:journal>example_community</lj:journal>
     <item>

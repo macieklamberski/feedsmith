@@ -1,9 +1,9 @@
 import { isPlainObject, trimObject } from 'trousse'
 import type { GenerateUtil } from '../../../common/types.js'
 import { generateCdataString, generateNumber, generatePlainString } from '../../../common/utils.js'
-import type { LivejournalNs } from '../common/types.js'
+import type { LjNs } from '../common/types.js'
 
-export const generateRssFeed: GenerateUtil<LivejournalNs.Feed> = (feed) => {
+export const generateRssFeed: GenerateUtil<LjNs.Feed> = (feed) => {
   if (!isPlainObject(feed)) {
     return
   }
@@ -17,7 +17,7 @@ export const generateRssFeed: GenerateUtil<LivejournalNs.Feed> = (feed) => {
   return trimObject(value)
 }
 
-export const generateRssItem: GenerateUtil<LivejournalNs.Item> = (item) => {
+export const generateRssItem: GenerateUtil<LjNs.Item> = (item) => {
   if (!isPlainObject(item)) {
     return
   }
@@ -36,7 +36,7 @@ export const generateRssItem: GenerateUtil<LivejournalNs.Item> = (item) => {
   return trimObject(value)
 }
 
-export const generateAtomFeed: GenerateUtil<LivejournalNs.Feed> = (feed) => {
+export const generateAtomFeed: GenerateUtil<LjNs.Feed> = (feed) => {
   if (!isPlainObject(feed)) {
     return
   }
@@ -55,7 +55,7 @@ export const generateAtomFeed: GenerateUtil<LivejournalNs.Feed> = (feed) => {
 
 // LiveJournal's Atom feed carries none of the fields after lj:poster. They keep the RSS text form,
 // so generating Atom drops nothing.
-export const generateAtomEntry: GenerateUtil<LivejournalNs.Item> = (item) => {
+export const generateAtomEntry: GenerateUtil<LjNs.Item> = (item) => {
   if (!isPlainObject(item)) {
     return
   }

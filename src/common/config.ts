@@ -54,10 +54,10 @@ import {
   uris as itunesUris,
 } from '../namespaces/itunes/common/config.js'
 import {
-  atomUris as livejournalAtomUris,
-  stopNodes as livejournalStopNodes,
-  uris as livejournalUris,
-} from '../namespaces/livejournal/common/config.js'
+  atomUris as ljAtomUris,
+  stopNodes as ljStopNodes,
+  uris as ljUris,
+} from '../namespaces/lj/common/config.js'
 import {
   stopNodes as mediaStopNodes,
   uris as mediaUris,
@@ -166,7 +166,7 @@ export const namespaceUris = {
   yt: ytUris,
   geo: geoUris,
   georss: georssUris,
-  lj: livejournalUris,
+  lj: ljUris,
   rdf: rdfUris,
   rss: rssUris,
   rss2: rss2Uris,
@@ -175,7 +175,7 @@ export const namespaceUris = {
 // Generated Atom declares these URIs for namespaces whose Atom feeds use a different one.
 export const atomNamespaceUris = {
   ...namespaceUris,
-  lj: livejournalAtomUris,
+  lj: ljAtomUris,
 }
 
 export const namespacePrefixes = Object.entries(namespaceUris).reduce<Record<string, string>>(
@@ -208,7 +208,7 @@ export const namespaceStopNodes = [
   ...georssStopNodes,
   ...googleplayStopNodes,
   ...itunesStopNodes,
-  ...livejournalStopNodes,
+  ...ljStopNodes,
   ...mediaStopNodes,
   ...opensearchStopNodes,
   ...pingbackStopNodes,

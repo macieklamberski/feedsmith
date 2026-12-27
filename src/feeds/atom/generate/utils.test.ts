@@ -1209,19 +1209,19 @@ describe('generateEntry', () => {
     expect(generateEntry(value)).toEqual(expected)
   })
 
-  it('should generate entry with livejournal namespace properties', () => {
+  it('should generate entry with lj namespace properties', () => {
     const value = {
       id: 'https://example.com/entry/1',
-      title: { value: 'Entry with livejournal namespace' },
+      title: { value: 'Entry with lj namespace' },
       updated: new Date('2023-03-15T12:00:00Z'),
-      livejournal: {
+      lj: {
         poster: 'johndoe',
         posterId: '12345',
       },
     }
     const expected = {
       id: 'https://example.com/entry/1',
-      title: { '#text': 'Entry with livejournal namespace' },
+      title: { '#text': 'Entry with lj namespace' },
       updated: '2023-03-15T12:00:00.000Z',
       'lj:poster': {
         '@user': 'johndoe',
@@ -2254,12 +2254,12 @@ describe('generateFeed', () => {
     expect(generateFeed(value)).toEqual(expected)
   })
 
-  it('should generate Atom feed with livejournal namespace properties', () => {
+  it('should generate Atom feed with lj namespace properties', () => {
     const value = {
       id: 'https://example.com/feed',
-      title: { value: 'Feed with livejournal namespace' },
+      title: { value: 'Feed with lj namespace' },
       updated: new Date('2023-03-15T12:00:00Z'),
-      livejournal: {
+      lj: {
         journal: 'example_community',
         journalId: '67890',
         journalType: 'community',
@@ -2270,7 +2270,7 @@ describe('generateFeed', () => {
         '@xmlns': 'http://www.w3.org/2005/Atom',
         '@xmlns:lj': 'https://www.livejournal.com',
         id: 'https://example.com/feed',
-        title: { '#text': 'Feed with livejournal namespace' },
+        title: { '#text': 'Feed with lj namespace' },
         updated: '2023-03-15T12:00:00.000Z',
         'lj:journal': {
           '@userid': '67890',

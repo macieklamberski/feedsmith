@@ -34,14 +34,14 @@ LiveJournal's Atom feeds declare a different URI and write the journal and the p
     </tr>
     <tr>
       <th>Property</th>
-      <td><code>livejournal</code></td>
+      <td><code>lj</code></td>
     </tr>
   </tbody>
 </table>
 
 ## Types
 
-<<< @/../src/namespaces/livejournal/common/types.ts#reference
+<<< @/../src/namespaces/lj/common/types.ts#reference
 
 ## Related
 

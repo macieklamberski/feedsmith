@@ -1,5 +1,5 @@
 // #region reference
-export namespace LivejournalNs {
+export namespace LjNs {
   export type Feed = {
     journal?: string
     journalId?: string

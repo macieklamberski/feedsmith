@@ -286,7 +286,7 @@ describe('retrieveFeed', () => {
     journalType: 'community',
   }
 
-  it('should parse complete livejournal feed (with #text)', () => {
+  it('should parse complete lj feed (with #text)', () => {
     const value = {
       'lj:journal': { '#text': 'example_community' },
       'lj:journalid': { '#text': '67890' },
@@ -296,7 +296,7 @@ describe('retrieveFeed', () => {
     expect(retrieveFeed(value)).toEqual(expectedFull)
   })
 
-  it('should parse complete livejournal feed (without #text)', () => {
+  it('should parse complete lj feed (without #text)', () => {
     const value = {
       'lj:journal': 'example_community',
       'lj:journalid': '67890',
@@ -306,7 +306,7 @@ describe('retrieveFeed', () => {
     expect(retrieveFeed(value)).toEqual(expectedFull)
   })
 
-  it('should parse complete livejournal feed (with array of values)', () => {
+  it('should parse complete lj feed (with array of values)', () => {
     const value = {
       'lj:journal': ['example_community', 'another_community'],
       'lj:journalid': ['67890', '9876'],
@@ -356,9 +356,9 @@ describe('retrieveFeed', () => {
     expect(retrieveFeed(value)).toBeUndefined()
   })
 
-  it('should return undefined if no livejournal properties exist', () => {
+  it('should return undefined if no lj properties exist', () => {
     const value = {
-      title: { '#text': 'Not a livejournal feed' },
+      title: { '#text': 'Not a lj feed' },
     }
 
     expect(retrieveFeed(value)).toBeUndefined()
@@ -384,7 +384,7 @@ describe('retrieveItem', () => {
     replyCount: 42,
   }
 
-  it('should parse complete livejournal item (with #text)', () => {
+  it('should parse complete lj item (with #text)', () => {
     const value = {
       'lj:music': { '#text': 'The Beatles - Hey Jude' },
       'lj:mood': { '#text': 'cheerful' },
@@ -399,7 +399,7 @@ describe('retrieveItem', () => {
     expect(retrieveItem(value)).toEqual(expectedFull)
   })
 
-  it('should parse complete livejournal item (without #text)', () => {
+  it('should parse complete lj item (without #text)', () => {
     const value = {
       'lj:music': 'The Beatles - Hey Jude',
       'lj:mood': 'cheerful',
@@ -414,7 +414,7 @@ describe('retrieveItem', () => {
     expect(retrieveItem(value)).toEqual(expectedFull)
   })
 
-  it('should parse complete livejournal item (with array of values)', () => {
+  it('should parse complete lj item (with array of values)', () => {
     const value = {
       'lj:music': ['The Beatles - Hey Jude', 'Queen - Bohemian Rhapsody'],
       'lj:mood': ['cheerful', 'excited'],
@@ -506,9 +506,9 @@ describe('retrieveItem', () => {
     expect(retrieveItem(value)).toBeUndefined()
   })
 
-  it('should return undefined if no livejournal properties exist', () => {
+  it('should return undefined if no lj properties exist', () => {
     const value = {
-      title: { '#text': 'Not a livejournal item' },
+      title: { '#text': 'Not a lj item' },
     }
 
     expect(retrieveItem(value)).toBeUndefined()
