@@ -1722,6 +1722,66 @@ describe('parse', () => {
     expect(parse(value)).toEqual(expected)
   })
 
+  it('should parse RSS-CB 1.1 elements under a prefix other than cb', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <rdf:RDF
+        xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+        xmlns="http://purl.org/rss/1.0/"
+        xmlns:rsscb="http://www.cbwiki.net/wiki/index.php/Specification_1.1"
+      >
+        <item>
+          <title>Monetary policy decision</title>
+          <rsscb:news>
+            <rsscb:simpleTitle>Monetary policy decision</rsscb:simpleTitle>
+          </rsscb:news>
+        </item>
+      </rdf:RDF>
+    `
+    const expected = {
+      items: [
+        {
+          title: 'Monetary policy decision',
+          cb: {
+            news: { simpleTitle: 'Monetary policy decision' },
+          },
+        },
+      ],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
+  it('should keep inline markup in cb elements', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <rdf:RDF
+        xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+        xmlns="http://purl.org/rss/1.0/"
+        xmlns:cb="http://www.cbwiki.net/wiki/index.php/Specification_1.2/"
+      >
+        <item>
+          <title>CO2 and growth</title>
+          <cb:news>
+            <cb:simpleTitle>CO<sub>2</sub> and growth</cb:simpleTitle>
+          </cb:news>
+        </item>
+      </rdf:RDF>
+    `
+    const expected = {
+      items: [
+        {
+          title: 'CO2 and growth',
+          cb: {
+            news: { simpleTitle: 'CO<sub>2</sub> and growth' },
+          },
+        },
+      ],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   it('should parse RDF with cb namespace in the RSS-CB 1.0 layout', () => {
     // Constructed specimen: no census feed writes the RSS-CB 1.0 layout.
     const value = `
