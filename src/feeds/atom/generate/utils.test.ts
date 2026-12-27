@@ -640,6 +640,20 @@ describe('generateSource', () => {
     expect(generateSource(value)).toEqual(expected)
   })
 
+  it('should leave the fa namespace out when used as a namespace', () => {
+    const value = {
+      id: 'https://example.com',
+      fa: { maxAge: 10800000 },
+    }
+    const options = {
+      prefix: 'atom:',
+      asNamespace: true,
+    }
+    const expected = { 'atom:id': 'https://example.com' }
+
+    expect(generateSource(value, options)).toEqual(expected)
+  })
+
   it('should handle empty arrays', () => {
     const value = {
       id: 'https://example.com/source',
