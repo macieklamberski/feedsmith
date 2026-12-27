@@ -85,21 +85,35 @@ describe('parsePosition', () => {
 
   it('should parse a position given as plain text', () => {
     const value = '45.256 -71.92'
-    const expected = { lat: 45.256, lng: -71.92 }
+    const expected = {
+      lat: 45.256,
+      lng: -71.92,
+    }
 
     expect(parsePosition(value)).toEqual(expected)
   })
 
   it('should use the dimension inherited from the geometry', () => {
     const value = '42.3453 -156.2342 45'
-    const expected = { lat: 42.3453, lng: -156.2342, alt: 45 }
+    const expected = {
+      lat: 42.3453,
+      lng: -156.2342,
+      alt: 45,
+    }
 
     expect(parsePosition(value, 3)).toEqual(expected)
   })
 
   it('should prefer its own dimension over the inherited one', () => {
-    const value = { '#text': '45.256 -71.92', '@srsdimension': '2' }
-    const expected = { lat: 45.256, lng: -71.92, srsDimension: 2 }
+    const value = {
+      '#text': '45.256 -71.92',
+      '@srsdimension': '2',
+    }
+    const expected = {
+      lat: 45.256,
+      lng: -71.92,
+      srsDimension: 2,
+    }
 
     expect(parsePosition(value, 3)).toEqual(expected)
   })
@@ -237,6 +251,24 @@ describe('parseLineString', () => {
     expect(parseLineString(value)).toEqual(expected)
   })
 
+  it('should read heights when the line string has three dimensions', () => {
+    const value = {
+      '@srsdimension': '3',
+      'gml:poslist': '45 -110 1 46 -109 2',
+    }
+    const expected = {
+      srsDimension: 3,
+      posList: {
+        points: [
+          { lat: 45, lng: -110, alt: 1 },
+          { lat: 46, lng: -109, alt: 2 },
+        ],
+      },
+    }
+
+    expect(parseLineString(value)).toEqual(expected)
+  })
+
   it('should return undefined for empty and non-object inputs', () => {
     expect(parseLineString({})).toBeUndefined()
     expect(parseLineString('45.256 -71.92')).toBeUndefined()
@@ -259,6 +291,45 @@ describe('parseLinearRing', () => {
     }
 
     expect(parseLinearRing(value)).toEqual(expected)
+  })
+
+  it('should read heights when the linear ring has three dimensions', () => {
+    const value = {
+      '@srsdimension': '3',
+      'gml:poslist': '45 -110 1 46 -109 2 43 -109 3 45 -110 1',
+    }
+    const expected = {
+      srsDimension: 3,
+      posList: {
+        points: [
+          { lat: 45, lng: -110, alt: 1 },
+          { lat: 46, lng: -109, alt: 2 },
+          { lat: 43, lng: -109, alt: 3 },
+          { lat: 45, lng: -110, alt: 1 },
+        ],
+      },
+    }
+
+    expect(parseLinearRing(value)).toEqual(expected)
+  })
+
+  it('should prefer its own dimension over the inherited one', () => {
+    const value = {
+      '@srsdimension': '2',
+      'gml:poslist': '45 -110 46 -109 43 -109',
+    }
+    const expected = {
+      srsDimension: 2,
+      posList: {
+        points: [
+          { lat: 45, lng: -110 },
+          { lat: 46, lng: -109 },
+          { lat: 43, lng: -109 },
+        ],
+      },
+    }
+
+    expect(parseLinearRing(value, 3)).toEqual(expected)
   })
 
   it('should return undefined for empty and non-object inputs', () => {
@@ -325,6 +396,34 @@ describe('parsePolygon', () => {
     expect(parsePolygon(value)).toEqual(expected)
   })
 
+  it('should read heights when the polygon has three dimensions', () => {
+    const value = {
+      '@srsdimension': '3',
+      'gml:exterior': {
+        'gml:linearring': {
+          'gml:poslist': '45 -110 1 46 -109 2 43 -109 3 45 -110 1',
+        },
+      },
+    }
+    const expected = {
+      srsDimension: 3,
+      exterior: {
+        linearRing: {
+          posList: {
+            points: [
+              { lat: 45, lng: -110, alt: 1 },
+              { lat: 46, lng: -109, alt: 2 },
+              { lat: 43, lng: -109, alt: 3 },
+              { lat: 45, lng: -110, alt: 1 },
+            ],
+          },
+        },
+      },
+    }
+
+    expect(parsePolygon(value)).toEqual(expected)
+  })
+
   it('should return undefined for empty and non-object inputs', () => {
     expect(parsePolygon({})).toBeUndefined()
     expect(parsePolygon(undefined)).toBeUndefined()
@@ -360,6 +459,21 @@ describe('parseEnvelope', () => {
     expect(parseEnvelope(value)).toEqual(expected)
   })
 
+  it('should read heights when the envelope has three dimensions', () => {
+    const value = {
+      '@srsdimension': '3',
+      'gml:lowercorner': '42.943 -71.032 10',
+      'gml:uppercorner': '43.039 -69.856 20',
+    }
+    const expected = {
+      srsDimension: 3,
+      lowerCorner: { lat: 42.943, lng: -71.032, alt: 10 },
+      upperCorner: { lat: 43.039, lng: -69.856, alt: 20 },
+    }
+
+    expect(parseEnvelope(value)).toEqual(expected)
+  })
+
   it('should return undefined for empty and non-object inputs', () => {
     expect(parseEnvelope({})).toBeUndefined()
     expect(parseEnvelope(undefined)).toBeUndefined()
@@ -368,8 +482,14 @@ describe('parseEnvelope', () => {
 
 describe('parseRadius', () => {
   it('should parse a radius with its unit', () => {
-    const value = { '#text': '500', '@uom': 'm' }
-    const expected = { value: 500, uom: 'm' }
+    const value = {
+      '#text': '500',
+      '@uom': 'm',
+    }
+    const expected = {
+      value: 500,
+      uom: 'm',
+    }
 
     expect(parseRadius(value)).toEqual(expected)
   })

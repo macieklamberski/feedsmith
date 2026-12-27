@@ -60,14 +60,20 @@ describe('generatePosition', () => {
   })
 
   it('should generate a position without attributes', () => {
-    const value = { lat: 45.256, lng: -71.92 }
+    const value = {
+      lat: 45.256,
+      lng: -71.92,
+    }
     const expected = { '#text': '45.256 -71.92' }
 
     expect(generatePosition(value)).toEqual(expected)
   })
 
   it('should return undefined when a coordinate is missing', () => {
-    const value = { lat: 45.256, srsName: 'EPSG:4326' }
+    const value = {
+      lat: 45.256,
+      srsName: 'EPSG:4326',
+    }
 
     expect(generatePosition(value)).toBeUndefined()
   })
@@ -283,8 +289,14 @@ describe('generateEnvelope', () => {
 
 describe('generateRadius', () => {
   it('should generate a radius with its unit', () => {
-    const value = { value: 500, uom: 'm' }
-    const expected = { '#text': 500, '@uom': 'm' }
+    const value = {
+      value: 500,
+      uom: 'm',
+    }
+    const expected = {
+      '#text': 500,
+      '@uom': 'm',
+    }
 
     expect(generateRadius(value)).toEqual(expected)
   })

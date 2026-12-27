@@ -2252,14 +2252,16 @@ describe('generateFeed', () => {
       title: { value: 'Feed with gml namespace' },
       updated: new Date('2023-03-15T12:00:00Z'),
       georss: {
-        where: {
-          gml: {
-            envelope: {
-              lowerCorner: { lat: 42.943, lng: -71.032 },
-              upperCorner: { lat: 43.039, lng: -69.856 },
+        where: [
+          {
+            gml: {
+              envelope: {
+                lowerCorner: { lat: 42.943, lng: -71.032 },
+                upperCorner: { lat: 43.039, lng: -69.856 },
+              },
             },
           },
-        },
+        ],
       },
     }
     const expected = {
@@ -2270,12 +2272,14 @@ describe('generateFeed', () => {
         id: 'https://example.com/feed',
         title: { '#text': 'Feed with gml namespace' },
         updated: '2023-03-15T12:00:00.000Z',
-        'georss:where': {
-          'gml:Envelope': {
-            'gml:lowerCorner': { '#text': '42.943 -71.032' },
-            'gml:upperCorner': { '#text': '43.039 -69.856' },
+        'georss:where': [
+          {
+            'gml:Envelope': {
+              'gml:lowerCorner': { '#text': '42.943 -71.032' },
+              'gml:upperCorner': { '#text': '43.039 -69.856' },
+            },
           },
-        },
+        ],
       },
     }
 

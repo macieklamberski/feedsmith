@@ -2121,13 +2121,15 @@ describe('generateFeed', () => {
       title: 'Feed with gml namespace',
       description: 'A feed with GML geometry',
       georss: {
-        where: {
-          gml: {
-            point: {
-              pos: { lat: 45.256, lng: -71.92 },
+        where: [
+          {
+            gml: {
+              point: {
+                pos: { lat: 45.256, lng: -71.92 },
+              },
             },
           },
-        },
+        ],
       },
     }
     const expected = {
@@ -2138,11 +2140,13 @@ describe('generateFeed', () => {
         channel: {
           title: 'Feed with gml namespace',
           description: 'A feed with GML geometry',
-          'georss:where': {
-            'gml:Point': {
-              'gml:pos': { '#text': '45.256 -71.92' },
+          'georss:where': [
+            {
+              'gml:Point': {
+                'gml:pos': { '#text': '45.256 -71.92' },
+              },
             },
-          },
+          ],
         },
       },
     }

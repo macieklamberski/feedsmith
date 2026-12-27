@@ -2454,14 +2454,16 @@ describe('parse', () => {
               title: { value: 'Place' },
               updated: '2024-01-01T00:00:00Z',
               georss: {
-                where: {
-                  gml: {
-                    envelope: {
-                      lowerCorner: { lat: 42.943, lng: -71.032 },
-                      upperCorner: { lat: 43.039, lng: -69.856 },
+                where: [
+                  {
+                    gml: {
+                      envelope: {
+                        lowerCorner: { lat: 42.943, lng: -71.032 },
+                        upperCorner: { lat: 43.039, lng: -69.856 },
+                      },
                     },
                   },
-                },
+                ],
               },
             },
           ],

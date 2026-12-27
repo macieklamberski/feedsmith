@@ -468,24 +468,59 @@ describe('generateWhere', () => {
 })
 
 describe('generateItemOrFeed', () => {
+  it('should generate every georss:where', () => {
+    const value = {
+      where: [
+        { gml: { point: { pos: { lat: 42.3453, lng: -71.0565 } } } },
+        {
+          gml: {
+            point: {
+              srsName: 'urn:ogc:def:crs:EPSG:9.0:4979',
+              srsDimension: 3,
+              pos: { lat: 42.3453, lng: -71.0565, alt: 45 },
+            },
+          },
+        },
+      ],
+    }
+    const expected = {
+      'georss:where': [
+        { 'gml:Point': { 'gml:pos': { '#text': '42.3453 -71.0565' } } },
+        {
+          'gml:Point': {
+            '@srsName': 'urn:ogc:def:crs:EPSG:9.0:4979',
+            '@srsDimension': 3,
+            'gml:pos': { '#text': '42.3453 -71.0565 45' },
+          },
+        },
+      ],
+    }
+
+    expect(generateItemOrFeed(value)).toEqual(expected)
+  })
+
   it('should generate both the simple element and georss:where', () => {
     const value = {
       point: { lat: 45.256, lng: -71.92 },
-      where: {
-        gml: {
-          point: {
-            pos: { lat: 45.256, lng: -71.92 },
+      where: [
+        {
+          gml: {
+            point: {
+              pos: { lat: 45.256, lng: -71.92 },
+            },
           },
         },
-      },
+      ],
     }
     const expected = {
       'georss:point': '45.256 -71.92',
-      'georss:where': {
-        'gml:Point': {
-          'gml:pos': { '#text': '45.256 -71.92' },
+      'georss:where': [
+        {
+          'gml:Point': {
+            'gml:pos': { '#text': '45.256 -71.92' },
+          },
         },
-      },
+      ],
     }
 
     expect(generateItemOrFeed(value)).toEqual(expected)

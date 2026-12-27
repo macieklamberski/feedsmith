@@ -1192,13 +1192,15 @@ describe('generate', () => {
         {
           title: 'Location item',
           georss: {
-            where: {
-              gml: {
-                point: {
-                  pos: { lat: 45.256, lng: -71.92 },
+            where: [
+              {
+                gml: {
+                  point: {
+                    pos: { lat: 45.256, lng: -71.92 },
+                  },
                 },
               },
-            },
+            ],
           },
         },
       ],

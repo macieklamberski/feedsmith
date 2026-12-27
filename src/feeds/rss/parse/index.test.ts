@@ -2483,13 +2483,15 @@ describe('parse', () => {
             {
               title: 'Place',
               georss: {
-                where: {
-                  gml: {
-                    point: {
-                      pos: { lat: 53.9, lng: 30.333333 },
+                where: [
+                  {
+                    gml: {
+                      point: {
+                        pos: { lat: 53.9, lng: 30.333333 },
+                      },
                     },
                   },
-                },
+                ],
               },
             },
           ],
@@ -2529,18 +2531,20 @@ describe('parse', () => {
             {
               title: 'Route',
               georss: {
-                where: {
-                  gml: {
-                    lineString: {
-                      posList: {
-                        points: [
-                          { lat: 40.1, lng: 14.4 },
-                          { lat: 40.2, lng: 14.5 },
-                        ],
+                where: [
+                  {
+                    gml: {
+                      lineString: {
+                        posList: {
+                          points: [
+                            { lat: 40.1, lng: 14.4 },
+                            { lat: 40.2, lng: 14.5 },
+                          ],
+                        },
                       },
                     },
                   },
-                },
+                ],
               },
             },
           ],

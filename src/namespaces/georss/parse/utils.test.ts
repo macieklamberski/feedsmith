@@ -728,13 +728,15 @@ describe('retrieveItemOrFeed', () => {
       'georss:featurename': 'Portland',
     }
     const expected = {
-      where: {
-        gml: {
-          point: {
-            pos: { lat: 45.256, lng: -71.92 },
+      where: [
+        {
+          gml: {
+            point: {
+              pos: { lat: 45.256, lng: -71.92 },
+            },
           },
         },
-      },
+      ],
       featureName: 'Portland',
     }
 
@@ -754,17 +756,19 @@ describe('retrieveItemOrFeed', () => {
     }
     const expected = {
       point: { lat: 45.256, lng: -71.92 },
-      where: {
-        gml: {
-          point: {
-            pos: { lat: 51.5, lng: -0.12 },
-          },
-          envelope: {
-            lowerCorner: { lat: 42.943, lng: -71.032 },
-            upperCorner: { lat: 43.039, lng: -69.856 },
+      where: [
+        {
+          gml: {
+            point: {
+              pos: { lat: 51.5, lng: -0.12 },
+            },
+            envelope: {
+              lowerCorner: { lat: 42.943, lng: -71.032 },
+              upperCorner: { lat: 43.039, lng: -69.856 },
+            },
           },
         },
-      },
+      ],
     }
 
     expect(retrieveItemOrFeed(value)).toEqual(expected)
@@ -780,14 +784,47 @@ describe('retrieveItemOrFeed', () => {
       },
     }
     const expected = {
-      where: {
-        gml: {
-          point: {
-            srsName: 'urn:ogc:def:crs:EPSG:9.0:26986',
-            pos: { lat: 236750, lng: 900000 },
+      where: [
+        {
+          gml: {
+            point: {
+              srsName: 'urn:ogc:def:crs:EPSG:9.0:26986',
+              pos: { lat: 236750, lng: 900000 },
+            },
           },
         },
-      },
+      ],
+    }
+
+    expect(retrieveItemOrFeed(value)).toEqual(expected)
+  })
+
+  it('should parse every georss:where', () => {
+    const value = {
+      'georss:where': [
+        { 'gml:point': { 'gml:pos': '42.3453 -71.0565' } },
+        {
+          'gml:point': {
+            '@srsname': 'urn:ogc:def:crs:EPSG:9.0:4979',
+            '@srsdimension': '3',
+            'gml:pos': '42.3453 -71.0565 45',
+          },
+        },
+      ],
+    }
+    const expected = {
+      where: [
+        { gml: { point: { pos: { lat: 42.3453, lng: -71.0565 } } } },
+        {
+          gml: {
+            point: {
+              srsName: 'urn:ogc:def:crs:EPSG:9.0:4979',
+              srsDimension: 3,
+              pos: { lat: 42.3453, lng: -71.0565, alt: 45 },
+            },
+          },
+        },
+      ],
     }
 
     expect(retrieveItemOrFeed(value)).toEqual(expected)

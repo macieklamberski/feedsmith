@@ -3,7 +3,7 @@ export namespace GmlNs {
   export type Coordinates = {
     lat?: number
     lng?: number
-    alt?: number
+    alt?: number // Needs srsDimension 3 on the position or its geometry
   }
 
   export type Position = Coordinates & {

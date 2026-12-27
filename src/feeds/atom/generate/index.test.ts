@@ -1316,14 +1316,16 @@ describe('generate', () => {
       title: { value: 'Feed with gml namespace' },
       updated: new Date('2024-01-10T12:00:00Z'),
       georss: {
-        where: {
-          gml: {
-            envelope: {
-              lowerCorner: { lat: 42.943, lng: -71.032 },
-              upperCorner: { lat: 43.039, lng: -69.856 },
+        where: [
+          {
+            gml: {
+              envelope: {
+                lowerCorner: { lat: 42.943, lng: -71.032 },
+                upperCorner: { lat: 43.039, lng: -69.856 },
+              },
             },
           },
-        },
+        ],
       },
     }
     const expected = `<?xml version="1.0" encoding="utf-8"?>

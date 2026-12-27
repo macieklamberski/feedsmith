@@ -9,6 +9,8 @@ The GML namespace carries the geometry of a GeoRSS location when a feed writes i
 > [!WARNING]
 > Only the subset of GML that GeoRSS allows is supported: `Point`, `LineString`, `Polygon` with its exterior ring, `Envelope` and `CircleByCenterPoint`, with their attributes. GML itself is a much larger language, and elements outside this profile are ignored. GML is read only inside `<georss:where>`, never at feed or item level.
 
+A feed can repeat `<georss:where>` to give the same place in several coordinate systems, so `where` is an array. A height in `alt` is read only when `srsDimension` is `3` on the position or on its geometry, so set it when generating one.
+
 <table>
   <tbody>
     <tr>
@@ -17,7 +19,7 @@ The GML namespace carries the geometry of a GeoRSS location when a feed writes i
     </tr>
     <tr>
       <th>Specification</th>
-      <td><a href="https://docs.ogc.org/cs/17-002r1/17-002r1.html" target="_blank">OGC GeoRSS Encoding Standard, GML profile</a></td>
+      <td><a href="https://docs.ogc.org/cs/17-002r1/17-002r1.html" target="_blank">OGC GeoRSS Encoding Standard, GML profile</a><br><a href="https://web.archive.org/web/2010/http://www.georss.org/xml/1.1/georss.xsd" target="_blank">GeoRSS 1.1 application schema (Web Archive)</a></td>
     </tr>
     <tr>
       <th>Prefix</th>

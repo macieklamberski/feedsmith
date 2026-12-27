@@ -128,7 +128,7 @@ export const retrieveItemOrFeed: ParseUtilPartial<GeoRssNs.ItemOrFeed> = (value)
     polygon: parseSingularOf(value['georss:polygon'], parsePolygon),
     box: parseSingularOf(value['georss:box'], parseBox),
     circle: parseSingularOf(value['georss:circle'], parseCircle),
-    where: parseSingularOf(value['georss:where'], parseWhere),
+    where: parseArrayOf(value['georss:where'], parseWhere),
     featureTypeTag: parseSingularOf(value['georss:featuretypetag'], (value) =>
       parseString(retrieveText(value)),
     ),

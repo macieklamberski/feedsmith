@@ -1,6 +1,6 @@
 import { isNumber, isPlainObject, trimObject } from 'trousse'
 import type { GenerateUtil } from '../../../common/types.js'
-import { generateCdataString, generateNumber } from '../../../common/utils.js'
+import { generateCdataString, generateNumber, trimArray } from '../../../common/utils.js'
 import { generateWhere as generateGmlWhere } from '../../gml/generate/utils.js'
 import type { GeoRssNs, PairsCount } from '../common/types.js'
 
@@ -97,7 +97,7 @@ export const generateItemOrFeed: GenerateUtil<GeoRssNs.ItemOrFeed> = (itemOrFeed
     'georss:polygon': generatePolygon(itemOrFeed.polygon),
     'georss:box': generateBox(itemOrFeed.box),
     'georss:circle': generateCircle(itemOrFeed.circle),
-    'georss:where': generateWhere(itemOrFeed.where),
+    'georss:where': trimArray(itemOrFeed.where, generateWhere),
     'georss:featureTypeTag': generateCdataString(itemOrFeed.featureTypeTag),
     'georss:relationshipTag': generateCdataString(itemOrFeed.relationshipTag),
     'georss:featureName': generateCdataString(itemOrFeed.featureName),
