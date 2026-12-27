@@ -180,6 +180,12 @@ describe('parseHost', () => {
     expect(parseHost(value)).toBeUndefined()
   })
 
+  it('should read host after a long run of attributes', () => {
+    const value = `<a${' b=""'.repeat(2_000_000)} wiki:host="192.0.2.10"/>`
+
+    expect(parseHost(value)).toBe('192.0.2.10')
+  })
+
   it('should return undefined for plain text contributor', () => {
     expect(parseHost('Mary McConnell')).toBeUndefined()
   })

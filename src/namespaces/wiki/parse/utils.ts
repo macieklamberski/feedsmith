@@ -9,7 +9,9 @@ import {
 } from '../../../common/utils.js'
 import type { WikiNs } from '../common/types.js'
 
-const hostRegex = /<\w(?:[^<>"']|"[^"<]*"|'[^'<]*')*?\swiki:host\s*=\s*(["'])(.*?)\1/i
+// Text and quoted attribute values match first, so a wiki:host inside them is skipped. One group
+// repeated over a whole tag would overflow the regex stack of V8 on a tag of 8 MB.
+const hostRegex = /^[^<]*|>[^<]*|"[^"<]*"|'[^'<]*'|\swiki:host\s*=\s*(["'])(.*?)\1/gi
 
 // The spec writes the InterWiki moniker either as plain text or as an rdf:Description whose
 // rdf:value holds the moniker and whose link attribute holds the InterWiki prefix url. RDF feeds
@@ -42,7 +44,13 @@ export const parseHost: ParseUtilPartial<string> = (value) => {
     return
   }
 
-  return parseString(hostRegex.exec(text)?.[2])
+  for (const match of text.matchAll(hostRegex)) {
+    const host = parseString(match[2])
+
+    if (host) {
+      return host
+    }
+  }
 }
 
 export const retrieveHost: ParseUtilPartial<string> = (value) => {
