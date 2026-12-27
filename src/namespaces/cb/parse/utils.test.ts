@@ -994,6 +994,24 @@ describe('parseLegacyStatistics', () => {
     expect(parseLegacyStatistics(value)).toEqual(expected)
   })
 
+  it('should read a transaction from a value with empty units', () => {
+    const value = {
+      'cb:value': { '@units': '', '@unit_mult': '9', '#text': '1.781' },
+    }
+    const expected = { transaction: { value: { value: 1.781, unitMult: 9 } } }
+
+    expect(parseLegacyStatistics(value)).toEqual(expected)
+  })
+
+  it('should read a transaction from a value with an empty frequency', () => {
+    const value = {
+      'cb:value': { '@frequency': '', '@unit_mult': '9', '#text': '1.781' },
+    }
+    const expected = { transaction: { value: { value: 1.781, unitMult: 9 } } }
+
+    expect(parseLegacyStatistics(value)).toEqual(expected)
+  })
+
   it('should read another statistic from flat elements', () => {
     const value = {
       'cb:topic': { '#text': 'CP' },

@@ -377,11 +377,11 @@ export const retrieveLegacyValueSubtype = (value: Unreliable): string | undefine
     return
   }
 
-  if (legacyValue['@units'] !== undefined) {
+  if (parseString(legacyValue['@units'])) {
     return 'otherStatistic'
   }
 
-  if (legacyValue['@unit_mult'] !== undefined && legacyValue['@frequency'] === undefined) {
+  if (parseString(legacyValue['@unit_mult']) && !parseString(legacyValue['@frequency'])) {
     return 'transaction'
   }
 }
