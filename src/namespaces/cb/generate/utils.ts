@@ -1,5 +1,5 @@
 import { XMLValidator } from 'fast-xml-parser'
-import { isNonEmptyString, isPlainObject, trimObject } from 'trousse'
+import { escapeHtml, isNonEmptyString, isPlainObject, trimObject } from 'trousse'
 import type { DateLike, GenerateUtil } from '../../../common/types.js'
 import {
   generateCdataString,
@@ -9,27 +9,116 @@ import {
   generateTextOrCdataString,
   trimArray,
 } from '../../../common/utils.js'
-import { nonXmlEntityRegex } from '../../../feeds/atom/generate/utils.js'
 import type { CbNs } from '../common/types.js'
 
+const lineBreakRegex = /\r\n/g
 const carriageReturnRegex = /\r/g
+const aposEntityRegex = /&apos;/g
+const attributeValueRegex = /"[^"]*"|'[^']*'|\r/g
+const forbiddenReferenceRegex = /&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[\da-fA-F]+);)/
+const numericReferenceRegex = /&#(?:(\d+)|x([\da-fA-F]+));/g
 
-// cb:custom is written raw by the RSS builder, so a value that is not well-formed would break the
-// whole document.
+// Everything outside the characters XML 1.0 allows in a document.
+// See: https://www.w3.org/TR/xml/#charsets.
+const forbiddenCharRegex = /[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/u
+
+// An element or attribute name with at most one prefix.
+const nameRegex = /[^\s<>"'/=:]+(?::(?![\d.-])[^\s<>"'/=:]+)?/
+const attributeRegex = new RegExp(`${nameRegex.source}\\s*=\\s*(?:"[^"<]*"|'[^'<]*')`)
+
+// The tokens of XML content: CDATA section, comment, processing instruction, tag and text.
+const xmlTokenRegex = new RegExp(
+  [
+    '<!\\[CDATA\\[(?<cdata>[\\s\\S]*?)\\]\\]>',
+    '<!--[^-]*(?:-[^-]+)*-->',
+    '<\\?(?!xml[\\s?])[a-z_][\\w.-]*(?:\\s[\\s\\S]*?)?\\?>',
+    `(?<tag></?${nameRegex.source}(?:\\s+${attributeRegex.source})*\\s*/?>)`,
+    '(?<text>[^<]+)',
+  ].join('|'),
+  'iy',
+)
+
+const hasForbiddenReference = (value: string): boolean => {
+  if (forbiddenReferenceRegex.test(value)) {
+    return true
+  }
+
+  for (const [, decimal, hex] of value.matchAll(numericReferenceRegex)) {
+    const codePoint = decimal ? Number(decimal) : Number.parseInt(hex, 16)
+
+    if (codePoint > 0x10ffff || forbiddenCharRegex.test(String.fromCodePoint(codePoint))) {
+      return true
+    }
+  }
+
+  return false
+}
+
+// A literal carriage return would be normalized away by the reading XML parser (XML §2.11), and
+// generateXml turns `&apos;` into a quote, which would end a single-quoted attribute value.
+const escapeRawText = (value: string): string => {
+  return value.replace(carriageReturnRegex, '&#13;').replace(aposEntityRegex, '&#39;')
+}
+
+// The XML is written raw, so a value that is not well-formed would break the whole document.
+// XMLValidator checks the names and the nesting, but accepts tokens XML does not, such as a bare
+// `&` in an attribute value. Those match nothing in xmlTokenRegex or are refused below it.
 const generateRawXml: GenerateUtil<string> = (value) => {
   if (!isNonEmptyString(value)) {
     return
   }
 
-  // A literal carriage return would be normalized away by the reading XML parser (XML §2.11).
-  const xml = value.trim().replace(carriageReturnRegex, '&#13;')
+  const xml = value.trim().replace(lineBreakRegex, '\n')
 
-  if (XMLValidator.validate(`<x>${xml}</x>`) !== true || nonXmlEntityRegex.test(xml)) {
+  if (forbiddenCharRegex.test(xml) || XMLValidator.validate(`<x>${xml}</x>`) !== true) {
     return
   }
 
-  // The builder puts the closing tag right after the raw value; the newline moves it to its own line.
-  return `${xml}\n`
+  let generated = ''
+  xmlTokenRegex.lastIndex = 0
+
+  while (xmlTokenRegex.lastIndex < xml.length) {
+    const match = xmlTokenRegex.exec(xml)
+
+    if (!match) {
+      return
+    }
+
+    const token = match[0]
+    const { cdata, tag, text } = match.groups ?? {}
+
+    if (cdata !== undefined) {
+      // CDATA cannot hold a character reference, so its content becomes text when it needs one.
+      const needsReference = cdata.includes('\r') || cdata.includes('&apos;')
+      generated += needsReference ? escapeRawText(escapeHtml(cdata)) : token
+
+      continue
+    }
+
+    if (tag === undefined && text === undefined) {
+      generated += token.replace(carriageReturnRegex, '\n')
+
+      continue
+    }
+
+    if (hasForbiddenReference(token) || text?.includes(']]>')) {
+      return
+    }
+
+    if (text) {
+      generated += escapeRawText(text)
+
+      continue
+    }
+
+    generated += token.replace(attributeValueRegex, (part) => {
+      return part === '\r' ? '\n' : escapeRawText(part)
+    })
+  }
+
+  // The builder puts the closing tag right after the raw value, so the newline moves it to its own
+  // line.
+  return `${generated}\n`
 }
 
 export const generateResource: GenerateUtil<CbNs.Resource> = (resource) => {

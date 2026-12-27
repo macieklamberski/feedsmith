@@ -735,6 +735,110 @@ describe('generateItem', () => {
     expect(generateItem(value)).toEqual(expected)
   })
 
+  const unparseableValues: Array<string> = [
+    '<contact name="R&D"/>',
+    '<contact name="a < b"/>',
+    '<contact = name="Paul"/>',
+    '<contact:name:first/>',
+    'a ]]> b',
+    '<!-- a -- b -->',
+    '<?xml version="1.0"?><contact/>',
+    '<!DOCTYPE contact><contact/>',
+    '<contact>a\u0001b</contact>',
+    '<contact>a&#1;b</contact>',
+    '<contact>a&#x110000;b</contact>',
+    '<contact>Paul</contact></x><!--',
+  ]
+
+  it.each(unparseableValues)('should skip unparseable custom child XML: %s', (value) => {
+    expect(generateItem({ custom: value })).toBeUndefined()
+  })
+
+  it('should keep comments and processing instructions in custom child XML', () => {
+    const value = {
+      custom: '<!-- a - b --><?render as="card"?><contact/>',
+    }
+    const expected = {
+      'cb:custom': '<!-- a - b --><?render as="card"?><contact/>\n',
+    }
+
+    expect(generateItem(value)).toEqual(expected)
+  })
+
+  it('should keep an apostrophe entity in custom child XML as a character reference', () => {
+    const value = {
+      custom: "<contact name='O&apos;Brien'>it&apos;s</contact>",
+    }
+    const expected = {
+      'cb:custom': "<contact name='O&#39;Brien'>it&#39;s</contact>\n",
+    }
+
+    expect(generateItem(value)).toEqual(expected)
+  })
+
+  it('should turn a CRLF line break in custom child XML into a line feed', () => {
+    const value = {
+      custom: '<contact\r\nname="Paul">a\r\nb<![CDATA[c\r\nd]]></contact>',
+    }
+    const expected = {
+      'cb:custom': '<contact\nname="Paul">a\nb<![CDATA[c\nd]]></contact>\n',
+    }
+
+    expect(generateItem(value)).toEqual(expected)
+  })
+
+  it('should turn a carriage return between attributes of custom child XML into a line feed', () => {
+    const value = {
+      custom: '<contact\rname="Paul\rRoberts"/>',
+    }
+    const expected = {
+      'cb:custom': '<contact\nname="Paul&#13;Roberts"/>\n',
+    }
+
+    expect(generateItem(value)).toEqual(expected)
+  })
+
+  it('should keep a CDATA section with an HTML entity in custom child XML', () => {
+    const value = {
+      custom: '<contact><![CDATA[Paul&nbsp;Roberts]]></contact>',
+    }
+    const expected = {
+      'cb:custom': '<contact><![CDATA[Paul&nbsp;Roberts]]></contact>\n',
+    }
+
+    expect(generateItem(value)).toEqual(expected)
+  })
+
+  it('should write a CDATA section as text when it holds an apostrophe entity', () => {
+    const value = {
+      custom: '<contact><![CDATA[<b>it&apos;s</b>]]></contact>',
+    }
+    const expected = {
+      'cb:custom': '<contact>&lt;b&gt;it&amp;apos;s&lt;/b&gt;</contact>\n',
+    }
+
+    expect(generateItem(value)).toEqual(expected)
+  })
+
+  it('should write a CDATA section as text when it holds a carriage return', () => {
+    const value = {
+      custom: '<contact><![CDATA[a\rb]]></contact>',
+    }
+    const expected = {
+      'cb:custom': '<contact>a&#13;b</contact>\n',
+    }
+
+    expect(generateItem(value)).toEqual(expected)
+  })
+
+  it('should skip custom child XML with many unclosed comments', () => {
+    const value = {
+      custom: `<contact/></x>${'<!--'.repeat(200000)}`,
+    }
+
+    expect(generateItem(value)).toBeUndefined()
+  })
+
   it('should handle empty strings', () => {
     const value = {
       news: { simpleTitle: '' },
