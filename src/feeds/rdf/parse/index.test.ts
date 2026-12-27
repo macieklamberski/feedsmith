@@ -2661,4 +2661,24 @@ describe('parse', () => {
       })
     })
   })
+
+  it('should keep the title of an item that declares the iTunes namespace', () => {
+    const value = `
+      <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns="http://purl.org/rss/1.0/">
+        <channel rdf:about="https://example.com/">
+          <title>Blog</title>
+          <link>https://example.com/</link>
+        </channel>
+        <item rdf:about="https://example.com/1">
+          <title xmlns="http://www.itunes.com/dtds/podcast-1.0.dtd">Post</title>
+          <link>https://example.com/1</link>
+        </item>
+      </rdf:RDF>
+    `
+    const parsed = parse(value)
+    const expected = 'Post'
+    const title = parsed.items?.[0]?.title
+
+    expect(title).toBe(expected)
+  })
 })

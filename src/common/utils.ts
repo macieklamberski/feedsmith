@@ -1,6 +1,7 @@
 import { decodeHTMLStrict } from 'entities'
 import type { XMLBuilder } from 'fast-xml-parser'
 import {
+  coerceArray,
   coerceBoolean,
   coerceNumber,
   coerceSingular,
@@ -31,16 +32,9 @@ import type {
 type NamespaceHooks = {
   transformTagName: (name: string) => string
   transformAttributeName: (name: string) => string
-  attributeValueProcessor: (attrName: string, value: unknown, path: Unreliable) => unknown
-  updateTag: (tagName: string, path: unknown, attributes: Unreliable) => string
-}
-
-// A default namespace declared below the root, with the name and depth of the element that does.
-type NamespaceScope = {
-  name: string
-  depth: number
-  prefix: string
-  parent?: NamespaceScope
+  attributeValueProcessor: (attrName: string, value: unknown) => unknown
+  updateTag: (tagName: string) => string
+  addOwnNames: (document: Unreliable) => Unreliable
 }
 
 type NamespaceHooksFactory = (document?: string) => NamespaceHooks
@@ -372,18 +366,19 @@ export const limitArray = <T>(array: Array<T>, limit: number | undefined): Array
 }
 
 export const parseSingular = <T>(value: T | Array<T>): T | undefined => {
-  const first: Unreliable = coerceSingular(value)
-
-  if (!Array.isArray(value) || !first?.['@xmlns']) {
-    return first
-  }
-
-  // An element that declares its own namespace never hides a filled copy the feed prefixes.
-  return value.find((item: Unreliable) => item && !item['@xmlns']) ?? first
+  return coerceSingular(value)
 }
 
 export const parseSingularOf = <R>(value: Unreliable, parse: ParseUtilExact<R>): R | undefined => {
-  return parse(parseSingular(value))
+  const first: Unreliable = parseSingular(value)
+  const parsed = parse(first)
+
+  if (isPresent(parsed) || !Array.isArray(value) || !first?.['@xmlns']) {
+    return parsed
+  }
+
+  // `<link xmlns="...atom" href="..."/>` holds no RSS link, so it never hides the one after it.
+  return parse(value.find((item) => !item?.['@xmlns']))
 }
 
 export const parseCsvOf = <T>(
@@ -730,8 +725,9 @@ export const hasNamespaceDeclaration = (document: string, uris: Array<string>): 
 // right away. The one exception is an element that declares its own prefix: its name arrives before
 // its attributes, so updateTag renames it once more after they are read.
 //
-// An element below the root that declares a default namespace, as `<creator xmlns="...dc">`, takes
-// that namespace's prefix, and so do its unprefixed children, until it closes.
+// An element below the root that declares a default namespace, as `<creator xmlns="...dc">`, keeps
+// its plain name and gets the prefixed one beside it, and so do its unprefixed children. Feeds put
+// such a declaration on plain RSS elements too, so the plain name has to stay readable.
 //
 // The prefix map is flat and first-wins: real feeds declare prefixes once, on the root, and
 // re-binding one deeper in a document has no observed usage.
@@ -779,15 +775,49 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
 
   const namespaceKeys = Object.keys(namespaceUris).map((key) => key.toLowerCase())
 
-  // Canonical prefix for a default namespace declared below the root, or an empty string when its
-  // elements keep their plain names: a primary or an unknown namespace, and RSS itself, which no
-  // format reads by prefix. Some feeds write a prefix as the URI, as `<thumbnail xmlns="media">`.
+  // Canonical prefix for a default namespace declared below the root, or an empty string for a
+  // primary or an unknown namespace, and for RSS itself, which no format reads by prefix. Some
+  // feeds write a prefix as the URI, as `<thumbnail xmlns="media">`.
   const resolveOwnPrefix = (uri: string): string => {
     const lowercased = uri.trim().toLowerCase()
     const canonical = resolveUri(uri) ?? (namespaceKeys.includes(lowercased) ? lowercased : '')
     const isPlain = plainNamespaces.includes(canonical) || primaryNamespaces?.includes(canonical)
 
     return isPlain ? '' : canonical
+  }
+
+  const addPrefixedNames = (element: Unreliable, inheritedPrefix: string) => {
+    const prefixed: Record<string, Array<Unreliable>> = {}
+
+    for (const name of Object.keys(element)) {
+      if (isXmlAttributeKey(name) || name === '#text') {
+        continue
+      }
+
+      for (const item of coerceArray<Unreliable>(element[name])) {
+        const uri = item?.['@xmlns']
+        const prefix = isString(uri) ? resolveOwnPrefix(uri) : inheritedPrefix
+
+        if (prefix && !name.includes(':')) {
+          const prefixedName = `${prefix}:${name}`
+
+          if (!prefixed[prefixedName]) {
+            setKey(prefixed, prefixedName, [])
+          }
+
+          prefixed[prefixedName].push(item)
+        }
+
+        if (isPlainObject(item)) {
+          addPrefixedNames(item, prefix)
+        }
+      }
+    }
+
+    // A copy the feed prefixed itself stays first, so a single value is still read from it.
+    for (const name of Object.keys(prefixed)) {
+      element[name] = [element[name] ?? [], prefixed[name]].flat()
+    }
   }
 
   // Far above the deepest alternate-prefix declaration observed in real feeds.
@@ -831,11 +861,7 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
     // work at a single boolean check for the overwhelming majority of feeds.
     let hasRemapping = false
     let tagsSeen = 0
-    // The innermost default namespace declared below the root around the current element.
-    let scope: NamespaceScope | undefined
-    let ownScope: NamespaceScope | undefined
-    let parserPath: Unreliable
-    let tagAsWritten = ''
+    let hasOwnNamespace = false
 
     const recordPrefix = (prefix: string, uri: string) => {
       if (!prefixMap.has(prefix)) {
@@ -886,7 +912,7 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
       }
     }
 
-    const recordDeclaration = (rawAttrName: string, value: unknown, path: Unreliable) => {
+    const recordDeclaration = (rawAttrName: string, value: unknown) => {
       // Anything not starting with "x" cannot be an xmlns declaration; bail before the string
       // comparisons since this runs for every attribute in the document. The name arrives as
       // written, so both cases are checked.
@@ -899,14 +925,11 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
       const attrName = rawAttrName.toLowerCase()
 
       if (attrName === 'xmlns') {
+        // A default declared below the root scopes to its own subtree, so addOwnNames handles it
+        // once the tree is complete.
         if (tagsSeen > 1) {
-          parserPath = path
-          ownScope = {
-            name: tagAsWritten.toLowerCase(),
-            depth: path.getDepth(),
-            prefix: resolveOwnPrefix(value),
-          }
-        } else if (defaultCanonical === undefined) {
+          hasOwnNamespace = true
+        } else if (tagsSeen === 1 && defaultCanonical === undefined) {
           defaultCanonical = resolveUri(value)
 
           if (defaultCanonical) {
@@ -964,21 +987,8 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
       return canonical ? `${canonical}:${local}` : local
     }
 
-    const prefixName = (name: string, prefix: string): string => {
-      return prefix ? `${prefix}:${name}` : name
-    }
-
     const transformTagName = (name: string) => {
       tagsSeen++
-      tagAsWritten = name
-
-      while (scope && scope.depth > parserPath.getDepth()) {
-        scope = scope.parent
-      }
-
-      if (scope && !name.includes(':')) {
-        return prefixName(name.toLowerCase(), scope.prefix)
-      }
 
       return transformName(name, true)
     }
@@ -986,8 +996,8 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
     // The parser hands attribute names in with the `@` marker already applied.
     const transformAttributeName = (name: string) => `@${transformName(name.slice(1), false)}`
 
-    const attributeValueProcessor = (attrName: string, value: unknown, path: Unreliable) => {
-      recordDeclaration(attrName, value, path)
+    const attributeValueProcessor = (attrName: string, value: unknown) => {
+      recordDeclaration(attrName, value)
 
       return value
     }
@@ -996,28 +1006,7 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
     // declarations were read gets its final form here. The name arrives already lowercased and
     // usually already canonical, so every unchanged path returns the same string without
     // allocating.
-    const updateTag = (tagName: string, _path: unknown, attributes: Unreliable) => {
-      if (ownScope) {
-        const own = ownScope
-        ownScope = undefined
-
-        // An RSS item's author is read from its plain name, whichever namespace it declares. A link
-        // with its address as text is the RSS one: an Atom link holds it in `href`.
-        const isRssElement =
-          own.name === 'author' ||
-          (own.name === 'link' && own.prefix === 'atom' && !attributes['@href'])
-
-        if (isRssElement) {
-          return own.name
-        }
-
-        scope = { ...own, parent: scope }
-
-        if (!own.name.includes(':')) {
-          return prefixName(own.name, own.prefix)
-        }
-      }
-
+    const updateTag = (tagName: string) => {
       if (!hasRemapping) {
         return tagName
       }
@@ -1042,7 +1031,25 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
       return canonical ? `${canonical}:${local}` : local
     }
 
-    return { transformTagName, transformAttributeName, attributeValueProcessor, updateTag }
+    const addOwnNames = (document: Unreliable): Unreliable => {
+      if (hasOwnNamespace) {
+        for (const root of Object.values(document)) {
+          if (isPlainObject(root)) {
+            addPrefixedNames(root, '')
+          }
+        }
+      }
+
+      return document
+    }
+
+    return {
+      transformTagName,
+      transformAttributeName,
+      attributeValueProcessor,
+      updateTag,
+      addOwnNames,
+    }
   }
 }
 

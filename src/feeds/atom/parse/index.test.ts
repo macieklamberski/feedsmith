@@ -3630,4 +3630,23 @@ describe('parse', () => {
       })
     })
   })
+
+  it('should keep the content of an entry that declares a namespace without a reader', () => {
+    const value = `
+      <feed xmlns="http://www.w3.org/2005/Atom">
+        <id>1</id>
+        <title>Blog</title>
+        <entry>
+          <id>2</id>
+          <title>Post</title>
+          <content xmlns="http://purl.org/rss/1.0/modules/content/">Body</content>
+        </entry>
+      </feed>
+    `
+    const parsed = parse(value)
+    const expected = { value: 'Body' }
+    const content = parsed.entries?.[0]?.content
+
+    expect(content).toEqual(expected)
+  })
 })

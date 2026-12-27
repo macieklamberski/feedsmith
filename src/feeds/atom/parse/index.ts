@@ -1,33 +1,13 @@
-import { XMLParser } from 'fast-xml-parser'
-import { namespacePrefixes, namespaceUris, parserConfig } from '../../../common/config.js'
 import { DetectError, MalformedError, ParseError } from '../../../common/errors.js'
+import { createFeedParser } from '../../../common/parser.js'
 import type { ParseMainOptions, Unreliable } from '../../../common/types.js'
-import { createNamespaceResolver } from '../../../common/utils.js'
 import locales from '../../../locales.json' with { type: 'json' }
 import type { AtomFeed } from '../common/types.js'
 import { detect as detectAtomFeed } from '../detect/index.js'
 import { stopNodes } from './config.js'
 import { retrieveFeed } from './utils.js'
 
-const createNamespaceOptions = createNamespaceResolver({
-  namespaceUris,
-  namespacePrefixes,
-  primaryNamespaces: ['atom'],
-})
-
-// Replaced per document, so the hooks below always read the declarations of the feed being parsed
-// and nothing survives into the next one.
-let namespaceOptions = createNamespaceOptions()
-
-const parser = new XMLParser({
-  ...parserConfig,
-  stopNodes,
-  transformTagName: (name) => namespaceOptions.transformTagName(name),
-  transformAttributeName: (name) => namespaceOptions.transformAttributeName(name),
-  attributeValueProcessor: (name, value, path) =>
-    namespaceOptions.attributeValueProcessor(name, value, path),
-  updateTag: (name, path, attributes) => namespaceOptions.updateTag(name, path, attributes),
-})
+const parseXml = createFeedParser({ primaryNamespaces: ['atom'], stopNodes })
 
 export const parse = <TDate = string>(
   value: unknown,
@@ -40,8 +20,7 @@ export const parse = <TDate = string>(
   let normalized: Unreliable
 
   try {
-    namespaceOptions = createNamespaceOptions(value)
-    normalized = parser.parse(value)
+    normalized = parseXml(value)
   } catch (error) {
     throw new MalformedError(locales.errors.invalidFeedFormat, { cause: error })
   }

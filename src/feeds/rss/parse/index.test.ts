@@ -1022,7 +1022,7 @@ describe('parse', () => {
       expect(parse(value)).toEqual(expected)
     })
 
-    it('should keep the RSS author that declares the iTunes namespace', () => {
+    it('should read an author that declares the iTunes namespace as both authors', () => {
       const value = `
         <rss version="2.0">
           <channel>
@@ -1036,7 +1036,7 @@ describe('parse', () => {
       `
       const expected = {
         title: 'Podcast',
-        items: [{ title: 'Episode', authors: [{ name: 'Ada' }] }],
+        items: [{ title: 'Episode', authors: [{ name: 'Ada' }], itunes: { author: 'Ada' } }],
       }
 
       expect(parse(value)).toEqual(expected)
@@ -1294,6 +1294,138 @@ describe('parse', () => {
       expect(parse(value)).toEqual(expected)
     })
 
+    it('should keep a channel that declares a namespace', () => {
+      const value = `
+        <rss version="2.0">
+          <channel xmlns="http://search.yahoo.com/mrss/">
+            <title>Blog</title>
+            <link>https://example.com/</link>
+          </channel>
+        </rss>
+      `
+      const parsed = parse(value)
+
+      expect(parsed.title).toBe('Blog')
+      expect(parsed.link).toBe('https://example.com/')
+    })
+
+    it('should keep an item that declares a namespace', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>Blog</title>
+            <item xmlns="http://purl.org/rss/1.0/modules/content/">
+              <title>Post</title>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Blog',
+        items: [{ title: 'Post' }],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should keep a link with its own namespace before a blank copy', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>Blog</title>
+            <link xmlns="http://purl.org/dc/elements/1.1/">https://example.com/</link>
+            <link> </link>
+          </channel>
+        </rss>
+      `
+      const parsed = parse(value)
+      const expected = 'https://example.com/'
+
+      expect(parsed.link).toBe(expected)
+    })
+
+    it('should keep a guid with its own namespace before a copy that holds only attributes', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>Blog</title>
+            <item>
+              <title>Post</title>
+              <guid xmlns="http://purl.org/dc/elements/1.1/">1</guid>
+              <guid isPermaLink="false"/>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Blog',
+        items: [{ title: 'Post', guid: { value: '1' } }],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should keep an item after a processing instruction that carries a namespace', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>Blog</title>
+            <?note xmlns="http://search.yahoo.com/mrss/"?>
+            <item>
+              <title>Post</title>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Blog',
+        items: [{ title: 'Post' }],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should read a creator with its own namespace that closes in another letter case', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>Blog</title>
+            <item>
+              <title>Post</title>
+              <Creator xmlns="http://purl.org/dc/elements/1.1/">Ada</creator>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Blog',
+        items: [{ title: 'Post', dc: { creators: ['Ada'] } }],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should keep the prefixed rating beside one that declares the Media RSS namespace', () => {
+      const value = `
+        <rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+          <channel>
+            <title>Blog</title>
+            <item>
+              <title>Post</title>
+              <adult xmlns="http://search.yahoo.com/mrss/">false</adult>
+              <media:adult>true</media:adult>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Blog',
+        items: [{ title: 'Post', media: { ratings: [{ value: 'adult', scheme: 'urn:simple' }] } }],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
     it('should keep the channel link beside a link that declares the Atom namespace on itself', () => {
       const value = `
         <rss version="2.0">
@@ -1311,7 +1443,9 @@ describe('parse', () => {
       const expected = {
         title: 'Blog',
         link: 'https://example.com/',
-        items: [{ title: 'Post', authors: [{ name: 'Ada' }] }],
+        items: [
+          { title: 'Post', authors: [{ name: 'Ada' }], atom: { authors: [{ name: 'Ada' }] } },
+        ],
         atom: { links: [{ href: 'https://hub.example.com', rel: 'hub' }] },
       }
 
