@@ -149,6 +149,20 @@ describe('parseDeletedEntry', () => {
     expect(parseDeletedEntry(value)).toEqual(expected)
   })
 
+  it('should parse when with custom parseDateFn', () => {
+    const value = {
+      '@ref': 'tag:example.org,2005:/entries/2',
+      '@when': '2005-11-29T12:11:12Z',
+    }
+    const options = { parseDateFn: (raw: string) => new Date(raw) }
+    const expected = {
+      ref: 'tag:example.org,2005:/entries/2',
+      when: new Date('2005-11-29T12:11:12Z'),
+    }
+
+    expect(parseDeletedEntry(value, options)).toEqual(expected)
+  })
+
   it('should return undefined for empty object', () => {
     const value = {}
 

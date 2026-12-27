@@ -108,8 +108,26 @@ describe('generateDeletedEntry', () => {
     expect(generateDeletedEntry(value)).toEqual(expected)
   })
 
-  it('should handle undefined input', () => {
+  it('should handle whitespace-only strings', () => {
+    const value = { ref: '   ' }
+
+    expect(generateDeletedEntry(value)).toBeUndefined()
+  })
+
+  it('should handle empty object', () => {
+    const value = {}
+
+    expect(generateDeletedEntry(value)).toBeUndefined()
+  })
+
+  it('should handle non-object inputs', () => {
+    // @ts-expect-error: This is for testing purposes.
+    expect(generateDeletedEntry('string')).toBeUndefined()
+    // @ts-expect-error: This is for testing purposes.
+    expect(generateDeletedEntry(123)).toBeUndefined()
     expect(generateDeletedEntry(undefined)).toBeUndefined()
+    // @ts-expect-error: This is for testing purposes.
+    expect(generateDeletedEntry(null)).toBeUndefined()
   })
 })
 
@@ -167,7 +185,25 @@ describe('generateFeed', () => {
     expect(generateFeed(value)).toEqual(expected)
   })
 
-  it('should handle undefined input', () => {
+  it('should handle whitespace-only strings', () => {
+    const value = { deletedEntries: [{ ref: '   ' }] }
+
+    expect(generateFeed(value)).toBeUndefined()
+  })
+
+  it('should handle empty object', () => {
+    const value = {}
+
+    expect(generateFeed(value)).toBeUndefined()
+  })
+
+  it('should handle non-object inputs', () => {
+    // @ts-expect-error: This is for testing purposes.
+    expect(generateFeed('string')).toBeUndefined()
+    // @ts-expect-error: This is for testing purposes.
+    expect(generateFeed(123)).toBeUndefined()
     expect(generateFeed(undefined)).toBeUndefined()
+    // @ts-expect-error: This is for testing purposes.
+    expect(generateFeed(null)).toBeUndefined()
   })
 })
