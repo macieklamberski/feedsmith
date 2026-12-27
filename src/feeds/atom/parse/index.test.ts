@@ -398,6 +398,24 @@ describe('parse', () => {
     expect(parse(value)).toEqual(expected)
   })
 
+  it('should parse the LiveJournal Atom URI under another prefix', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <feed xmlns="http://www.w3.org/2005/Atom" xmlns:journal="https://www.livejournal.com">
+        <title>Journal</title>
+        <id>urn:journal</id>
+        <journal:journal userid="67890" username="example_community" type="community"/>
+      </feed>
+    `
+    const expected = {
+      title: { value: 'Journal' },
+      id: 'urn:journal',
+      lj: { journal: 'example_community', journalId: '67890', journalType: 'community' },
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   describe('namespace normalization integration', () => {
     it('should handle feeds with no namespace', () => {
       const value = `
