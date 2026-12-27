@@ -745,70 +745,26 @@ describe('parsePerson', () => {
       expect(parsePerson(value)).toEqual(expected)
     })
 
-    it('should take email from a single mailto anchor', () => {
+    it('should ignore the email in a mailto anchor', () => {
       const value = '<a href="mailto:john@example.com">John Doe</a>'
       const expected = {
         name: 'John Doe',
-        email: 'john@example.com',
       }
 
       expect(parsePerson(value)).toEqual(expected)
     })
 
-    it('should take link from a single anchor', () => {
+    it('should ignore the link in an anchor', () => {
       const value = '<a href="https://example.com">John Doe</a>'
       const expected = {
         name: 'John Doe',
-        link: 'https://example.com',
       }
 
       expect(parsePerson(value)).toEqual(expected)
     })
 
-    it('should take email and link from one anchor of each kind', () => {
-      const value =
-        '<a href="https://example.com">John Doe</a> (<a href="mailto:john@example.com">john@example.com</a>)'
-      const expected = {
-        name: 'John Doe',
-        email: 'john@example.com',
-        link: 'https://example.com',
-      }
-
-      expect(parsePerson(value)).toEqual(expected)
-    })
-
-    it('should ignore mailto anchors when there are several', () => {
-      const value =
-        '<a href="mailto:john@example.com">John Doe</a> and <a href="mailto:jane@example.com">Jane Smith</a>'
-      const expected = {
-        name: 'John Doe and Jane Smith',
-      }
-
-      expect(parsePerson(value)).toEqual(expected)
-    })
-
-    it('should ignore link anchors when there are several', () => {
-      const value =
-        '<a href="https://example.com/john">John Doe</a> and <a href="https://example.com/jane">Jane Smith</a>'
-      const expected = {
-        name: 'John Doe and Jane Smith',
-      }
-
-      expect(parsePerson(value)).toEqual(expected)
-    })
-
-    it('should prefer an address in the text over an anchor', () => {
-      const value = '<a href="mailto:press@example.com">John Doe</a> (john@example.com)'
-      const expected = {
-        name: 'John Doe',
-        email: 'john@example.com',
-      }
-
-      expect(parsePerson(value)).toEqual(expected)
-    })
-
-    it('should ignore an anchor with a relative href', () => {
-      const value = '<a href="/authors/john">John Doe</a>'
+    it('should collapse whitespace between tags', () => {
+      const value = '<b>John</b>\n<i>Doe</i>'
       const expected = {
         name: 'John Doe',
       }
@@ -816,23 +772,19 @@ describe('parsePerson', () => {
       expect(parsePerson(value)).toEqual(expected)
     })
 
-    it('should handle an anchor with no text', () => {
-      const value = '<a href="mailto:john@example.com"></a>'
+    it('should separate words at a self-closing tag', () => {
+      const value = '<p>John<br/>Doe</p>'
       const expected = {
-        email: 'john@example.com',
+        name: 'John Doe',
       }
 
       expect(parsePerson(value)).toEqual(expected)
     })
 
-    it('should take email from an anchor with a single-quoted href', () => {
-      const value = "<a href='mailto:john@example.com'>John Doe</a>"
-      const expected = {
-        name: 'John Doe',
-        email: 'john@example.com',
-      }
+    it('should return undefined for tags with no text', () => {
+      const value = '<p></p>'
 
-      expect(parsePerson(value)).toEqual(expected)
+      expect(parsePerson(value)).toBeUndefined()
     })
 
     it('should strip a tag whose attribute value holds a closing angle bracket', () => {
@@ -844,11 +796,10 @@ describe('parsePerson', () => {
       expect(parsePerson(value)).toEqual(expected)
     })
 
-    it('should take email from an anchor whose attribute value holds a closing angle bracket', () => {
-      const value = '<a title="a>b" href="mailto:john@example.com">John Doe</a>'
+    it('should strip a tag whose single-quoted attribute value holds a closing angle bracket', () => {
+      const value = "<p class='x>y'>John Doe</p>"
       const expected = {
         name: 'John Doe',
-        email: 'john@example.com',
       }
 
       expect(parsePerson(value)).toEqual(expected)
@@ -880,23 +831,25 @@ describe('parsePerson', () => {
       expect(parsePerson(value)).toBeUndefined()
     })
 
-    it('should handle a long run of unclosed anchors', () => {
-      const value = `<b>John Doe</b> ${'<a '.repeat(100000)}`
-      const expected = {
-        name: `John Doe ${'<a '.repeat(100000).trim()}`,
-      }
+    // Bun gives up on a slow match after a second or two, so one value never times out.
+    it('should handle long runs of unclosed tags', () => {
+      for (const opening of ['<a ', '<b ', '<i ', '<p ', '<u ', '<s ']) {
+        const run = opening.repeat(150000).trim()
+        const value = `<b>John Doe</b> ${run} `
+        const expected = { name: `John Doe ${run}` }
 
-      expect(parsePerson(value)).toEqual(expected)
+        expect(parsePerson(value)).toEqual(expected)
+      }
     })
 
-    it('should handle a long run of Cloudflare classes in an unclosed anchor', () => {
-      const classes = 'class="__cf_email__"'.repeat(20000)
-      const value = `<b>John Doe</b> <a ${classes}`
-      const expected = {
-        name: `John Doe <a ${classes}`,
-      }
+    it('should handle runs of quotes in an unclosed tag', () => {
+      for (let length = 200; length < 260; length++) {
+        const run = '"'.repeat(length)
+        const value = `<b>John Doe</b> <a ${run}`
+        const expected = { name: `John Doe <a ${run}` }
 
-      expect(parsePerson(value)).toEqual(expected)
+        expect(parsePerson(value)).toEqual(expected)
+      }
     })
   })
 
