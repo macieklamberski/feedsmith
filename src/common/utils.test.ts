@@ -2384,6 +2384,34 @@ describe('generateXml', () => {
     expect(generateXml(mockBuilder, value)).toBe(expected)
   })
 
+  it('should keep a line break between an equals sign and a double-quoted value', () => {
+    const value = `<a href=\n"x\ty">b</a>`
+    const expected = `<?xml version="1.0" encoding="utf-8"?>\n<root><a href=\n"x&#9;y">b</a></root>`
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
+  it('should keep a tab between an equals sign and a single-quoted value', () => {
+    const value = `<a href=\t'x\ny'>b</a>`
+    const expected = `<?xml version="1.0" encoding="utf-8"?>\n<root><a href=\t'x&#10;y'>b</a></root>`
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
+  it('should keep an attribute-like line break inside a comment', () => {
+    const value = `<!-- a="b\nc" --><a b="c\nd"/>`
+    const expected = `<?xml version="1.0" encoding="utf-8"?>\n<root><!-- a="b\nc" --><a b="c&#10;d"/></root>`
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
+  it('should keep an attribute-like line break inside a processing instruction', () => {
+    const value = `<?a b="c\nd"?><a b="c\nd"/>`
+    const expected = `<?xml version="1.0" encoding="utf-8"?>\n<root><?a b="c\nd"?><a b="c&#10;d"/></root>`
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
   it('should keep a line break between attributes when a value ends with an equals sign', () => {
     const value = '<a href="?q="\ntitle="b">c</a>'
     const expected =

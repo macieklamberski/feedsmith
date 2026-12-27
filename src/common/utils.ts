@@ -427,8 +427,10 @@ export const generateXmlStylesheet = (stylesheet: XmlStylesheet): string | undef
 // Matches the entities the builder writes, and first the places where one is the author's text: a
 // CDATA section, and a single-quoted attribute value in raw xhtml.
 const aposEntityRegex = /<!\[CDATA\[[\s\S]*?(?:\]\]>|$)|=\s*'[^'<]*'|&apos;/g
-// Matches whole attribute values, so that none is entered halfway, and every other carriage return.
-const lineBreakRegex = /<!\[CDATA\[[\s\S]*?(?:\]\]>|$)|=\s*'[^'<]*'|=\s*"[^"<]*"|\r/g
+// Matches the parts to keep as they are, CDATA, comments and processing instructions, then quoted
+// values, each as a whole so that none is entered halfway, and every other carriage return.
+const lineBreakRegex =
+  /<!\[CDATA\[[\s\S]*?(?:\]\]>|$)|<!--[\s\S]*?(?:-->|$)|<\?[\s\S]*?(?:\?>|$)|(=\s*)("[^"<]*"|'[^'<]*')|\r/g
 const attributeWhitespaceRegex = /[\t\n\r]/g
 // The characters XML 1.0 allows in no document, not even as a character reference.
 // See: https://www.w3.org/TR/xml/#charsets.
@@ -443,14 +445,16 @@ export const replaceForbiddenChars = (value: string): string => {
 // return in text into a line feed. A character reference survives both.
 // See: https://www.w3.org/TR/xml/#AVNormalize.
 const escapeLineBreaks = (value: string): string => {
-  return value.replace(lineBreakRegex, (match) => {
+  return value.replace(lineBreakRegex, (match, equals = '', quoted = match) => {
     if (match.startsWith('<')) {
       return match
     }
 
-    return match.replace(attributeWhitespaceRegex, (character) => {
+    const escaped = quoted.replace(attributeWhitespaceRegex, (character: string) => {
       return `&#${character.charCodeAt(0)};`
     })
+
+    return `${equals}${escaped}`
   })
 }
 
