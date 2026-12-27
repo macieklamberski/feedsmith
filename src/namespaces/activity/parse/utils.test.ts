@@ -135,6 +135,20 @@ describe('retrieveItem', () => {
     expect(retrieveItem(value)).toEqual(expected)
   })
 
+  it('should take the first object type when repeated', () => {
+    const value = {
+      'activity:object-type': [
+        { '#text': 'http://activitystrea.ms/schema/1.0/video' },
+        { '#text': 'http://activitystrea.ms/schema/1.0/file' },
+      ],
+    }
+    const expected = {
+      objectType: 'http://activitystrea.ms/schema/1.0/video',
+    }
+
+    expect(retrieveItem(value)).toEqual(expected)
+  })
+
   it('should return undefined for empty strings', () => {
     const value = {
       'activity:verb': '',
