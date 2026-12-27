@@ -14,7 +14,7 @@ The ICBM RSS module geolocates a whole feed or a single item with a latitude and
     </tr>
     <tr>
       <th>Specification</th>
-      <td><a href="https://postneo.com/icbm/" target="_blank">ICBM RSS Module</a></td>
+      <td><a href="https://web.archive.org/web/20261121193125/https://postneo.com/icbm/" target="_blank">ICBM RSS Module</a> (Web Archive)</td>
     </tr>
     <tr>
       <th>Prefix</th>
@@ -37,4 +37,5 @@ The ICBM RSS module geolocates a whole feed or a single item with a latitude and
 
 ## Related
 
+- **[W3C Basic Geo Namespace](/reference/namespaces/geo)** - Latitude, longitude and altitude
 - **[Parsing Namespaces](/parsing/namespaces)** - How namespace parsing works
