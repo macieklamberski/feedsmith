@@ -805,6 +805,15 @@ describe('parsePerson', () => {
       expect(parsePerson(value)).toEqual(expected)
     })
 
+    it('should strip a self-closing tag whose attribute value holds a closing angle bracket', () => {
+      const value = '<p>John <img alt="x>y" />Doe</p>'
+      const expected = {
+        name: 'John Doe',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
     it('should keep a bracketed nickname without a closing tag in the name', () => {
       const value = 'John <nick>'
       const expected = {

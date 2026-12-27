@@ -86,9 +86,9 @@ const trailingSeparatorsRegex = /^([\s\S]*[^\s,\-|/:;])[\s,\-|/:;]*$/
 const mailtoQueryRegex =
   /^(?<lines>[\s\S]*[\n\r\u2028\u2029])?(?<address>[^?\n\r\u2028\u2029]*)\?.*$/
 const closingTagRegex = /<\/[a-z][a-z0-9]*\s*>/i
-// A quoted attribute value is taken whole, since it may hold a `>`. Outside quotes a `<` ends the
-// tag, so a run of unclosed openings stays linear.
-const tagRegex = /<\/?[a-z][a-z0-9]*(?:[\s/](?:"[^"]*"|'[^']*'|[^<>"'])*)?>/gi
+// A quoted attribute value may hold a `>`, so the attributes run to the last quote that ends the
+// tag. A group repeated per value would overflow the regex stack of V8 on a tag of 9 MB.
+const tagRegex = /<\/?[a-z][a-z0-9]*(?:[\s/](?:[^<]*["'][\s/]*|[^<>]*))?>/gi
 // What Cloudflare puts in place of an email address.
 const cloudflareAnchorRegex = /<a\s[^<>]*>\[email\sprotected\]<\/a>/g
 
