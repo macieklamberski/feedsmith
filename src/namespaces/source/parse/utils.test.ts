@@ -84,8 +84,14 @@ describe('parseLikes', () => {
     expect(parseLikes(value)).toBeUndefined()
   })
 
+  it('should parse server from text', () => {
+    const value = 'https://example.com/likes'
+    const expected = { server: 'https://example.com/likes' }
+
+    expect(parseLikes(value)).toEqual(expected)
+  })
+
   it('should return undefined for non-object inputs', () => {
-    expect(parseLikes('not an object')).toBeUndefined()
     expect(parseLikes(undefined)).toBeUndefined()
     expect(parseLikes(null)).toBeUndefined()
     expect(parseLikes([])).toBeUndefined()
@@ -195,6 +201,23 @@ describe('parseSubscriptionList', () => {
     const expected = {
       value: 'follows',
     }
+
+    expect(parseSubscriptionList(value)).toEqual(expected)
+  })
+
+  it('should parse url from text', () => {
+    const value = 'https://example.com/subscriptions.opml'
+    const expected = { url: 'https://example.com/subscriptions.opml' }
+
+    expect(parseSubscriptionList(value)).toEqual(expected)
+  })
+
+  it('should keep a caption out of the url', () => {
+    const value = {
+      '#text': 'Read more',
+      '@url': '',
+    }
+    const expected = { value: 'Read more' }
 
     expect(parseSubscriptionList(value)).toEqual(expected)
   })

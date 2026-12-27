@@ -58,7 +58,7 @@ export const parseTitleOrDescription: ParseUtilPartial<MediaNs.TitleOrDescriptio
 
 export const parseThumbnail: ParseUtilPartial<MediaNs.Thumbnail> = (value) => {
   const thumbnail = {
-    url: retrieveAttributeOrText(value, '@url', parseHttpAddress),
+    url: retrieveAttributeOrText(value, '@url', parseString, parseHttpAddress),
     height: parseNumber(value?.['@height']),
     width: parseNumber(value?.['@width']),
     time: parseString(value?.['@time']),
@@ -88,7 +88,7 @@ export const parseHash: ParseUtilPartial<MediaNs.Hash> = (value) => {
 
 export const parsePlayer: ParseUtilPartial<MediaNs.Player> = (value) => {
   const player = {
-    url: retrieveAttributeOrText(value, '@url', parseHttpAddress),
+    url: retrieveAttributeOrText(value, '@url', parseString, parseHttpAddress),
     height: parseNumber(value?.['@height']),
     width: parseNumber(value?.['@width']),
   }
@@ -156,15 +156,11 @@ export const parseCommunity: ParseUtilPartial<MediaNs.Community> = (value) => {
 }
 
 export const parseStarRating: ParseUtilPartial<MediaNs.StarRating> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const starRating = {
-    average: parseNumber(value['@average']),
-    count: parseNumber(value['@count']),
-    min: parseNumber(value['@min']),
-    max: parseNumber(value['@max']),
+    average: retrieveAttributeOrText(value, '@average', parseNumber),
+    count: parseNumber(value?.['@count']),
+    min: parseNumber(value?.['@min']),
+    max: parseNumber(value?.['@max']),
   }
 
   return trimObject(starRating)
@@ -199,15 +195,11 @@ export const parseComments: ParseUtilPartial<Array<string>> = (value) => {
 }
 
 export const parseEmbed: ParseUtilPartial<MediaNs.Embed> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const embed = {
-    url: parseString(value['@url']),
-    width: parseNumber(value['@width']),
-    height: parseNumber(value['@height']),
-    params: parseArrayOf(value['media:param'], parseParam),
+    url: retrieveAttributeOrText(value, '@url', parseString, parseHttpAddress),
+    width: parseNumber(value?.['@width']),
+    height: parseNumber(value?.['@height']),
+    params: parseArrayOf(value?.['media:param'], parseParam),
   }
 
   return trimObject(embed)
@@ -236,7 +228,7 @@ export const parseBackLinks: ParseUtilPartial<Array<string>> = (value) => {
 
 export const parseStatus: ParseUtilPartial<MediaNs.Status> = (value) => {
   const status = {
-    state: retrieveAttributeOrText(value, '@state'),
+    state: retrieveAttributeOrText(value, '@state', parseString),
     reason: parseString(value?.['@reason']),
   }
 
@@ -269,39 +261,27 @@ export const parseLicense: ParseUtilPartial<MediaNs.License> = (value) => {
 }
 
 export const parseSubTitle: ParseUtilPartial<MediaNs.SubTitle> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const subTitle = {
-    type: parseString(value['@type']),
-    lang: parseString(value['@lang']),
-    href: parseString(value['@href']),
+    type: parseString(value?.['@type']),
+    lang: parseString(value?.['@lang']),
+    href: retrieveAttributeOrText(value, '@href', parseString, parseHttpAddress),
   }
 
   return trimObject(subTitle)
 }
 
 export const parsePeerLink: ParseUtilPartial<MediaNs.PeerLink> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const peerLink = {
-    type: parseString(value['@type']),
-    href: parseString(value['@href']),
+    type: parseString(value?.['@type']),
+    href: retrieveAttributeOrText(value, '@href', parseString, parseHttpAddress),
   }
 
   return trimObject(peerLink)
 }
 
 export const parseRights: ParseUtilPartial<MediaNs.Rights> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const rights = {
-    status: parseString(value['@status']),
+    status: retrieveAttributeOrText(value, '@status', parseString),
   }
 
   return trimObject(rights)
@@ -382,7 +362,7 @@ export const retrieveCommonElements: ParseUtilPartial<MediaNs.CommonElements> = 
 
 export const parseContent: ParseUtilPartial<MediaNs.Content> = (value) => {
   const content = {
-    url: retrieveAttributeOrText(value, '@url', parseHttpAddress),
+    url: retrieveAttributeOrText(value, '@url', parseString, parseHttpAddress),
     fileSize: parseNumber(value?.['@filesize']),
     type: parseString(value?.['@type']),
     medium: parseString(value?.['@medium']),

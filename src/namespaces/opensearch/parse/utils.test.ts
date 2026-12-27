@@ -93,11 +93,16 @@ describe('parseQuery', () => {
     expect(parseQuery(value)).toBeUndefined()
   })
 
+  it('should parse searchTerms from text', () => {
+    const value = 'cat photos'
+    const expected = { searchTerms: 'cat photos' }
+
+    expect(parseQuery(value)).toEqual(expected)
+  })
+
   it('should return undefined for non-object inputs', () => {
     expect(parseQuery(null)).toBeUndefined()
     expect(parseQuery(undefined)).toBeUndefined()
-    expect(parseQuery('string')).toBeUndefined()
-    expect(parseQuery(123)).toBeUndefined()
   })
 })
 
@@ -160,11 +165,16 @@ describe('parseLink', () => {
     expect(parseLink(value)).toBeUndefined()
   })
 
+  it('should parse href from text', () => {
+    const value = 'https://example.com/search.xml'
+    const expected = { href: 'https://example.com/search.xml' }
+
+    expect(parseLink(value)).toEqual(expected)
+  })
+
   it('should return undefined for non-object inputs', () => {
     expect(parseLink(null)).toBeUndefined()
     expect(parseLink(undefined)).toBeUndefined()
-    expect(parseLink('string')).toBeUndefined()
-    expect(parseLink(123)).toBeUndefined()
     expect(parseLink([])).toBeUndefined()
   })
 })

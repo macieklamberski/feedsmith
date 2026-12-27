@@ -380,7 +380,7 @@ export const parseSkipDays: ParseUtilPartial<Array<string>> = (value) => {
 
 export const parseEnclosure: ParseUtilPartial<RssFeed.Enclosure> = (value) => {
   const enclosure = {
-    url: retrieveAttributeOrText(value, '@url', parseHttpAddress),
+    url: retrieveAttributeOrText(value, '@url', parseString, parseHttpAddress),
     length: parseNumber(value?.['@length']),
     type: parseString(value?.['@type']),
   }

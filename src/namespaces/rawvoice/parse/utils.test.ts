@@ -795,6 +795,13 @@ describe('parsePoster', () => {
     expect(parsePoster(value)).toBeUndefined()
   })
 
+  it('should parse url from text', () => {
+    const value = 'https://example.com/poster.jpg'
+    const expected = { url: 'https://example.com/poster.jpg' }
+
+    expect(parsePoster(value)).toEqual(expected)
+  })
+
   it('should return undefined for non-object inputs', () => {
     expect(parsePoster('not an object')).toBeUndefined()
     expect(parsePoster(undefined)).toBeUndefined()
@@ -847,6 +854,13 @@ describe('parseAlternateEnclosure', () => {
     const value = {}
 
     expect(parseAlternateEnclosure(value)).toBeUndefined()
+  })
+
+  it('should parse src from text', () => {
+    const value = 'https://example.com/video.webm'
+    const expected = { src: 'https://example.com/video.webm' }
+
+    expect(parseAlternateEnclosure(value)).toEqual(expected)
   })
 
   it('should return undefined for non-object inputs', () => {
@@ -940,6 +954,23 @@ describe('parseDonate', () => {
     const value = {}
 
     expect(parseDonate(value)).toBeUndefined()
+  })
+
+  it('should parse href from text', () => {
+    const value = 'https://example.com/donate'
+    const expected = { href: 'https://example.com/donate' }
+
+    expect(parseDonate(value)).toEqual(expected)
+  })
+
+  it('should keep a caption out of the href', () => {
+    const value = {
+      '#text': 'Read more',
+      '@href': '',
+    }
+    const expected = { value: 'Read more' }
+
+    expect(parseDonate(value)).toEqual(expected)
   })
 
   it('should return undefined for non-object inputs', () => {

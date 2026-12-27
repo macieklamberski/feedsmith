@@ -19,7 +19,7 @@ const durationRegex = /^(?:(\d+):)?(\d+):(\d+)$/
 
 export const parseCategory: ParseUtilPartial<ItunesNs.Category> = (value) => {
   const category = {
-    text: retrieveAttributeOrText(value, '@text'),
+    text: retrieveAttributeOrText(value, '@text', parseString),
     categories: parseArrayOf(value?.['itunes:category'], parseCategory),
   }
 

@@ -4,10 +4,12 @@ import {
   isXmlAttributeKey,
   parseArrayOf,
   parseDate,
+  parseHttpAddress,
   parseNumber,
   parseSingularOf,
   parseString,
   parseYesNoBoolean,
+  retrieveAttributeOrText,
   retrieveText,
 } from '../../../common/utils.js'
 import type { RawVoiceNs } from '../common/types.js'
@@ -37,26 +39,18 @@ export const parseLiveStream: ParseUtilPartial<
 }
 
 export const parsePoster: ParseUtilPartial<RawVoiceNs.Poster> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const poster = {
-    url: parseString(value['@url']),
+    url: retrieveAttributeOrText(value, '@url', parseString, parseHttpAddress),
   }
 
   return trimObject(poster)
 }
 
 export const parseAlternateEnclosure: ParseUtilPartial<RawVoiceNs.AlternateEnclosure> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const alternateEnclosure = {
-    src: parseString(value['@src']),
-    type: parseString(value['@type']),
-    length: parseNumber(value['@length']),
+    src: retrieveAttributeOrText(value, '@src', parseString, parseHttpAddress),
+    type: parseString(value?.['@type']),
+    length: parseNumber(value?.['@length']),
   }
 
   return trimObject(alternateEnclosure)
@@ -100,13 +94,9 @@ export const parseMetamark: ParseUtilPartial<RawVoiceNs.Metamark> = (value) => {
 }
 
 export const parseDonate: ParseUtilPartial<RawVoiceNs.Donate> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const donate = {
-    href: parseString(value['@href']),
-    value: parseString(retrieveText(value)),
+    href: retrieveAttributeOrText(value, '@href', parseString, parseHttpAddress),
+    value: parseString(value?.['#text']),
   }
 
   return trimObject(donate)

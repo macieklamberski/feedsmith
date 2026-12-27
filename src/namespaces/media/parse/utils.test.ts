@@ -1377,6 +1377,13 @@ describe('parseStarRating', () => {
     expect(parseStarRating(value)).toBeUndefined()
   })
 
+  it('should parse average from text', () => {
+    const value = '3.5'
+    const expected = { average: 3.5 }
+
+    expect(parseStarRating(value)).toEqual(expected)
+  })
+
   it('should return undefined for unsupported input', () => {
     expect(parseStarRating('not an object')).toBeUndefined()
     expect(parseStarRating(undefined)).toBeUndefined()
@@ -1700,6 +1707,13 @@ describe('parseEmbed', () => {
     }
 
     expect(parseEmbed(value)).toBeUndefined()
+  })
+
+  it('should parse url from text', () => {
+    const value = 'https://example.com/player.swf'
+    const expected = { url: 'https://example.com/player.swf' }
+
+    expect(parseEmbed(value)).toEqual(expected)
   })
 
   it('should return undefined for unsupported input', () => {
@@ -2160,6 +2174,13 @@ describe('parseSubTitle', () => {
     expect(parseSubTitle(value)).toBeUndefined()
   })
 
+  it('should parse href from text', () => {
+    const value = 'https://example.com/subtitles.smil'
+    const expected = { href: 'https://example.com/subtitles.smil' }
+
+    expect(parseSubTitle(value)).toEqual(expected)
+  })
+
   it('should return undefined for unsupported input', () => {
     expect(parseSubTitle('not an object')).toBeUndefined()
     expect(parseSubTitle(undefined)).toBeUndefined()
@@ -2246,6 +2267,13 @@ describe('parsePeerLink', () => {
     expect(parsePeerLink(value)).toBeUndefined()
   })
 
+  it('should parse href from text', () => {
+    const value = 'https://example.com/file.torrent'
+    const expected = { href: 'https://example.com/file.torrent' }
+
+    expect(parsePeerLink(value)).toEqual(expected)
+  })
+
   it('should return undefined for unsupported input', () => {
     expect(parsePeerLink('not an object')).toBeUndefined()
     expect(parsePeerLink(undefined)).toBeUndefined()
@@ -2303,8 +2331,14 @@ describe('parseRights', () => {
     expect(parseRights(value)).toBeUndefined()
   })
 
+  it('should parse status from text', () => {
+    const value = 'userCreated'
+    const expected = { status: 'userCreated' }
+
+    expect(parseRights(value)).toEqual(expected)
+  })
+
   it('should return undefined for unsupported input', () => {
-    expect(parseRights('not an object')).toBeUndefined()
     expect(parseRights(undefined)).toBeUndefined()
     expect(parseRights(null)).toBeUndefined()
     expect(parseRights([])).toBeUndefined()

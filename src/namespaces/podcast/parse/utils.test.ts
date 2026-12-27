@@ -135,6 +135,13 @@ describe('parseTranscript', () => {
     expect(parseTranscript(value)).toBeUndefined()
   })
 
+  it('should parse url from text', () => {
+    const value = 'https://example.com/transcript.srt'
+    const expected = { url: 'https://example.com/transcript.srt' }
+
+    expect(parseTranscript(value)).toEqual(expected)
+  })
+
   it('should return undefined for unsupported input', () => {
     expect(parseTranscript('not an object')).toBeUndefined()
     expect(parseTranscript(undefined)).toBeUndefined()
@@ -428,6 +435,13 @@ describe('parseChapters', () => {
     }
 
     expect(parseChapters(value)).toBeUndefined()
+  })
+
+  it('should parse url from text', () => {
+    const value = 'https://example.com/chapters.json'
+    const expected = { url: 'https://example.com/chapters.json' }
+
+    expect(parseChapters(value)).toEqual(expected)
   })
 
   it('should return undefined for unsupported input', () => {
@@ -1223,6 +1237,23 @@ describe('parseTrailer', () => {
     expect(parseTrailer(value)).toBeUndefined()
   })
 
+  it('should parse url from text', () => {
+    const value = 'https://example.com/trailer.mp3'
+    const expected = { url: 'https://example.com/trailer.mp3' }
+
+    expect(parseTrailer(value)).toEqual(expected)
+  })
+
+  it('should keep a caption out of the url', () => {
+    const value = {
+      '#text': 'Read more',
+      '@url': '',
+    }
+    const expected = { display: 'Read more' }
+
+    expect(parseTrailer(value)).toEqual(expected)
+  })
+
   it('should return undefined for unsupported input', () => {
     expect(parseTrailer('not an object')).toBeUndefined()
     expect(parseTrailer(undefined)).toBeUndefined()
@@ -1563,8 +1594,14 @@ describe('parseSource', () => {
     expect(parseSource(value)).toBeUndefined()
   })
 
+  it('should parse uri from text', () => {
+    const value = 'ipfs://QmdwGqd3d2gFPGeJNLLCshdiPert45fMu84552Y4XHTy4y'
+    const expected = { uri: 'ipfs://QmdwGqd3d2gFPGeJNLLCshdiPert45fMu84552Y4XHTy4y' }
+
+    expect(parseSource(value)).toEqual(expected)
+  })
+
   it('should return undefined for unsupported input', () => {
-    expect(parseSource('not an object')).toBeUndefined()
     expect(parseSource(undefined)).toBeUndefined()
     expect(parseSource(null)).toBeUndefined()
     expect(parseSource([])).toBeUndefined()
@@ -1649,8 +1686,14 @@ describe('parseIntegrity', () => {
     expect(parseIntegrity(value)).toBeUndefined()
   })
 
+  it('should parse value from text', () => {
+    const value = 'sha384-oqVuAfXRKap7fdgcCY5uykM6'
+    const expected = { value: 'sha384-oqVuAfXRKap7fdgcCY5uykM6' }
+
+    expect(parseIntegrity(value)).toEqual(expected)
+  })
+
   it('should return undefined for unsupported input', () => {
-    expect(parseIntegrity('not an object')).toBeUndefined()
     expect(parseIntegrity(undefined)).toBeUndefined()
     expect(parseIntegrity(null)).toBeUndefined()
     expect(parseIntegrity([])).toBeUndefined()
@@ -1961,8 +2004,16 @@ describe('parseValueRecipient', () => {
     expect(parseValueRecipient(value)).toBeUndefined()
   })
 
+  it('should parse address from text', () => {
+    const value = '02d5c1bf8b940dc9cadca86d1b0a3c37fbe39cee4c7e839e33bef9174531d27f52'
+    const expected = {
+      address: '02d5c1bf8b940dc9cadca86d1b0a3c37fbe39cee4c7e839e33bef9174531d27f52',
+    }
+
+    expect(parseValueRecipient(value)).toEqual(expected)
+  })
+
   it('should return undefined for unsupported input', () => {
-    expect(parseValueRecipient('not an object')).toBeUndefined()
     expect(parseValueRecipient(undefined)).toBeUndefined()
     expect(parseValueRecipient(null)).toBeUndefined()
     expect(parseValueRecipient([])).toBeUndefined()
@@ -2034,6 +2085,13 @@ describe('parseImage', () => {
     const value = {}
 
     expect(parseImage(value)).toBeUndefined()
+  })
+
+  it('should parse href from text', () => {
+    const value = 'https://example.com/image.jpg'
+    const expected = { href: 'https://example.com/image.jpg' }
+
+    expect(parseImage(value)).toEqual(expected)
   })
 
   it('should return undefined for non-object input', () => {
@@ -2206,8 +2264,14 @@ describe('parseImages', () => {
     expect(parseImages(value)).toBeUndefined()
   })
 
+  it('should parse the images from text', () => {
+    const value = 'https://example.com/small.jpg 300w'
+    const expected = [{ href: 'https://example.com/small.jpg', width: 300 }]
+
+    expect(parseImages(value)).toEqual(expected)
+  })
+
   it('should return undefined for non-object input', () => {
-    expect(parseImages('not an object')).toBeUndefined()
     expect(parseImages(undefined)).toBeUndefined()
   })
 })
@@ -2559,6 +2623,23 @@ describe('parseContentLink', () => {
     expect(parseContentLink(value)).toBeUndefined()
   })
 
+  it('should parse href from text', () => {
+    const value = 'https://example.com/live'
+    const expected = { href: 'https://example.com/live' }
+
+    expect(parseContentLink(value)).toEqual(expected)
+  })
+
+  it('should keep a caption out of the href', () => {
+    const value = {
+      '#text': 'Read more',
+      '@href': '',
+    }
+    const expected = { display: 'Read more' }
+
+    expect(parseContentLink(value)).toEqual(expected)
+  })
+
   it('should return undefined for unsupported input', () => {
     expect(parseContentLink('not an object')).toBeUndefined()
     expect(parseContentLink(undefined)).toBeUndefined()
@@ -2642,8 +2723,14 @@ describe('parseSocialInteract', () => {
     expect(parseSocialInteract(value)).toBeUndefined()
   })
 
+  it('should parse uri from text', () => {
+    const value = 'https://podcastindex.social/web/@dave/108013847520053258'
+    const expected = { uri: 'https://podcastindex.social/web/@dave/108013847520053258' }
+
+    expect(parseSocialInteract(value)).toEqual(expected)
+  })
+
   it('should return undefined for unsupported input', () => {
-    expect(parseSocialInteract('not an object')).toBeUndefined()
     expect(parseSocialInteract(undefined)).toBeUndefined()
     expect(parseSocialInteract(null)).toBeUndefined()
     expect(parseSocialInteract([])).toBeUndefined()
@@ -2710,8 +2797,14 @@ describe('parseChat', () => {
     expect(parseChat(value)).toBeUndefined()
   })
 
+  it('should parse server from text', () => {
+    const value = 'irc.example.com'
+    const expected = { server: 'irc.example.com' }
+
+    expect(parseChat(value)).toEqual(expected)
+  })
+
   it('should return undefined for unsupported input', () => {
-    expect(parseChat('not an object')).toBeUndefined()
     expect(parseChat(undefined)).toBeUndefined()
     expect(parseChat(null)).toBeUndefined()
     expect(parseChat([])).toBeUndefined()
@@ -3003,8 +3096,14 @@ describe('parseRemoteItem', () => {
     expect(parseRemoteItem(value)).toBeUndefined()
   })
 
+  it('should parse feedGuid from text', () => {
+    const value = '917393e3-1b1e-5cef-ace4-edaa54e1f810'
+    const expected = { feedGuid: '917393e3-1b1e-5cef-ace4-edaa54e1f810' }
+
+    expect(parseRemoteItem(value)).toEqual(expected)
+  })
+
   it('should return undefined for unsupported input', () => {
-    expect(parseRemoteItem('not an object')).toBeUndefined()
     expect(parseRemoteItem(undefined)).toBeUndefined()
     expect(parseRemoteItem(null)).toBeUndefined()
     expect(parseRemoteItem([])).toBeUndefined()
@@ -3301,6 +3400,13 @@ describe('parsePodping', () => {
     }
 
     expect(parsePodping(value)).toBeUndefined()
+  })
+
+  it('should parse usesPodping from text', () => {
+    const value = 'true'
+    const expected = { usesPodping: true }
+
+    expect(parsePodping(value)).toEqual(expected)
   })
 
   it('should return undefined for unsupported input', () => {

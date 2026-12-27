@@ -282,7 +282,7 @@ describe('retrieveAttributeOrText', () => {
     }
     const expected = 'https://example.com/image.jpg'
 
-    expect(retrieveAttributeOrText(value, '@url')).toBe(expected)
+    expect(retrieveAttributeOrText(value, '@url', parseString)).toBe(expected)
   })
 
   it('should fall back to text when the attribute is missing', () => {
@@ -292,7 +292,7 @@ describe('retrieveAttributeOrText', () => {
     }
     const expected = 'https://example.com/image.jpg'
 
-    expect(retrieveAttributeOrText(value, '@url')).toBe(expected)
+    expect(retrieveAttributeOrText(value, '@url', parseString)).toBe(expected)
   })
 
   it('should fall back to text when the attribute is empty', () => {
@@ -302,14 +302,14 @@ describe('retrieveAttributeOrText', () => {
     }
     const expected = 'https://example.com/image.jpg'
 
-    expect(retrieveAttributeOrText(value, '@url')).toBe(expected)
+    expect(retrieveAttributeOrText(value, '@url', parseString)).toBe(expected)
   })
 
   it('should retrieve a plain string', () => {
     const value = 'https://example.com/image.jpg'
     const expected = 'https://example.com/image.jpg'
 
-    expect(retrieveAttributeOrText(value, '@url')).toBe(expected)
+    expect(retrieveAttributeOrText(value, '@url', parseString)).toBe(expected)
   })
 
   it('should parse text with the given function', () => {
@@ -318,21 +318,63 @@ describe('retrieveAttributeOrText', () => {
       '@width': '640',
     }
 
-    expect(retrieveAttributeOrText(value, '@url', parseHttpAddress)).toBeUndefined()
+    expect(retrieveAttributeOrText(value, '@url', parseString, parseHttpAddress)).toBeUndefined()
   })
 
   it('should not apply the given function to the attribute', () => {
     const value = { '@url': '/image.jpg' }
     const expected = '/image.jpg'
 
-    expect(retrieveAttributeOrText(value, '@url', parseHttpAddress)).toBe(expected)
+    expect(retrieveAttributeOrText(value, '@url', parseString, parseHttpAddress)).toBe(expected)
+  })
+
+  it('should keep a false attribute over text', () => {
+    const value = {
+      '#text': 'true',
+      '@enabled': 'false',
+    }
+
+    expect(retrieveAttributeOrText(value, '@enabled', parseBoolean)).toBe(false)
+  })
+
+  it('should parse text as a number', () => {
+    const value = '12.5'
+    const expected = 12.5
+
+    expect(retrieveAttributeOrText(value, '@average', parseNumber)).toBe(expected)
+  })
+
+  it('should refuse text that wraps child elements', () => {
+    const value = '<term>News</term><label>News</label>'
+
+    expect(retrieveAttributeOrText(value, '@term', parseString)).toBeUndefined()
+  })
+
+  it('should refuse an address followed by markup', () => {
+    const value = 'https://example.com/audio.mp3<br/>'
+
+    expect(retrieveAttributeOrText(value, '@url', parseString, parseHttpAddress)).toBeUndefined()
+  })
+
+  it('should keep text with a bare angle bracket', () => {
+    const value = '<![CDATA[Q&A <3]]>'
+    const expected = 'Q&A <3'
+
+    expect(retrieveAttributeOrText(value, '@term', parseString)).toBe(expected)
+  })
+
+  it('should keep encoded markup in text', () => {
+    const value = '&lt;b&gt; tag'
+    const expected = '<b> tag'
+
+    expect(retrieveAttributeOrText(value, '@term', parseString)).toBe(expected)
   })
 
   it('should return undefined for unsupported input', () => {
-    expect(retrieveAttributeOrText({}, '@url')).toBeUndefined()
-    expect(retrieveAttributeOrText([], '@url')).toBeUndefined()
-    expect(retrieveAttributeOrText(null, '@url')).toBeUndefined()
-    expect(retrieveAttributeOrText(undefined, '@url')).toBeUndefined()
+    expect(retrieveAttributeOrText({}, '@url', parseString)).toBeUndefined()
+    expect(retrieveAttributeOrText([], '@url', parseString)).toBeUndefined()
+    expect(retrieveAttributeOrText(null, '@url', parseString)).toBeUndefined()
+    expect(retrieveAttributeOrText(undefined, '@url', parseString)).toBeUndefined()
   })
 })
 

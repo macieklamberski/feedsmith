@@ -356,7 +356,7 @@ export const parseContent: ParseUtilPartial<AtomFeed.Content> = (value) => {
 export const parseLink: ParseUtilPartial<AtomFeed.Link<DateAny>> = (value, options) => {
   const namespaces = detectNamespaces(value)
   const link = {
-    href: retrieveAttributeOrText(value, '@href'),
+    href: retrieveAttributeOrText(value, '@href', parseString),
     rel: parseString(value?.['@rel']),
     type: parseString(value?.['@type']),
     hreflang: parseString(value?.['@hreflang']),
@@ -399,7 +399,7 @@ export const parsePerson: ParseUtilPartial<AtomFeed.Person> = (value, options) =
 
 export const parseCategory: ParseUtilPartial<AtomFeed.Category> = (value) => {
   const category = {
-    term: retrieveAttributeOrText(value, '@term'),
+    term: retrieveAttributeOrText(value, '@term', parseString),
     scheme: parseString(value?.['@scheme']),
     label: parseString(value?.['@label']),
   }

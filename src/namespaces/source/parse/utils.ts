@@ -3,9 +3,11 @@ import type { ParseUtilPartial } from '../../../common/types.js'
 import {
   parseArrayOf,
   parseBoolean,
+  parseHttpAddress,
   parseNumber,
   parseSingularOf,
   parseString,
+  retrieveAttributeOrText,
   retrieveText,
 } from '../../../common/utils.js'
 import type { SourceNs } from '../common/types.js'
@@ -24,12 +26,8 @@ export const parseAccount: ParseUtilPartial<SourceNs.Account> = (value) => {
 }
 
 export const parseLikes: ParseUtilPartial<SourceNs.Likes> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const likes = {
-    server: parseString(value['@server']),
+    server: retrieveAttributeOrText(value, '@server', parseString),
   }
 
   return trimObject(likes)
@@ -55,13 +53,9 @@ export const parseArchive: ParseUtilPartial<SourceNs.Archive> = (value) => {
 }
 
 export const parseSubscriptionList: ParseUtilPartial<SourceNs.SubscriptionList> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const subscriptionList = {
-    url: parseString(value['@url']),
-    value: parseString(retrieveText(value)),
+    url: retrieveAttributeOrText(value, '@url', parseString, parseHttpAddress),
+    value: parseString(value?.['#text']),
   }
 
   return trimObject(subscriptionList)

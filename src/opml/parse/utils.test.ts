@@ -159,10 +159,17 @@ describe('parseOutline', () => {
     expect(parseOutline(value)).toBeUndefined()
   })
 
-  it('should handle non-object value', () => {
-    expect(parseOutline('not an object')).toBeUndefined()
+  it('should parse text from element text', () => {
+    const value = 'Technology'
+    const expected = { text: 'Technology' }
+
+    expect(parseOutline(value)).toEqual(expected)
+  })
+
+  it('should return undefined for unsupported input', () => {
     expect(parseOutline(undefined)).toBeUndefined()
     expect(parseOutline(null)).toBeUndefined()
+    expect(parseOutline([])).toBeUndefined()
   })
 
   it.todo('should handle whitespace-only outline text', () => {
