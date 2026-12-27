@@ -2331,14 +2331,8 @@ describe('parseRights', () => {
     expect(parseRights(value)).toBeUndefined()
   })
 
-  it('should parse status from text', () => {
-    const value = 'userCreated'
-    const expected = { status: 'userCreated' }
-
-    expect(parseRights(value)).toEqual(expected)
-  })
-
   it('should return undefined for unsupported input', () => {
+    expect(parseRights('not an object')).toBeUndefined()
     expect(parseRights(undefined)).toBeUndefined()
     expect(parseRights(null)).toBeUndefined()
     expect(parseRights([])).toBeUndefined()

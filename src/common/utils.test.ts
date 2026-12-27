@@ -254,6 +254,12 @@ describe('parseHttpAddress', () => {
     expect(parseHttpAddress(value)).toBeUndefined()
   })
 
+  it('should return undefined when markup follows the address', () => {
+    const value = '<![CDATA[https://example.com/image.jpg<br>]]>'
+
+    expect(parseHttpAddress(value)).toBeUndefined()
+  })
+
   it('should return undefined for a relative address', () => {
     const value = 'image.jpg'
 
@@ -359,6 +365,13 @@ describe('retrieveAttributeOrText', () => {
   it('should keep text with a bare angle bracket', () => {
     const value = '<![CDATA[Q&A <3]]>'
     const expected = 'Q&A <3'
+
+    expect(retrieveAttributeOrText(value, '@term', parseString)).toBe(expected)
+  })
+
+  it('should keep a name in angle brackets', () => {
+    const value = '<![CDATA[Vec<T>]]>'
+    const expected = 'Vec<T>'
 
     expect(retrieveAttributeOrText(value, '@term', parseString)).toBe(expected)
   })

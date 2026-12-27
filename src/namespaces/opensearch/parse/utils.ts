@@ -2,6 +2,7 @@ import { isPlainObject, trimObject } from 'trousse'
 import type { ParseUtilPartial } from '../../../common/types.js'
 import {
   parseArrayOf,
+  parseHttpAddress,
   parseNumber,
   parseSingularOf,
   parseString,
@@ -29,7 +30,7 @@ export const parseQuery: ParseUtilPartial<OpenSearchNs.Query> = (value) => {
 
 export const parseLink: ParseUtilPartial<OpenSearchNs.Link> = (value) => {
   const link = {
-    href: retrieveAttributeOrText(value, '@href', parseString),
+    href: retrieveAttributeOrText(value, '@href', parseString, parseHttpAddress),
     rel: parseString(value?.['@rel']),
     type: parseString(value?.['@type']),
     hreflang: parseString(value?.['@hreflang']),

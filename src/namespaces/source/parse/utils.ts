@@ -27,7 +27,7 @@ export const parseAccount: ParseUtilPartial<SourceNs.Account> = (value) => {
 
 export const parseLikes: ParseUtilPartial<SourceNs.Likes> = (value) => {
   const likes = {
-    server: retrieveAttributeOrText(value, '@server', parseString),
+    server: retrieveAttributeOrText(value, '@server', parseString, parseHttpAddress),
   }
 
   return trimObject(likes)

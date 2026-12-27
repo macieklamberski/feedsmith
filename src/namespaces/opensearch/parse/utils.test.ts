@@ -174,6 +174,7 @@ describe('parseLink', () => {
 
   it('should return undefined for non-object inputs', () => {
     expect(parseLink(null)).toBeUndefined()
+    expect(parseLink('not an object')).toBeUndefined()
     expect(parseLink(undefined)).toBeUndefined()
     expect(parseLink([])).toBeUndefined()
   })

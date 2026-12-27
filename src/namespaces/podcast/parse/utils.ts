@@ -1,5 +1,10 @@
 import { isPlainObject, trimObject } from 'trousse'
-import type { DateAny, ParseMainOptions, ParseUtilPartial } from '../../../common/types.js'
+import type {
+  DateAny,
+  ParseMainOptions,
+  ParseUtilExact,
+  ParseUtilPartial,
+} from '../../../common/types.js'
 import {
   parseArrayOf,
   parseBoolean,
@@ -17,6 +22,7 @@ import type { PodcastNs } from '../common/types.js'
 
 const whitespaceRegex = /\s+/
 const trailingWRegex = /w$/
+const srcsetAddressRegex = /^https?:\/\//i
 
 export const parseTranscript: ParseUtilPartial<PodcastNs.Transcript> = (value) => {
   const transcript = {
@@ -221,8 +227,16 @@ export const parseImage: ParseUtilPartial<PodcastNs.Image> = (value) => {
   return trimObject(image)
 }
 
+const parseSrcsetText: ParseUtilExact<string> = (value) => {
+  const srcset = parseString(value)
+
+  if (srcset && srcsetAddressRegex.test(srcset)) {
+    return srcset
+  }
+}
+
 export const parseImages: ParseUtilPartial<Array<PodcastNs.Image>> = (value) => {
-  const srcset = retrieveAttributeOrText(value, '@srcset', parseString)
+  const srcset = retrieveAttributeOrText(value, '@srcset', parseString, parseSrcsetText)
 
   if (!srcset) {
     return
@@ -281,7 +295,7 @@ export const parseContentLink: ParseUtilPartial<PodcastNs.ContentLink> = (value)
 
 export const parseSocialInteract: ParseUtilPartial<PodcastNs.SocialInteract> = (value) => {
   const socialInteract = {
-    uri: retrieveAttributeOrText(value, '@uri', parseString),
+    uri: retrieveAttributeOrText(value, '@uri', parseString, parseHttpAddress),
     protocol: parseString(value?.['@protocol']),
     accountId: parseString(value?.['@accountid']),
     accountUrl: parseString(value?.['@accounturl']),
@@ -321,12 +335,16 @@ export const parseTxt: ParseUtilPartial<PodcastNs.Txt> = (value) => {
 }
 
 export const parseRemoteItem: ParseUtilPartial<PodcastNs.RemoteItem> = (value) => {
+  if (!isPlainObject(value)) {
+    return
+  }
+
   const remoteItem = {
-    feedGuid: retrieveAttributeOrText(value, '@feedguid', parseString),
-    feedUrl: parseString(value?.['@feedurl']),
-    itemGuid: parseString(value?.['@itemguid']),
-    medium: parseString(value?.['@medium']),
-    title: parseString(value?.['@title']),
+    feedGuid: parseString(value['@feedguid']),
+    feedUrl: parseString(value['@feedurl']),
+    itemGuid: parseString(value['@itemguid']),
+    medium: parseString(value['@medium']),
+    title: parseString(value['@title']),
   }
 
   return trimObject(remoteItem)

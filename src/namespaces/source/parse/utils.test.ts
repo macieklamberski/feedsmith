@@ -92,6 +92,7 @@ describe('parseLikes', () => {
   })
 
   it('should return undefined for non-object inputs', () => {
+    expect(parseLikes('not an object')).toBeUndefined()
     expect(parseLikes(undefined)).toBeUndefined()
     expect(parseLikes(null)).toBeUndefined()
     expect(parseLikes([])).toBeUndefined()

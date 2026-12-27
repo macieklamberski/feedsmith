@@ -280,8 +280,12 @@ export const parsePeerLink: ParseUtilPartial<MediaNs.PeerLink> = (value) => {
 }
 
 export const parseRights: ParseUtilPartial<MediaNs.Rights> = (value) => {
+  if (!isPlainObject(value)) {
+    return
+  }
+
   const rights = {
-    status: retrieveAttributeOrText(value, '@status', parseString),
+    status: parseString(value['@status']),
   }
 
   return trimObject(rights)

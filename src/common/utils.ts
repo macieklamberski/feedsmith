@@ -60,9 +60,10 @@ export const retrieveText = (value: Unreliable): Unreliable => {
   return value?.['#text'] ?? value
 }
 
-// Whitespace is refused, so a caption behind the address does not pass as part of it.
-const httpAddressRegex = /^https?:\/\/\S+$/i
-const markupRegex = /<\/?[a-z][^<>]*>/i
+// Whitespace and markup are refused, so a caption behind the address does not pass as part of it.
+const httpAddressRegex = /^https?:\/\/[^\s<>]+$/i
+// Markup always closes an element, which `Vec<T>` and `Jane <jane@example.com>` do not.
+const markupRegex = /<\/[a-z]|\/>/i
 
 export const parseHttpAddress: ParseUtilExact<string> = (value) => {
   const address = parseString(value)

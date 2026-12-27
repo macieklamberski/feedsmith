@@ -2272,6 +2272,7 @@ describe('parseImages', () => {
   })
 
   it('should return undefined for non-object input', () => {
+    expect(parseImages('not an object')).toBeUndefined()
     expect(parseImages(undefined)).toBeUndefined()
   })
 })
@@ -2731,6 +2732,7 @@ describe('parseSocialInteract', () => {
   })
 
   it('should return undefined for unsupported input', () => {
+    expect(parseSocialInteract('not an object')).toBeUndefined()
     expect(parseSocialInteract(undefined)).toBeUndefined()
     expect(parseSocialInteract(null)).toBeUndefined()
     expect(parseSocialInteract([])).toBeUndefined()
@@ -3096,14 +3098,8 @@ describe('parseRemoteItem', () => {
     expect(parseRemoteItem(value)).toBeUndefined()
   })
 
-  it('should parse feedGuid from text', () => {
-    const value = '917393e3-1b1e-5cef-ace4-edaa54e1f810'
-    const expected = { feedGuid: '917393e3-1b1e-5cef-ace4-edaa54e1f810' }
-
-    expect(parseRemoteItem(value)).toEqual(expected)
-  })
-
   it('should return undefined for unsupported input', () => {
+    expect(parseRemoteItem('not an object')).toBeUndefined()
     expect(parseRemoteItem(undefined)).toBeUndefined()
     expect(parseRemoteItem(null)).toBeUndefined()
     expect(parseRemoteItem([])).toBeUndefined()
