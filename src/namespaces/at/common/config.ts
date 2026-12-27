@@ -1,17 +1,16 @@
+import { entryPaths } from '../../atom/common/config.js'
+
 export const uris = [
-  'http://purl.org/atompub/tombstones/1.0', // Official URI.
-  'https://purl.org/atompub/tombstones/1.0',
-  'http://purl.org/atompub/tombstones/1.0/',
-  'https://purl.org/atompub/tombstones/1.0/',
-  'http://www.purl.org/atompub/tombstones/1.0',
-  'https://www.purl.org/atompub/tombstones/1.0',
-  'http://www.purl.org/atompub/tombstones/1.0/',
-  'https://www.purl.org/atompub/tombstones/1.0/',
+  'http://purl.org/atompub/tombstones/1.0', // Official URI
 ]
 
 export const stopNodes = [
+  '*.at:deleted-entry.at:by.name',
+  '*.at:deleted-entry.at:by.uri',
+  '*.at:deleted-entry.at:by.url', // Atom 0.3
+  '*.at:deleted-entry.at:by.email',
   '*.at:comment',
-  '*.at:deleted-entry.source.rights',
-  '*.at:deleted-entry.source.subtitle',
-  '*.at:deleted-entry.source.title',
+  ...entryPaths
+    .filter((path) => path.startsWith('source.'))
+    .map((path) => `*.at:deleted-entry.${path}`),
 ]
