@@ -9,10 +9,13 @@ export namespace ContentNs {
 
   export type Item = {
     encoded?: string
+  }
+
+  export type RdfItem = Item & {
     items?: Array<ContentItem>
   }
 
-  export type Feed = {
+  export type RdfFeed = {
     items?: Array<ContentItem>
   }
 }

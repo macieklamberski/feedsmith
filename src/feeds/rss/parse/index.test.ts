@@ -292,7 +292,7 @@ describe('parse', () => {
     expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
   })
 
-  it('should parse content items with rdf prefixed bag', () => {
+  it('should ignore content:items in RSS', () => {
     const value = `
       <?xml version="1.0" encoding="UTF-8"?>
       <rss
@@ -304,6 +304,7 @@ describe('parse', () => {
           <title>RSS Feed</title>
           <item>
             <title>Item Title</title>
+            <content:encoded>Item content</content:encoded>
             <content:items>
               <rdf:Bag>
                 <rdf:li>
@@ -322,44 +323,9 @@ describe('parse', () => {
       items: [
         {
           title: 'Item Title',
-          content: {
-            items: [{ format: 'http://www.w3.org/TR/html4/' }],
-          },
+          content: { encoded: 'Item content' },
         },
       ],
-    }
-
-    expect(parse(value)).toEqual(expected)
-  })
-
-  it('should not parse content items with unprefixed bag', () => {
-    const value = `
-      <?xml version="1.0" encoding="UTF-8"?>
-      <rss
-        version="2.0"
-        xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
-        xmlns:content="http://purl.org/rss/1.0/modules/content/"
-      >
-        <channel>
-          <title>RSS Feed</title>
-          <item>
-            <title>Item Title</title>
-            <content:items>
-              <Bag>
-                <li>
-                  <content:item>
-                    <content:format rdf:resource="http://www.w3.org/TR/html4/" />
-                  </content:item>
-                </li>
-              </Bag>
-            </content:items>
-          </item>
-        </channel>
-      </rss>
-    `
-    const expected = {
-      title: 'RSS Feed',
-      items: [{ title: 'Item Title' }],
     }
 
     expect(parse(value)).toEqual(expected)

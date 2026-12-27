@@ -10,78 +10,67 @@ import {
 } from '../../../common/utils.js'
 import type { ContentNs } from '../common/types.js'
 
-// The spec names the RDF parts only with the rdf prefix. RDF feeds read rdf as the primary
-// namespace, so there they arrive unprefixed and the RDF parser passes an empty rdfPrefix.
-type ParseOptions = {
-  rdfPrefix?: string
-}
-
-export const parseContentItem: ParseUtilPartial<ContentNs.ContentItem, ParseOptions> = (
-  value,
-  options,
-) => {
+// RDF feeds read rdf as the primary namespace, so its elements and attributes arrive unprefixed.
+export const parseContentItem: ParseUtilPartial<ContentNs.ContentItem> = (value) => {
   if (!isPlainObject(value)) {
     return
   }
 
-  const rdf = options?.rdfPrefix ?? 'rdf:'
   const contentItem = {
-    about: parseString(value[`@${rdf}about`]),
+    about: parseString(value['@about']),
     format: parseSingularOf(value['content:format'], (value) => {
       return retrieveRdfResourceOrText(value, parseString)
     }),
     encoding: parseSingularOf(value['content:encoding'], (value) => {
       return retrieveRdfResourceOrText(value, parseString)
     }),
-    value: parseSingularOf(value[`${rdf}value`], (value) => {
-      return parseString(retrieveText(value))
-    }),
+    value: parseSingularOf(value.value, (value) => parseString(retrieveText(value))),
   }
 
   return trimObject(contentItem)
 }
 
-export const parseItems: ParseUtilPartial<Array<ContentNs.ContentItem>, ParseOptions> = (
-  value,
-  options,
-) => {
-  if (!isPlainObject(value)) {
-    return
-  }
+export const parseItems: ParseUtilPartial<Array<ContentNs.ContentItem>> = (value) => {
+  const bag = parseSingular(value?.bag)
 
-  const rdf = options?.rdfPrefix ?? 'rdf:'
-  const bag = parseSingular(value[`${rdf}bag`])
-
-  if (!isPlainObject(bag)) {
-    return
-  }
-
-  return parseArrayOf(bag[`${rdf}li`], (value) => {
-    return parseSingularOf(value?.['content:item'], (value) => parseContentItem(value, options))
+  return parseArrayOf(bag?.li, (value) => {
+    return parseSingularOf(value?.['content:item'], parseContentItem)
   })
 }
 
-export const retrieveItem: ParseUtilPartial<ContentNs.Item, ParseOptions> = (value, options) => {
+export const retrieveItem: ParseUtilPartial<ContentNs.Item> = (value) => {
   if (!isPlainObject(value)) {
     return
   }
 
   const item = {
     encoded: parseSingularOf(value['content:encoded'], (value) => parseString(retrieveText(value))),
-    items: parseSingularOf(value['content:items'], (value) => parseItems(value, options)),
   }
 
   return trimObject(item)
 }
 
-export const retrieveFeed: ParseUtilPartial<ContentNs.Feed, ParseOptions> = (value, options) => {
+export const retrieveRdfFeed: ParseUtilPartial<ContentNs.RdfFeed> = (value) => {
   if (!isPlainObject(value)) {
     return
   }
 
   const feed = {
-    items: parseSingularOf(value['content:items'], (value) => parseItems(value, options)),
+    items: parseSingularOf(value['content:items'], parseItems),
   }
 
   return trimObject(feed)
+}
+
+export const retrieveRdfItem: ParseUtilPartial<ContentNs.RdfItem> = (value) => {
+  if (!isPlainObject(value)) {
+    return
+  }
+
+  const item = {
+    ...retrieveItem(value),
+    ...retrieveRdfFeed(value),
+  }
+
+  return trimObject(item)
 }
