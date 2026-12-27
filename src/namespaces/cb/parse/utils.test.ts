@@ -499,11 +499,20 @@ describe('parseValue', () => {
     expect(parseValue(value)).toEqual(expected)
   })
 
+  it('should parse value with no attributes', () => {
+    const value = '1.5'
+    const expected = {
+      value: 1.5,
+    }
+
+    expect(parseValue(value)).toEqual(expected)
+  })
+
   it('should return undefined for empty object', () => {
     expect(parseValue({})).toBeUndefined()
   })
 
-  it('should return undefined for non-object input', () => {
+  it('should return undefined for input without a number', () => {
     expect(parseValue('string')).toBeUndefined()
     expect(parseValue(undefined)).toBeUndefined()
     expect(parseValue(null)).toBeUndefined()
@@ -603,12 +612,21 @@ describe('parseObservationPeriod', () => {
     expect(parseObservationPeriod(value)).toEqual(expected)
   })
 
+  it('should parse period from text with no attributes', () => {
+    const value = '2010-01-01'
+    const expected = {
+      period: '2010-01-01',
+    }
+
+    expect(parseObservationPeriod(value)).toEqual(expected)
+  })
+
   it('should return undefined for empty object', () => {
     expect(parseObservationPeriod({})).toBeUndefined()
   })
 
-  it('should return undefined for non-object input', () => {
-    expect(parseObservationPeriod('string')).toBeUndefined()
+  it('should return undefined for empty input', () => {
+    expect(parseObservationPeriod('')).toBeUndefined()
     expect(parseObservationPeriod(undefined)).toBeUndefined()
     expect(parseObservationPeriod(null)).toBeUndefined()
   })
@@ -917,6 +935,24 @@ describe('parseLegacyStatistics', () => {
       interestRate: {
         value: { value: 5.33, frequency: 'daily', decimals: 2 },
         rateName: 'FedFunds',
+      },
+    }
+
+    expect(parseLegacyStatistics(value)).toEqual(expected)
+  })
+
+  it('should ignore an empty element of another subtype', () => {
+    const value = {
+      'cb:ratename': 'LIBOR',
+      'cb:value': '5.1',
+      'cb:basecurrency': '',
+      'cb:transactionname': '',
+      'cb:topic': '',
+    }
+    const expected = {
+      interestRate: {
+        value: { value: 5.1 },
+        rateName: 'LIBOR',
       },
     }
 

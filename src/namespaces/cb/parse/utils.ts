@@ -1,4 +1,4 @@
-import { isAnyOf, isPlainObject, isPresent, trimObject } from 'trousse'
+import { isAnyOf, isPlainObject, trimObject } from 'trousse'
 import type {
   DateAny,
   ParseMainOptions,
@@ -216,16 +216,12 @@ export const parseSpeech: ParseUtilPartial<CbNs.Speech<DateAny>, ParseMainOption
 }
 
 export const parseValue: ParseUtilPartial<CbNs.Value> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const parsed = {
     value: parseNumber(retrieveText(value)),
-    frequency: parseString(value['@frequency']),
-    decimals: parseNumber(value['@decimals']),
-    unitMult: parseNumber(value['@unit_mult']),
-    units: parseString(value['@units']),
+    frequency: parseString(value?.['@frequency']),
+    decimals: parseNumber(value?.['@decimals']),
+    unitMult: parseNumber(value?.['@unit_mult']),
+    units: parseString(value?.['@units']),
   }
 
   return trimObject(parsed)
@@ -247,19 +243,15 @@ export const parseObservation: ParseUtilPartial<CbNs.Observation> = (value) => {
 }
 
 export const parseObservationPeriod: ParseUtilPartial<CbNs.ObservationPeriod> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   // RSS-CB 1.1 writes the frequency as an attribute and the period as the element's text, and
   // RSS-CB 1.2 writes both as child elements.
   const observationPeriod = {
     frequency:
-      parseSingularOf(value['cb:frequency'], (value) => parseString(retrieveText(value))) ??
-      parseString(value['@frequency']),
+      parseSingularOf(value?.['cb:frequency'], (value) => parseString(retrieveText(value))) ??
+      parseString(value?.['@frequency']),
     period:
-      parseSingularOf(value['cb:period'], (value) => parseString(retrieveText(value))) ??
-      parseString(value['#text']),
+      parseSingularOf(value?.['cb:period'], (value) => parseString(retrieveText(value))) ??
+      parseString(retrieveText(value)),
   }
 
   return trimObject(observationPeriod)
@@ -399,7 +391,9 @@ export const parseLegacyStatistics: ParseUtilPartial<CbNs.Statistics> = (value) 
   }
 
   const hasAnyKey = (keys: Array<string>) => {
-    return keys.some((key) => isPresent(value[key]))
+    return keys.some((key) => {
+      return parseSingularOf(value[key], (value) => parseString(retrieveText(value)))
+    })
   }
 
   const subtypeKeys = [
