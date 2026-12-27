@@ -141,6 +141,13 @@ describe('generateRating', () => {
 })
 
 describe('generateItemOrFeed', () => {
+  it('should keep a date given without a time', () => {
+    const value = { coverDate: '2023-05' }
+    const expected = { 'prism:coverDate': '2023-05' }
+
+    expect(generateItemOrFeed(value)).toEqual(expected)
+  })
+
   it('should generate feed with core properties', () => {
     const value = {
       publicationName: 'Journal of Examples',

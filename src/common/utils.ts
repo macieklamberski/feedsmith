@@ -431,6 +431,17 @@ export const generateXml = (
   return `${declaration}\n${body}`
 }
 
+// A clock time followed by the zone it is in, such as `15:02:07Z`, `15:02 +0100` or `3:02 PM EST`.
+const zonedTimeRegex =
+  /\d:\d{2}(?::\d{2}(?:\.\d+)?)?\s*(?:[ap]m\s*)?(?:z|utc?|gmt|[ecmp][sd]t|[+-]\d)/i
+const isoDateRegex = /^\d{4}(?:-\d{2}(?:-\d{2})?)?$/
+
+// Date reads a time with no zone, and any date not in ISO form, in the zone of the machine it runs
+// on. Only an ISO date with no time is read as UTC everywhere.
+const isSameInstantEverywhere = (value: string): boolean => {
+  return zonedTimeRegex.test(value) || isoDateRegex.test(value)
+}
+
 export const generateRfc822Date: GenerateUtil<DateLike> = (value) => {
   // This function generates RFC 822 format dates which is also compatible with RFC 2822.
 
@@ -442,6 +453,10 @@ export const generateRfc822Date: GenerateUtil<DateLike> = (value) => {
 
   if (isStringValue && !isNonEmptyString(value)) {
     return
+  }
+
+  if (isStringValue && !isSameInstantEverywhere(value)) {
+    return value
   }
 
   const date = isStringValue ? new Date(value) : value
@@ -472,6 +487,10 @@ export const generateRfc3339Date: GenerateUtil<DateLike> = (value) => {
     return
   }
 
+  if (isStringValue && !isSameInstantEverywhere(value)) {
+    return value
+  }
+
   const date = isStringValue ? new Date(value) : value
   const isValid = isValidDate(date)
 
@@ -482,6 +501,15 @@ export const generateRfc3339Date: GenerateUtil<DateLike> = (value) => {
   if (isStringValue) {
     return value
   }
+}
+
+// W3C-DTF allows a year, a month or a day on its own, so such a string is already complete.
+export const generateW3cdtfDate: GenerateUtil<DateLike> = (value) => {
+  if (isString(value) && isoDateRegex.test(value)) {
+    return value
+  }
+
+  return generateRfc3339Date(value)
 }
 
 export const generateBoolean: GenerateUtil<boolean> = (value) => {
