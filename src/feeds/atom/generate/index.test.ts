@@ -1271,6 +1271,41 @@ describe('generate', () => {
     expect(generate(value)).toEqual(expected)
   })
 
+  it('should generate Atom feed with an apostrophe entity in raw gd child XML', () => {
+    const value = {
+      id: 'example-feed',
+      title: { value: 'Example Feed' },
+      updated: new Date('2024-01-10T12:00:00Z'),
+      entries: [
+        {
+          id: 'example-entry',
+          title: { value: 'Example Entry' },
+          updated: new Date('2024-01-10T12:00:00Z'),
+          gd: {
+            extendedProperties: [{ name: 'com.example', xml: "<owner name='O&apos;Brien'/>" }],
+          },
+        },
+      ],
+    }
+    const expected = `<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:gd="http://schemas.google.com/g/2005">
+  <id>example-feed</id>
+  <title>Example Feed</title>
+  <updated>2024-01-10T12:00:00.000Z</updated>
+  <entry>
+    <id>example-entry</id>
+    <title>Example Entry</title>
+    <updated>2024-01-10T12:00:00.000Z</updated>
+    <gd:extendedProperty name="com.example">
+<owner name='O&#39;Brien'/>
+    </gd:extendedProperty>
+  </entry>
+</feed>
+`
+
+    expect(generate(value)).toEqual(expected)
+  })
+
   it('should generate Atom feed with YouTube namespace', () => {
     const value = {
       id: 'yt:channel:UCuAXFkgsw1L7xaCfnd5JJOw',

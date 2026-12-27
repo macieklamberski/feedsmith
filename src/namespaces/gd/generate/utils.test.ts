@@ -355,6 +355,110 @@ describe('generateExtendedProperty', () => {
     expect(generateExtendedProperty(value)).toEqual(expected)
   })
 
+  const unparseableValues: Array<string> = [
+    '<contact name="R&D"/>',
+    '<contact name="a < b"/>',
+    '<contact = name="Paul"/>',
+    '<contact:name:first/>',
+    'a ]]> b',
+    '<!-- a -- b -->',
+    '<?xml version="1.0"?><contact/>',
+    '<!DOCTYPE contact><contact/>',
+    '<contact>a\u0001b</contact>',
+    '<contact>a&#1;b</contact>',
+    '<contact>a&#x110000;b</contact>',
+    '<contact>Paul</contact></x><!--',
+  ]
+
+  it.each(unparseableValues)('should skip unparseable child XML: %s', (value) => {
+    expect(generateExtendedProperty({ xml: value })).toBeUndefined()
+  })
+
+  it('should keep comments and processing instructions in child XML', () => {
+    const value = {
+      xml: '<!-- a - b --><?render as="card"?><contact/>',
+    }
+    const expected = {
+      '#text': '<!-- a - b --><?render as="card"?><contact/>\n',
+    }
+
+    expect(generateExtendedProperty(value)).toEqual(expected)
+  })
+
+  it('should keep an apostrophe entity in child XML as a character reference', () => {
+    const value = {
+      xml: "<contact name='O&apos;Brien'>it&apos;s</contact>",
+    }
+    const expected = {
+      '#text': "<contact name='O&#39;Brien'>it&#39;s</contact>\n",
+    }
+
+    expect(generateExtendedProperty(value)).toEqual(expected)
+  })
+
+  it('should turn a CRLF line break in child XML into a line feed', () => {
+    const value = {
+      xml: '<contact\r\nname="Paul">a\r\nb<![CDATA[c\r\nd]]></contact>',
+    }
+    const expected = {
+      '#text': '<contact\nname="Paul">a\nb<![CDATA[c\nd]]></contact>\n',
+    }
+
+    expect(generateExtendedProperty(value)).toEqual(expected)
+  })
+
+  it('should turn a carriage return between attributes of child XML into a line feed', () => {
+    const value = {
+      xml: '<contact\rname="Paul\rRoberts"/>',
+    }
+    const expected = {
+      '#text': '<contact\nname="Paul&#13;Roberts"/>\n',
+    }
+
+    expect(generateExtendedProperty(value)).toEqual(expected)
+  })
+
+  it('should keep a CDATA section with an HTML entity in child XML', () => {
+    const value = {
+      xml: '<contact><![CDATA[Paul&nbsp;Roberts]]></contact>',
+    }
+    const expected = {
+      '#text': '<contact><![CDATA[Paul&nbsp;Roberts]]></contact>\n',
+    }
+
+    expect(generateExtendedProperty(value)).toEqual(expected)
+  })
+
+  it('should write a CDATA section as text when it holds an apostrophe entity', () => {
+    const value = {
+      xml: '<contact><![CDATA[<b>it&apos;s</b>]]></contact>',
+    }
+    const expected = {
+      '#text': '<contact>&lt;b&gt;it&amp;apos;s&lt;/b&gt;</contact>\n',
+    }
+
+    expect(generateExtendedProperty(value)).toEqual(expected)
+  })
+
+  it('should write a CDATA section as text when it holds a carriage return', () => {
+    const value = {
+      xml: '<contact><![CDATA[a\rb]]></contact>',
+    }
+    const expected = {
+      '#text': '<contact>a&#13;b</contact>\n',
+    }
+
+    expect(generateExtendedProperty(value)).toEqual(expected)
+  })
+
+  it('should skip child XML with many unclosed comments', () => {
+    const value = {
+      xml: `<contact/></x>${'<!--'.repeat(200000)}`,
+    }
+
+    expect(generateExtendedProperty(value)).toBeUndefined()
+  })
+
   it('should write value and skip child XML when both are set', () => {
     const value = {
       name: 'com.example',
@@ -364,6 +468,19 @@ describe('generateExtendedProperty', () => {
     const expected = {
       '@name': 'com.example',
       '@value': 'pid-1',
+    }
+
+    expect(generateExtendedProperty(value)).toEqual(expected)
+  })
+
+  it('should keep line breaks and tabs in attributes as character references', () => {
+    const value = {
+      name: 'com.example',
+      value: 'a\tb\nc\rd',
+    }
+    const expected = {
+      '@name': 'com.example',
+      '@value': 'a&#9;b&#10;c&#13;d',
     }
 
     expect(generateExtendedProperty(value)).toEqual(expected)
