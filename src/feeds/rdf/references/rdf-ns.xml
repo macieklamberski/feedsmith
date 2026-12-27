@@ -524,7 +524,7 @@
     <georss:radius>50000</georss:radius>
   </item>
 
-  <!-- ccREL Namespace: Root Level Tags -->
+  <!-- ccREL Namespace: Feed Level Tags -->
   <cc:License rdf:about="https://creativecommons.org/licenses/by/4.0/">
     <cc:permits rdf:resource="http://creativecommons.org/ns#Reproduction"/>
     <cc:permits rdf:resource="http://creativecommons.org/ns#Distribution"/>
