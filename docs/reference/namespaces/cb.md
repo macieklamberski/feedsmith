@@ -46,13 +46,13 @@ Each version of RSS-CB has its own namespace URI, and all of them parse into the
 
 RSS-CB 1.0 is legacy syntax. It writes its elements directly under the item and names the application type in `cb:application`. Those elements are read into the same application type as their 1.1 and 1.2 counterparts. A 1.0 statistics item has no subtype element, so its subtype is told by `cb:baseCurrency` or `cb:targetCurrency` (exchange rate), `cb:rateName` (interest rate), the `cb:transaction*` elements (transaction), or `cb:topic` or `cb:coverage` (other statistic).
 
-`custom` holds the child XML of `cb:custom` as a raw string. It is generated only when it is well-formed and uses no entity XML cannot resolve.
+`custom` holds the child XML of `cb:custom` as a raw string. It is generated only when it is well-formed and uses no entity XML cannot resolve. When you write XML into it, declare every prefix it uses inside that XML.
 
 `observationPeriod` reads both forms: the RSS-CB 1.1 `frequency` attribute with the period as the element's text, and the RSS-CB 1.2 `frequency` and `period` child elements.
 
 These parts are inferred, not read from a specification:
 
-- `keywords`, `resources`, `persons` and `jelCodes` are lists. The specifications do not say how often these elements may appear, and live feeds repeat keywords, persons and JEL codes.
+- `keywords`, `resources`, `persons`, `bylines` and `jelCodes` are lists. The specifications do not say how often these elements may appear, and live feeds repeat keywords, persons, bylines and JEL codes.
 - A 1.0 statistics item with none of the subtype elements above is routed by the attributes of `cb:value`: `units` to `otherStatistic`, and `unit_mult` without `frequency` to `transaction`. RSS-CB 1.0 requires `units` for other statistics and `unit_mult` for transactions. Any other value is dropped.
 
 ## Types
