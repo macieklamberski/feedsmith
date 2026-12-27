@@ -368,8 +368,10 @@ const parseLinkText: ParseUtilExact<string> = (value) => {
 
 export const parseLink: ParseUtilPartial<AtomFeed.Link<DateAny>> = (value, options) => {
   const namespaces = detectNamespaces(value)
+  // Text beside other attributes, such as `<link rel="self">What's new.html</link>`, is an address.
+  const parseText = isPlainObject(value) ? parseString : parseLinkText
   const link = {
-    href: retrieveAttributeOrText(value, '@href', parseString, parseLinkText),
+    href: retrieveAttributeOrText(value, '@href', parseString, parseText),
     rel: parseString(value?.['@rel']),
     type: parseString(value?.['@type']),
     hreflang: parseString(value?.['@hreflang']),

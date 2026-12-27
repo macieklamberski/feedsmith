@@ -860,6 +860,19 @@ describe('parseLink', () => {
     expect(parseLink(value)).toEqual(expected)
   })
 
+  it('should keep a relative address with a space beside other attributes', () => {
+    const value = {
+      '#text': "What's new at the site.html",
+      '@rel': 'self',
+    }
+    const expected = {
+      href: "What's new at the site.html",
+      rel: 'self',
+    }
+
+    expect(parseLink(value)).toEqual(expected)
+  })
+
   it('should not read a template from text as href', () => {
     const value = '{% if post.link %}{{ post.link }}{% endif %}'
 
