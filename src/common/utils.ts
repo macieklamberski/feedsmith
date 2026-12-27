@@ -19,6 +19,7 @@ import {
   trimObject,
   trimString,
 } from 'trousse'
+import type { namespaceUris } from './config.js'
 import type {
   DateAny,
   DateLike,
@@ -39,7 +40,7 @@ type NamespaceHooksFactory = (document?: string) => NamespaceHooks
 
 type NamespaceResolverOptions = {
   namespacePrefixes: Record<string, string>
-  primaryNamespaces?: Array<string>
+  primaryNamespaces?: Array<keyof typeof namespaceUris>
 }
 
 type GenerateXmlOptions = {
@@ -648,14 +649,15 @@ export const hasNamespaceDeclaration = (document: string, uris: Array<string>): 
 export const createNamespaceResolver = (
   options: NamespaceResolverOptions,
 ): NamespaceHooksFactory => {
-  const { namespacePrefixes, primaryNamespaces } = options
+  const { namespacePrefixes } = options
+  const primaryNamespaces: Array<string> = options.primaryNamespaces ?? []
 
   const exactPrefixes: Record<string, string> = Object.create(null)
   const foldedPrefixes: Record<string, string> = Object.create(null)
 
   for (const [uri, prefix] of Object.entries(namespacePrefixes)) {
     // The elements of a primary namespace go unprefixed.
-    const canonical = primaryNamespaces?.includes(prefix) ? '' : prefix
+    const canonical = primaryNamespaces.includes(prefix) ? '' : prefix
 
     setKey(exactPrefixes, uri.toLowerCase(), canonical)
     setKey(foldedPrefixes, foldUri(uri), canonical)
