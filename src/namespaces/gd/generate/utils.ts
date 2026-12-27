@@ -40,11 +40,11 @@ const xmlTokenRegex = new RegExp(
   [
     '<!\\[CDATA\\[(?<cdata>[\\s\\S]*?)\\]\\]>',
     '<!--[^-]*(?:-[^-]+)*-->',
-    `<\\?(?!xml[\\s?])[a-z_][\\w.-]*(?:${spaceSource}[\\s\\S]*?)?\\?>`,
+    `<\\?(?![xX][mM][lL][\\s?])[a-zA-Z_][\\w.-]*(?:${spaceSource}[\\s\\S]*?)?\\?>`,
     `(?<tag></${nameSource}${spaceSource}*>|<${nameSource}(?:${spaceSource}+${attributeSource})*${spaceSource}*/?>)`,
     '(?<text>[^<]+)',
   ].join('|'),
-  'iy',
+  'y',
 )
 
 // A date-only startTime or endTime marks an all-day event, and a full timestamp would turn it into

@@ -361,6 +361,7 @@ describe('generateExtendedProperty', () => {
     '<contact = name="Paul"/>',
     '<contact:name:first/>',
     'a</contact/>b',
+    '<contact><![cdata[Paul]]></contact>',
     '<contact>Paul</contact name="Paul">',
     '<contact\u00a0>Paul</contact>',
     '<contact>Paul</contact\u00a0>',
