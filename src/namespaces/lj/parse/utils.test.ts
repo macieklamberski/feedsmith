@@ -445,6 +445,46 @@ describe('retrieveFeed', () => {
     expect(retrieveFeed(value)).toEqual(expected)
   })
 
+  it('should handle HTML entities', () => {
+    const value = {
+      'lj:journal': { '#text': 'Simon &amp; Garfunkel' },
+    }
+    const expected = {
+      journal: 'Simon & Garfunkel',
+    }
+
+    expect(retrieveFeed(value)).toEqual(expected)
+  })
+
+  it('should handle CDATA sections', () => {
+    const value = {
+      'lj:journal': { '#text': '<![CDATA[Simon & Garfunkel]]>' },
+    }
+    const expected = {
+      journal: 'Simon & Garfunkel',
+    }
+
+    expect(retrieveFeed(value)).toEqual(expected)
+  })
+
+  it('should handle empty strings', () => {
+    const value = {
+      'lj:journal': '',
+      'lj:journaltype': { '#text': '' },
+    }
+
+    expect(retrieveFeed(value)).toBeUndefined()
+  })
+
+  it('should handle whitespace-only strings', () => {
+    const value = {
+      'lj:journal': '   ',
+      'lj:journaltype': { '#text': '\t\n' },
+    }
+
+    expect(retrieveFeed(value)).toBeUndefined()
+  })
+
   it('should return undefined for empty object', () => {
     const value = {}
 
@@ -593,6 +633,46 @@ describe('retrieveItem', () => {
     }
 
     expect(retrieveItem(value)).toEqual(expected)
+  })
+
+  it('should handle HTML entities', () => {
+    const value = {
+      'lj:music': { '#text': 'Simon &amp; Garfunkel' },
+    }
+    const expected = {
+      music: 'Simon & Garfunkel',
+    }
+
+    expect(retrieveItem(value)).toEqual(expected)
+  })
+
+  it('should handle CDATA sections', () => {
+    const value = {
+      'lj:music': { '#text': '<![CDATA[Simon & Garfunkel]]>' },
+    }
+    const expected = {
+      music: 'Simon & Garfunkel',
+    }
+
+    expect(retrieveItem(value)).toEqual(expected)
+  })
+
+  it('should handle empty strings', () => {
+    const value = {
+      'lj:music': '',
+      'lj:replycount': { '#text': '' },
+    }
+
+    expect(retrieveItem(value)).toBeUndefined()
+  })
+
+  it('should handle whitespace-only strings', () => {
+    const value = {
+      'lj:music': '   ',
+      'lj:replycount': { '#text': '\t\n' },
+    }
+
+    expect(retrieveItem(value)).toBeUndefined()
   })
 
   it('should return undefined for empty object', () => {

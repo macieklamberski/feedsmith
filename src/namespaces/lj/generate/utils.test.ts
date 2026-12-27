@@ -124,6 +124,33 @@ describe('generateRssFeed', () => {
     expect(generateRssFeed(value)).toBeUndefined()
   })
 
+  it('should wrap text with special characters in CDATA', () => {
+    const value = {
+      journal: 'Simon & Garfunkel',
+    }
+    const expected = {
+      'lj:journal': { '#cdata': 'Simon & Garfunkel' },
+    }
+
+    expect(generateRssFeed(value)).toEqual(expected)
+  })
+
+  it('should handle empty strings', () => {
+    const value = {
+      journal: '',
+    }
+
+    expect(generateRssFeed(value)).toBeUndefined()
+  })
+
+  it('should handle whitespace-only strings', () => {
+    const value = {
+      journal: '   ',
+    }
+
+    expect(generateRssFeed(value)).toBeUndefined()
+  })
+
   it('should handle empty object', () => {
     const value = {}
 
@@ -131,7 +158,13 @@ describe('generateRssFeed', () => {
   })
 
   it('should handle non-object inputs gracefully', () => {
+    // @ts-expect-error: This is for testing purposes.
+    expect(generateRssFeed('not an object')).toBeUndefined()
     expect(generateRssFeed(undefined)).toBeUndefined()
+    // @ts-expect-error: This is for testing purposes.
+    expect(generateRssFeed(null)).toBeUndefined()
+    // @ts-expect-error: This is for testing purposes.
+    expect(generateRssFeed([])).toBeUndefined()
   })
 })
 
@@ -198,6 +231,33 @@ describe('generateRssItem', () => {
     expect(generateRssItem(value)).toBeUndefined()
   })
 
+  it('should wrap text with special characters in CDATA', () => {
+    const value = {
+      music: 'Simon & Garfunkel',
+    }
+    const expected = {
+      'lj:music': { '#cdata': 'Simon & Garfunkel' },
+    }
+
+    expect(generateRssItem(value)).toEqual(expected)
+  })
+
+  it('should handle empty strings', () => {
+    const value = {
+      music: '',
+    }
+
+    expect(generateRssItem(value)).toBeUndefined()
+  })
+
+  it('should handle whitespace-only strings', () => {
+    const value = {
+      music: '   ',
+    }
+
+    expect(generateRssItem(value)).toBeUndefined()
+  })
+
   it('should handle empty object', () => {
     const value = {}
 
@@ -205,7 +265,13 @@ describe('generateRssItem', () => {
   })
 
   it('should handle non-object inputs gracefully', () => {
+    // @ts-expect-error: This is for testing purposes.
+    expect(generateRssItem('not an object')).toBeUndefined()
     expect(generateRssItem(undefined)).toBeUndefined()
+    // @ts-expect-error: This is for testing purposes.
+    expect(generateRssItem(null)).toBeUndefined()
+    // @ts-expect-error: This is for testing purposes.
+    expect(generateRssItem([])).toBeUndefined()
   })
 })
 
@@ -250,6 +316,22 @@ describe('generateAtomFeed', () => {
     expect(generateAtomFeed(value)).toBeUndefined()
   })
 
+  it('should handle empty strings', () => {
+    const value = {
+      journal: '',
+    }
+
+    expect(generateAtomFeed(value)).toBeUndefined()
+  })
+
+  it('should handle whitespace-only strings', () => {
+    const value = {
+      journal: '   ',
+    }
+
+    expect(generateAtomFeed(value)).toBeUndefined()
+  })
+
   it('should handle empty object', () => {
     const value = {}
 
@@ -257,7 +339,13 @@ describe('generateAtomFeed', () => {
   })
 
   it('should handle non-object inputs gracefully', () => {
+    // @ts-expect-error: This is for testing purposes.
+    expect(generateAtomFeed('not an object')).toBeUndefined()
     expect(generateAtomFeed(undefined)).toBeUndefined()
+    // @ts-expect-error: This is for testing purposes.
+    expect(generateAtomFeed(null)).toBeUndefined()
+    // @ts-expect-error: This is for testing purposes.
+    expect(generateAtomFeed([])).toBeUndefined()
   })
 })
 
@@ -328,6 +416,33 @@ describe('generateAtomEntry', () => {
     expect(generateAtomEntry(value)).toBeUndefined()
   })
 
+  it('should wrap text with special characters in CDATA', () => {
+    const value = {
+      music: 'Simon & Garfunkel',
+    }
+    const expected = {
+      'lj:music': { '#cdata': 'Simon & Garfunkel' },
+    }
+
+    expect(generateAtomEntry(value)).toEqual(expected)
+  })
+
+  it('should handle empty strings', () => {
+    const value = {
+      music: '',
+    }
+
+    expect(generateAtomEntry(value)).toBeUndefined()
+  })
+
+  it('should handle whitespace-only strings', () => {
+    const value = {
+      music: '   ',
+    }
+
+    expect(generateAtomEntry(value)).toBeUndefined()
+  })
+
   it('should handle empty object', () => {
     const value = {}
 
@@ -335,6 +450,12 @@ describe('generateAtomEntry', () => {
   })
 
   it('should handle non-object inputs gracefully', () => {
+    // @ts-expect-error: This is for testing purposes.
+    expect(generateAtomEntry('not an object')).toBeUndefined()
     expect(generateAtomEntry(undefined)).toBeUndefined()
+    // @ts-expect-error: This is for testing purposes.
+    expect(generateAtomEntry(null)).toBeUndefined()
+    // @ts-expect-error: This is for testing purposes.
+    expect(generateAtomEntry([])).toBeUndefined()
   })
 })
