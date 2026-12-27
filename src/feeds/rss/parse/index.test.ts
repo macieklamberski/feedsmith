@@ -4454,6 +4454,39 @@ describe('parse', () => {
       })
     })
 
+    describe('podcast namespace in RSS items', () => {
+      it('should parse podcast:chapters that carry the address in href', () => {
+        const value = `
+          <?xml version="1.0" encoding="UTF-8"?>
+          <rss version="2.0" xmlns:podcast="https://podcastindex.org/namespace/1.0">
+            <channel>
+              <title>Test</title>
+              <item>
+                <title>Episode</title>
+                <podcast:chapters href="https://example.com/episode/chapters.json" type="application/json+chapters"/>
+              </item>
+            </channel>
+          </rss>
+        `
+        const expected = {
+          title: 'Test',
+          items: [
+            {
+              title: 'Episode',
+              podcast: {
+                chapters: {
+                  url: 'https://example.com/episode/chapters.json',
+                  type: 'application/json+chapters',
+                },
+              },
+            },
+          ],
+        }
+
+        expect(parse(value)).toEqual(expected)
+      })
+    })
+
     describe('atom namespace in RSS items', () => {
       it('should parse atom:author inside RSS item (RW-NS26)', () => {
         const value = `

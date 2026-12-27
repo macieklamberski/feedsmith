@@ -59,7 +59,8 @@ export const parseChapters: ParseUtilPartial<PodcastNs.Chapters> = (value) => {
   }
 
   const chapters = {
-    url: parseString(value['@url']),
+    // Podigee writes the address in `href`, which the spec does not define.
+    url: parseString(value['@url']) ?? parseString(value['@href']),
     type: parseString(value['@type']),
   }
 
