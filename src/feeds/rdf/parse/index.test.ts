@@ -1482,6 +1482,29 @@ describe('parse', () => {
     expect(parse(value)).toEqual(expected)
   })
 
+  it('should keep entities inside CDATA in taxo:link', () => {
+    const value = `
+      <rdf:RDF
+        xmlns="http://purl.org/rss/1.0/"
+        xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+        xmlns:taxo="http://purl.org/rss/1.0/modules/taxonomy/"
+      >
+        <channel>
+          <title>Example Feed</title>
+        </channel>
+        <taxo:topic>
+          <taxo:link><![CDATA[https://example.com/tags?a=xml&amp;b=rss]]></taxo:link>
+        </taxo:topic>
+      </rdf:RDF>
+    `
+    const expected = {
+      title: 'Example Feed',
+      taxo: { topicDefinitions: [{ link: 'https://example.com/tags?a=xml&amp;b=rss' }] },
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   it('should parse taxo namespace declared under a custom prefix', () => {
     const value = `
       <rdf:RDF
