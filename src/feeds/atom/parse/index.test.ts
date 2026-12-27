@@ -280,6 +280,38 @@ describe('parse', () => {
     expect(parse(value)).toEqual(expected)
   })
 
+  it('should keep xhtml text raw inside an activity target', () => {
+    const value = `
+      <feed xmlns="http://www.w3.org/2005/Atom" xmlns:activity="http://activitystrea.ms/spec/1.0/">
+        <id>example-feed</id>
+        <entry>
+          <id>example-entry</id>
+          <activity:target>
+            <title type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml">a <b>b</b></div></title>
+          </activity:target>
+        </entry>
+      </feed>
+    `
+    const expected = {
+      id: 'example-feed',
+      entries: [
+        {
+          id: 'example-entry',
+          activity: {
+            target: {
+              title: {
+                value: 'a <b>b</b>',
+                type: 'xhtml',
+              },
+            },
+          },
+        },
+      ],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   it('should throw error for invalid input', () => {
     const throwing = () => parse('not a feed')
 
