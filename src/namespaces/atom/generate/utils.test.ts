@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'bun:test'
+import type { DateLike } from '../../../common/types.js'
+import type { AtomNs } from '../common/types.js'
 import { generateEntry, generateFeed } from './utils.js'
 
 describe('generateEntry', () => {
@@ -126,6 +128,19 @@ describe('generateFeed', () => {
           '@type': 'application/atom+xml',
         },
       ],
+    }
+
+    expect(generateFeed(value)).toEqual(expected)
+  })
+
+  it('should not accept the blogger namespace', () => {
+    const value: AtomNs.Feed<DateLike> = {
+      id: 'https://example.com/feed',
+      // @ts-expect-error: This is for testing purposes.
+      blogger: { adultContent: true },
+    }
+    const expected = {
+      'atom:id': 'https://example.com/feed',
     }
 
     expect(generateFeed(value)).toEqual(expected)
