@@ -463,15 +463,14 @@ export const generateXml = (
   value: string,
   options?: GenerateXmlOptions,
 ): string => {
-  let body = builder.build(value)
+  // While text still has its apostrophes as entities, a quote is always one of markup.
+  let body = escapeLineBreaks(replaceForbiddenChars(builder.build(value)))
 
   if (body.includes('&apos;')) {
     body = body.replace(aposEntityRegex, (match) => {
       return match === '&apos;' ? "'" : match
     })
   }
-
-  body = escapeLineBreaks(replaceForbiddenChars(body))
 
   let declaration = '<?xml version="1.0" encoding="utf-8"?>'
 

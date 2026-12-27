@@ -2368,6 +2368,13 @@ describe('generateXml', () => {
     expect(generateXml(mockBuilder, value)).toBe(expected)
   })
 
+  it('should write a carriage return before an apostrophe in text as a character reference', () => {
+    const value = 'a =\r\n&apos;b&apos;'
+    const expected = '<?xml version="1.0" encoding="utf-8"?>\n<root>a =&#13;\n\'b\'</root>'
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
   it('should write line breaks and tabs in an attribute as character references', () => {
     const value = '<a text="one\ntwo\tthree\rfour"/>'
     const expected =
