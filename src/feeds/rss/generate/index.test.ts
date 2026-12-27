@@ -1610,6 +1610,29 @@ describe('generate', () => {
       expect(generate(value, { strict: true })).toEqual(expected)
     })
 
+    it('should accept podcast update frequency without display in strict mode', () => {
+      const value = {
+        title: 'Test',
+        link: 'https://example.com',
+        description: 'Desc',
+        podcast: {
+          updateFrequency: { rrule: 'FREQ=WEEKLY' },
+        },
+      }
+      const expected = `<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:podcast="https://podcastindex.org/namespace/1.0">
+  <channel>
+    <title>Test</title>
+    <link>https://example.com</link>
+    <description>Desc</description>
+    <podcast:updateFrequency rrule="FREQ=WEEKLY"/>
+  </channel>
+</rss>
+`
+
+      expect(generate(value, { strict: true })).toEqual(expected)
+    })
+
     it('should accept item with only title in strict mode', () => {
       const value = {
         title: 'Test',
