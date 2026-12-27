@@ -367,6 +367,44 @@ describe('parse', () => {
     expect(parse(value)).toEqual(expected)
   })
 
+  it('should throw MalformedError for an unclosed link inside at:deleted-entry', () => {
+    const value = `
+      <feed xmlns="http://www.w3.org/2005/Atom" xmlns:at="http://purl.org/atompub/tombstones/1.0">
+        <id>https://example.com/</id>
+        <at:deleted-entry ref="tag:example.org,2005:/entries/2">
+          <link href="https://example.com/2">
+        </at:deleted-entry>
+        <entry><id>https://example.com/1</id></entry>
+      </feed>
+    `
+    const throwing = () => parse(value)
+
+    expect(throwing).toThrowError(MalformedError)
+  })
+
+  it('should keep markup in the person names of at:deleted-entry with an undeclared prefix', () => {
+    const value = `
+      <atom:feed xmlns:at="http://purl.org/atompub/tombstones/1.0">
+        <atom:id>https://example.com/</atom:id>
+        <at:deleted-entry ref="tag:example.org,2005:/entries/2">
+          <at:by>
+            <atom:name>John <b>Doe</b></atom:name>
+          </at:by>
+        </at:deleted-entry>
+      </atom:feed>
+    `
+    const expected: AtomFeed.Feed<string> = {
+      id: 'https://example.com/',
+      at: {
+        deletedEntries: [
+          { ref: 'tag:example.org,2005:/entries/2', by: { name: 'John <b>Doe</b>' } },
+        ],
+      },
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   it('should parse Atom children with an undeclared prefix inside at:deleted-entry', () => {
     const value = `
       <atom:feed xmlns:at="http://purl.org/atompub/tombstones/1.0">
