@@ -49,6 +49,7 @@ export namespace YandexNs {
   }
 
   export type Feed<TStrict extends boolean = false> = {
+    /** @deprecated Defined only by older Yandex News requirements. */
     logos?: Array<Logo>
     /** @deprecated Defined only by older Yandex News and Turbo pages requirements. */
     analytics?: Array<Analytics<TStrict>>
@@ -60,7 +61,7 @@ export namespace YandexNs {
     fullText?: string
     genre?: string
     themeTags?: Array<string>
-    /** @deprecated Defined only by older Yandex News requirements. */
+    /** @deprecated Defined only by older Yandex News and Turbo pages requirements. */
     related?: Related
     /** @deprecated Defined only by older Yandex News requirements. */
     online?: string
