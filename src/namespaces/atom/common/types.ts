@@ -25,15 +25,10 @@ type NsKeys =
   | 'wfw'
   | 'yt'
 
-// Feedburner and xml are only carried in Atom feeds, and RFC 4287 places atom:entry only inside
-// atom:feed. Link-level thr and Text/Content xml are kept, since Atom as a namespace carries them.
-type NsEntryKeys = 'feedburner' | 'thr' | 'xml'
-type NsFeedKeys = 'entries' | 'feedburner' | 'xml'
-
 // #region reference
 export namespace AtomNs {
-  export type Entry<TDate> = DeepOmit<Omit<AtomFeed.Entry<TDate>, NsEntryKeys>, NsKeys>
+  export type Entry<TDate> = DeepOmit<AtomFeed.Entry<TDate>, NsKeys>
 
-  export type Feed<TDate> = DeepOmit<Omit<AtomFeed.Feed<TDate>, NsFeedKeys>, NsKeys>
+  export type Feed<TDate> = DeepOmit<AtomFeed.Feed<TDate>, NsKeys>
 }
 // #endregion reference
