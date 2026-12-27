@@ -590,6 +590,10 @@ describe('parseReminder', () => {
     expect(parseReminder(value)).toEqual(expected)
   })
 
+  it('should parse reminder with no attributes as an empty object', () => {
+    expect(parseReminder('')).toEqual({})
+  })
+
   it('should return undefined for empty object', () => {
     expect(parseReminder({})).toBeUndefined()
   })
@@ -1233,6 +1237,48 @@ describe('retrieveEntry', () => {
         max: 5,
         numRaters: 13,
       },
+    }
+
+    expect(retrieveEntry(value)).toEqual(expected)
+  })
+
+  it('should parse the feed links of a document entry', () => {
+    const value = {
+      'gd:feedlink': [
+        {
+          '@rel': 'http://schemas.google.com/acl/2007#accessControlList',
+          '@href': 'https://docs.google.com/feeds/acl/private/full/document%3A1',
+        },
+        {
+          '@rel': 'http://schemas.google.com/docs/2007/revisions',
+          '@href': 'https://docs.google.com/feeds/default/private/full/document%3A1/revisions',
+        },
+      ],
+    }
+    const expected = {
+      feedLinks: [
+        {
+          href: 'https://docs.google.com/feeds/acl/private/full/document%3A1',
+          rel: 'http://schemas.google.com/acl/2007#accessControlList',
+        },
+        {
+          href: 'https://docs.google.com/feeds/default/private/full/document%3A1/revisions',
+          rel: 'http://schemas.google.com/docs/2007/revisions',
+        },
+      ],
+    }
+
+    expect(retrieveEntry(value)).toEqual(expected)
+  })
+
+  it('should parse the reminders of a recurring event', () => {
+    const value = {
+      'gd:recurrence': 'RRULE:FREQ=DAILY',
+      'gd:reminder': [{ '@minutes': '10' }, { '@method': 'email', '@days': '1' }],
+    }
+    const expected = {
+      recurrence: 'RRULE:FREQ=DAILY',
+      reminders: [{ minutes: 10 }, { method: 'email', days: 1 }],
     }
 
     expect(retrieveEntry(value)).toEqual(expected)

@@ -1306,6 +1306,41 @@ describe('generate', () => {
     expect(generate(value)).toEqual(expected)
   })
 
+  it('should generate Atom feed with a gd reminder that has no attributes', () => {
+    const value = {
+      id: 'example-feed',
+      title: { value: 'Example Feed' },
+      updated: new Date('2024-01-10T12:00:00Z'),
+      entries: [
+        {
+          id: 'example-entry',
+          title: { value: 'Example Entry' },
+          updated: new Date('2024-01-10T12:00:00Z'),
+          gd: {
+            whens: [{ startTime: '2005-06-06', reminders: [{}] }],
+          },
+        },
+      ],
+    }
+    const expected = `<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:gd="http://schemas.google.com/g/2005">
+  <id>example-feed</id>
+  <title>Example Feed</title>
+  <updated>2024-01-10T12:00:00.000Z</updated>
+  <entry>
+    <id>example-entry</id>
+    <title>Example Entry</title>
+    <updated>2024-01-10T12:00:00.000Z</updated>
+    <gd:when startTime="2005-06-06">
+      <gd:reminder/>
+    </gd:when>
+  </entry>
+</feed>
+`
+
+    expect(generate(value)).toEqual(expected)
+  })
+
   it('should generate Atom feed with YouTube namespace', () => {
     const value = {
       id: 'yt:channel:UCuAXFkgsw1L7xaCfnd5JJOw',
@@ -1653,6 +1688,79 @@ describe('generate', () => {
 `
 
       // @ts-expect-error: This is for testing purposes.
+      expect(generate(value, { strict: true })).toEqual(expected)
+    })
+
+    it('should require gd fields in strict mode', () => {
+      const value = {
+        id: 'https://example.com',
+        title: { value: 'Test' },
+        updated: new Date('2023-03-15T12:00:00Z'),
+        gd: {
+          wheres: [
+            {
+              entryLink: {
+                entry: {
+                  id: 'https://example.com/1',
+                  title: { value: 'Entry' },
+                  updated: new Date('2023-03-15T12:00:00Z'),
+                  gd: { emails: [{ label: 'Work' }] },
+                },
+              },
+            },
+          ],
+        },
+      }
+      const expected = `<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:gd="http://schemas.google.com/g/2005">
+  <id>https://example.com</id>
+  <title>Test</title>
+  <updated>2023-03-15T12:00:00.000Z</updated>
+  <gd:where>
+    <gd:entryLink>
+      <entry>
+        <id>https://example.com/1</id>
+        <title>Entry</title>
+        <updated>2023-03-15T12:00:00.000Z</updated>
+        <gd:email label="Work"/>
+      </entry>
+    </gd:entryLink>
+  </gd:where>
+</feed>
+`
+
+      // @ts-expect-error: This is for testing purposes.
+      expect(generate(value, { strict: true })).toEqual(expected)
+    })
+
+    it('should accept a date-only gd start time in strict mode', () => {
+      const value = {
+        id: 'https://example.com',
+        title: { value: 'Test' },
+        updated: new Date('2023-03-15T12:00:00Z'),
+        entries: [
+          {
+            id: 'https://example.com/1',
+            title: { value: 'Entry' },
+            updated: new Date('2023-03-15T12:00:00Z'),
+            gd: { whens: [{ startTime: '2005-06-06' }] },
+          },
+        ],
+      }
+      const expected = `<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:gd="http://schemas.google.com/g/2005">
+  <id>https://example.com</id>
+  <title>Test</title>
+  <updated>2023-03-15T12:00:00.000Z</updated>
+  <entry>
+    <id>https://example.com/1</id>
+    <title>Entry</title>
+    <updated>2023-03-15T12:00:00.000Z</updated>
+    <gd:when startTime="2005-06-06"/>
+  </entry>
+</feed>
+`
+
       expect(generate(value, { strict: true })).toEqual(expected)
     })
 

@@ -1,3 +1,4 @@
+import type { Requirable, Strict } from '../../../common/types.js'
 import type { AtomFeed } from '../../../feeds/atom/common/types.js'
 
 // #region reference
@@ -13,61 +14,76 @@ export namespace GdNs {
     image?: Image
   }
 
-  export type FeedLink<TDate> = {
+  export type FeedLink<TDate, TStrict extends boolean = false> = {
     href?: string
     rel?: string
     readOnly?: boolean
     countHint?: number
-    feed?: AtomFeed.Feed<TDate>
+    feed?: AtomFeed.Feed<TDate, TStrict>
   }
 
-  export type EntryLink<TDate> = {
+  export type EntryLink<TDate, TStrict extends boolean = false> = {
     href?: string
     rel?: string
     readOnly?: boolean
-    entry?: AtomFeed.Entry<TDate>
+    entry?: AtomFeed.Entry<TDate, TStrict>
   }
 
-  export type Comments<TDate> = {
+  export type Comments<TDate, TStrict extends boolean = false> = {
     rel?: string
-    feedLink?: FeedLink<TDate>
+    feedLink?: FeedLink<TDate, TStrict>
   }
 
-  export type Email = {
-    address?: string
-    displayName?: string
-    label?: string
-    rel?: string
-    primary?: boolean
-  }
+  export type Email<TStrict extends boolean = false> = Strict<
+    {
+      address: Requirable<string> // Required in spec
+      displayName?: string
+      label?: string
+      rel?: string
+      primary?: boolean
+    },
+    TStrict
+  >
 
-  export type ExtendedProperty = {
-    name?: string
-    value?: string
-    realm?: string
-    xml?: string
-  }
+  export type ExtendedProperty<TStrict extends boolean = false> = Strict<
+    {
+      name: Requirable<string> // Required in spec
+      value?: string
+      realm?: string
+      xml?: string
+    },
+    TStrict
+  >
 
-  export type GeoPt<TDate> = {
-    lat?: number
-    lon?: number
-    elev?: number
-    label?: string
-    time?: TDate
-  }
+  export type GeoPt<TDate, TStrict extends boolean = false> = Strict<
+    {
+      lat: Requirable<number> // Required in spec
+      lon: Requirable<number> // Required in spec
+      elev?: number
+      label?: string
+      time?: TDate
+    },
+    TStrict
+  >
 
-  export type Im = {
-    address?: string
-    label?: string
-    rel?: string
-    protocol?: string
-    primary?: boolean
-  }
+  export type Im<TStrict extends boolean = false> = Strict<
+    {
+      address: Requirable<string> // Required in spec
+      label?: string
+      rel?: string
+      protocol?: string
+      primary?: boolean
+    },
+    TStrict
+  >
 
-  export type Money = {
-    amount?: number
-    currencyCode?: string
-  }
+  export type Money<TStrict extends boolean = false> = Strict<
+    {
+      amount: Requirable<number> // Required in spec
+      currencyCode: Requirable<string> // Required in spec
+    },
+    TStrict
+  >
 
   export type PhoneticName = {
     value?: string
@@ -91,30 +107,38 @@ export namespace GdNs {
     minutes?: number
   }
 
-  export type When<TDate> = {
-    startTime?: TDate
-    endTime?: TDate
-    valueString?: string
-    reminders?: Array<Reminder<TDate>>
-  }
+  // The time of an all-day event is a date without a time, which a Date object cannot hold.
+  export type EventTime<TDate, TStrict extends boolean = false> = TStrict extends true
+    ? TDate | string
+    : TDate
 
-  export type Where<TDate> = {
+  export type When<TDate, TStrict extends boolean = false> = Strict<
+    {
+      startTime: Requirable<EventTime<TDate, TStrict>> // Required in spec
+      endTime?: EventTime<TDate, TStrict>
+      valueString?: string
+      reminders?: Array<Reminder<TDate>>
+    },
+    TStrict
+  >
+
+  export type Where<TDate, TStrict extends boolean = false> = {
     rel?: string
     label?: string
     valueString?: string
-    entryLink?: EntryLink<TDate>
+    entryLink?: EntryLink<TDate, TStrict>
   }
 
-  export type Who<TDate> = {
+  export type Who<TDate, TStrict extends boolean = false> = {
     rel?: string
     email?: string
     valueString?: string
     attendeeStatus?: string
     attendeeType?: string
-    entryLink?: EntryLink<TDate>
+    entryLink?: EntryLink<TDate, TStrict>
   }
 
-  export type Organization<TDate> = {
+  export type Organization<TDate, TStrict extends boolean = false> = {
     label?: string
     rel?: string
     primary?: boolean
@@ -123,44 +147,59 @@ export namespace GdNs {
     orgName?: PhoneticName
     orgSymbol?: string
     orgTitle?: string
-    where?: Where<TDate>
+    where?: Where<TDate, TStrict>
   }
 
-  export type OriginalEvent<TDate> = {
-    id?: string
-    href?: string
-    when?: When<TDate>
-  }
+  export type OriginalEvent<TDate, TStrict extends boolean = false> = Strict<
+    {
+      id: Requirable<string> // Required in spec
+      href: Requirable<string> // Required in spec
+      when: Requirable<When<TDate, TStrict>> // Required in spec
+    },
+    TStrict
+  >
 
-  export type PhoneNumber = {
-    value?: string
-    label?: string
-    rel?: string
-    uri?: string
-    primary?: boolean
-  }
+  export type PhoneNumber<TStrict extends boolean = false> = Strict<
+    {
+      value: Requirable<string> // Required in spec
+      label?: string
+      rel?: string
+      uri?: string
+      primary?: boolean
+    },
+    TStrict
+  >
 
-  export type PostalAddress = {
-    value?: string
-    label?: string
-    rel?: string
-    primary?: boolean
-  }
+  export type PostalAddress<TStrict extends boolean = false> = Strict<
+    {
+      value: Requirable<string> // Required in spec
+      label?: string
+      rel?: string
+      primary?: boolean
+    },
+    TStrict
+  >
 
-  export type Rating = {
-    rel?: string
-    value?: number
-    average?: number
-    min?: number
-    max?: number
-    numRaters?: number
-  }
+  export type Rating<TStrict extends boolean = false> = Strict<
+    {
+      rel?: string
+      value?: number
+      average?: number
+      min: Requirable<number> // Required in spec
+      max: Requirable<number> // Required in spec
+      numRaters?: number
+    },
+    TStrict
+  >
 
-  export type RecurrenceException<TDate> = {
-    specialized?: boolean
-    entryLink?: EntryLink<TDate>
-    originalEvent?: OriginalEvent<TDate>
-  }
+  export type RecurrenceException<TDate, TStrict extends boolean = false> = Strict<
+    {
+      specialized: Requirable<boolean> // Required in spec
+      entryLink: Requirable<EntryLink<TDate, TStrict>> // Required in spec
+      originalEvent: Requirable<OriginalEvent<TDate, TStrict>> // Required in spec
+    },
+    TStrict
+  >
 
   export type Country = {
     value?: string
@@ -186,36 +225,38 @@ export namespace GdNs {
     formattedAddress?: string
   }
 
-  export type Entry<TDate> = {
-    comments?: Comments<TDate>
+  export type Entry<TDate, TStrict extends boolean = false> = {
+    comments?: Comments<TDate, TStrict>
     deleted?: boolean
-    emails?: Array<Email>
+    emails?: Array<Email<TStrict>>
     eventStatus?: string
-    extendedProperties?: Array<ExtendedProperty>
+    extendedProperties?: Array<ExtendedProperty<TStrict>>
+    feedLinks?: Array<FeedLink<TDate, TStrict>>
     /** @deprecated Deprecated by the GData reference in favour of GeoRSS. */
-    geoPt?: GeoPt<TDate>
-    ims?: Array<Im>
-    money?: Money
+    geoPt?: GeoPt<TDate, TStrict>
+    ims?: Array<Im<TStrict>>
+    money?: Money<TStrict>
     name?: Name
-    organizations?: Array<Organization<TDate>>
-    originalEvent?: OriginalEvent<TDate>
-    phoneNumbers?: Array<PhoneNumber>
+    organizations?: Array<Organization<TDate, TStrict>>
+    originalEvent?: OriginalEvent<TDate, TStrict>
+    phoneNumbers?: Array<PhoneNumber<TStrict>>
     /** @deprecated Replaced by structuredPostalAddresses in GData 2.0. */
-    postalAddresses?: Array<PostalAddress>
-    rating?: Rating
+    postalAddresses?: Array<PostalAddress<TStrict>>
+    rating?: Rating<TStrict>
     recurrence?: string
-    recurrenceExceptions?: Array<RecurrenceException<TDate>>
+    recurrenceExceptions?: Array<RecurrenceException<TDate, TStrict>>
+    reminders?: Array<Reminder<TDate>>
     resourceId?: string
     structuredPostalAddresses?: Array<StructuredPostalAddress>
     transparency?: string
     visibility?: string
-    whens?: Array<When<TDate>>
-    wheres?: Array<Where<TDate>>
-    whos?: Array<Who<TDate>>
+    whens?: Array<When<TDate, TStrict>>
+    wheres?: Array<Where<TDate, TStrict>>
+    whos?: Array<Who<TDate, TStrict>>
   }
 
-  export type Feed<TDate> = {
-    wheres?: Array<Where<TDate>>
+  export type Feed<TDate, TStrict extends boolean = false> = {
+    wheres?: Array<Where<TDate, TStrict>>
   }
 }
 // #endregion reference

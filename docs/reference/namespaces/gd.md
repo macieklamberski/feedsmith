@@ -40,6 +40,11 @@ These parts are not read from the reference:
 
 ## Types
 
+> [!INFO]
+> For details on type parameters (`TDate`, `TStrict`) and `Requirable<T>` markers, see [TypeScript Reference](/reference/typescript#tdate).
+
+In [strict mode](/generating/strict-mode), `startTime` and `endTime` of `gd:when` take a string as well as a `Date`, since an all-day event needs a date without a time.
+
 <<< @/../src/namespaces/gd/common/types.ts#reference
 
 ## Related

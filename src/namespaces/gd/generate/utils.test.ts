@@ -716,8 +716,16 @@ describe('generateReminder', () => {
     expect(generateReminder(value)).toEqual(expected)
   })
 
-  it('should handle empty object', () => {
-    expect(generateReminder({})).toBeUndefined()
+  it('should generate an empty element for a reminder with no attributes', () => {
+    expect(generateReminder({})).toBe('')
+  })
+
+  it('should handle empty strings', () => {
+    const value = {
+      method: '',
+    }
+
+    expect(generateReminder(value)).toBeUndefined()
   })
 
   it('should handle non-object inputs', () => {
@@ -1189,6 +1197,7 @@ describe('generateEntry', () => {
       emails: [{ address: 'liz@example.com' }],
       eventStatus: 'http://schemas.google.com/g/2005#event.confirmed',
       extendedProperties: [{ name: 'blogger.itemClass', value: 'pid-982403090' }],
+      feedLinks: [{ href: 'https://example.com/posts/1/revisions' }],
       geoPt: { lat: 40.75, lon: -74 },
       ims: [{ address: 'liz@example.com' }],
       money: { amount: 650, currencyCode: 'EUR' },
@@ -1200,6 +1209,7 @@ describe('generateEntry', () => {
       rating: { value: 4, min: 1, max: 5 },
       recurrence: 'RRULE:FREQ=DAILY;UNTIL=20060321T220000Z',
       recurrenceExceptions: [{ specialized: true }],
+      reminders: [{ minutes: 10 }],
       resourceId: '9749638',
       structuredPostalAddresses: [{ city: 'Mountain View' }],
       transparency: 'http://schemas.google.com/g/2005#event.opaque',
@@ -1214,6 +1224,7 @@ describe('generateEntry', () => {
       'gd:email': [{ '@address': 'liz@example.com' }],
       'gd:eventStatus': { '@value': 'http://schemas.google.com/g/2005#event.confirmed' },
       'gd:extendedProperty': [{ '@name': 'blogger.itemClass', '@value': 'pid-982403090' }],
+      'gd:feedLink': [{ '@href': 'https://example.com/posts/1/revisions' }],
       'gd:geoPt': { '@lat': 40.75, '@lon': -74 },
       'gd:im': [{ '@address': 'liz@example.com' }],
       'gd:money': { '@amount': 650, '@currencyCode': 'EUR' },
@@ -1225,6 +1236,7 @@ describe('generateEntry', () => {
       'gd:rating': { '@value': 4, '@min': 1, '@max': 5 },
       'gd:recurrence': 'RRULE:FREQ=DAILY;UNTIL=20060321T220000Z',
       'gd:recurrenceException': [{ '@specialized': true }],
+      'gd:reminder': [{ '@minutes': 10 }],
       'gd:resourceId': '9749638',
       'gd:structuredPostalAddress': [{ 'gd:city': 'Mountain View' }],
       'gd:transparency': { '@value': 'http://schemas.google.com/g/2005#event.opaque' },

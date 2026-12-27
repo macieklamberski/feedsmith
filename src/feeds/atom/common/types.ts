@@ -149,7 +149,7 @@ export namespace AtomFeed {
       wfw?: WfwNs.Item
       pingback?: PingbackNs.Item
       trackback?: TrackbackNs.Item
-      gd?: GdNs.Entry<TDate>
+      gd?: GdNs.Entry<TDate, TStrict>
       yt?: YtNs.Item
       geo?: GeoNs.ItemOrFeed
       georss?: GeoRssNs.ItemOrFeed<TStrict>
@@ -186,7 +186,7 @@ export namespace AtomFeed {
       creativeCommons?: CreativeCommonsNs.ItemOrFeed
       admin?: AdminNs.Feed
       pingback?: PingbackNs.Feed
-      gd?: GdNs.Feed<TDate>
+      gd?: GdNs.Feed<TDate, TStrict>
       yt?: YtNs.Feed
       geo?: GeoNs.ItemOrFeed
       georss?: GeoRssNs.ItemOrFeed<TStrict>

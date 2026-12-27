@@ -334,6 +334,11 @@ export const generateReminder: GenerateUtil<GdNs.Reminder<DateLike>> = (reminder
     return
   }
 
+  // A reminder with no attributes asks for the user's default reminders.
+  if (!trimObject(reminder)) {
+    return ''
+  }
+
   const value = {
     '@absoluteTime': generateRfc3339Date(reminder.absoluteTime),
     '@method': generatePlainString(reminder.method),
@@ -557,6 +562,7 @@ export const generateEntry: GenerateUtil<GdNs.Entry<DateLike>> = (entry) => {
     'gd:email': trimArray(entry.emails, generateEmail),
     'gd:eventStatus': generateEnumValue(entry.eventStatus),
     'gd:extendedProperty': trimArray(entry.extendedProperties, generateExtendedProperty),
+    'gd:feedLink': trimArray(entry.feedLinks, generateFeedLink),
     'gd:geoPt': generateGeoPt(entry.geoPt),
     'gd:im': trimArray(entry.ims, generateIm),
     'gd:money': generateMoney(entry.money),
@@ -568,6 +574,7 @@ export const generateEntry: GenerateUtil<GdNs.Entry<DateLike>> = (entry) => {
     'gd:rating': generateRating(entry.rating),
     'gd:recurrence': generateCdataString(entry.recurrence),
     'gd:recurrenceException': trimArray(entry.recurrenceExceptions, generateRecurrenceException),
+    'gd:reminder': trimArray(entry.reminders, generateReminder),
     'gd:resourceId': generateCdataString(entry.resourceId),
     'gd:structuredPostalAddress': trimArray(
       entry.structuredPostalAddresses,

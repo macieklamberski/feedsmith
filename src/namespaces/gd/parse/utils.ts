@@ -1,4 +1,4 @@
-import { isPlainObject, trimObject } from 'trousse'
+import { isNonEmptyString, isPlainObject, isString, trimObject } from 'trousse'
 import type {
   DateAny,
   ParseMainOptions,
@@ -206,6 +206,11 @@ export const parseReminder: ParseUtilPartial<GdNs.Reminder<DateAny>, ParseOption
   value,
   options,
 ) => {
+  // A reminder with no attributes asks for the user's default reminders.
+  if (isString(value) && !isNonEmptyString(value)) {
+    return {}
+  }
+
   if (!isPlainObject(value)) {
     return
   }
@@ -432,6 +437,7 @@ export const retrieveEntry: ParseUtilPartial<GdNs.Entry<DateAny>, ParseOptions> 
     emails: parseArrayOf(value['gd:email'], parseEmail),
     eventStatus: parseSingularOf(value['gd:eventstatus'], parseEnumValue),
     extendedProperties: parseArrayOf(value['gd:extendedproperty'], parseExtendedProperty),
+    feedLinks: parseArrayOf(value['gd:feedlink'], (value) => parseFeedLink(value, options)),
     geoPt: parseSingularOf(value['gd:geopt'], (value) => parseGeoPt(value, options)),
     ims: parseArrayOf(value['gd:im'], parseIm),
     money: parseSingularOf(value['gd:money'], parseMoney),
@@ -449,6 +455,7 @@ export const retrieveEntry: ParseUtilPartial<GdNs.Entry<DateAny>, ParseOptions> 
     recurrenceExceptions: parseArrayOf(value['gd:recurrenceexception'], (value) => {
       return parseRecurrenceException(value, options)
     }),
+    reminders: parseArrayOf(value['gd:reminder'], (value) => parseReminder(value, options)),
     resourceId: parseSingularOf(value['gd:resourceid'], parseTextContent),
     structuredPostalAddresses: parseArrayOf(
       value['gd:structuredpostaladdress'],

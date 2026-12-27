@@ -757,6 +757,14 @@
             "xml": "<some_xml>value</some_xml>"
           }
         ],
+        "feedLinks": [
+          {
+            "href": "https://example.com/posts/1/revisions",
+            "rel": "http://schemas.google.com/docs/2007/revisions",
+            "readOnly": true,
+            "countHint": 3
+          }
+        ],
         "geoPt": {
           "lat": 40.75,
           "lon": -74,
@@ -855,6 +863,12 @@
               "id": "i8fl1nrv2bl57c1qgr3f0onmgg",
               "href": "https://example.com/calendar/events/i8fl1nrv2bl57c1qgr3f0onmgg"
             }
+          }
+        ],
+        "reminders": [
+          {
+            "method": "email",
+            "minutes": 10
           }
         ],
         "resourceId": "document:9749638",

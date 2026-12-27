@@ -819,6 +819,7 @@
     <gd:eventStatus value="http://schemas.google.com/g/2005#event.confirmed"/>
     <gd:extendedProperty name="blogger.itemClass" value="pid-982403090" realm="example.com"/>
     <gd:extendedProperty name="com.example"><some_xml>value</some_xml></gd:extendedProperty>
+    <gd:feedLink href="https://example.com/posts/1/revisions" rel="http://schemas.google.com/docs/2007/revisions" readOnly="true" countHint="3"/>
     <gd:geoPt lat="40.75" lon="-74" elev="10" label="Office" time="2005-06-06T17:00:00Z"/>
     <gd:im address="jo@example.com" label="Work" rel="http://schemas.google.com/g/2005#work" protocol="http://schemas.google.com/g/2005#JABBER" primary="true"/>
     <gd:money amount="650" currencyCode="EUR"/>
@@ -849,6 +850,7 @@
       <gd:entryLink href="https://example.com/calendar/events/i8fl1nrv2bl57c1qgr3f0onmgg_20060317"/>
       <gd:originalEvent id="i8fl1nrv2bl57c1qgr3f0onmgg" href="https://example.com/calendar/events/i8fl1nrv2bl57c1qgr3f0onmgg"/>
     </gd:recurrenceException>
+    <gd:reminder method="email" minutes="10"/>
     <gd:resourceId>document:9749638</gd:resourceId>
     <gd:structuredPostalAddress rel="http://schemas.google.com/g/2005#home" mailClass="http://schemas.google.com/g/2005#both" usage="http://schemas.google.com/g/2005#general" label="Home" primary="true">
       <gd:agent>Jo March</gd:agent>
