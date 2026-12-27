@@ -304,6 +304,82 @@ describe('parse', () => {
     expect(parse(value)).toEqual(expected)
   })
 
+  it('should keep the markup of an entry embedded in gd:entryLink', () => {
+    const value = `
+      <?xml version="1.0" encoding="utf-8"?>
+      <feed xmlns="http://www.w3.org/2005/Atom" xmlns:gd="http://schemas.google.com/g/2005">
+        <entry>
+          <gd:where>
+            <gd:entryLink>
+              <entry>
+                <id>https://example.com/places/1</id>
+                <summary>One <i>two</i> three</summary>
+                <content type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml"><p>Hello <b>big</b> world</p></div></content>
+              </entry>
+            </gd:entryLink>
+          </gd:where>
+        </entry>
+      </feed>
+    `
+    const expected = {
+      entries: [
+        {
+          gd: {
+            wheres: [
+              {
+                entryLink: {
+                  entry: {
+                    id: 'https://example.com/places/1',
+                    summary: { value: 'One <i>two</i> three' },
+                    content: { value: '<p>Hello <b>big</b> world</p>', type: 'xhtml' },
+                  },
+                },
+              },
+            ],
+          },
+        },
+      ],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
+  it('should keep the markup of a feed embedded in gd:feedLink', () => {
+    const value = `
+      <?xml version="1.0" encoding="utf-8"?>
+      <feed xmlns="http://www.w3.org/2005/Atom" xmlns:gd="http://schemas.google.com/g/2005">
+        <entry>
+          <gd:feedLink>
+            <feed>
+              <title>Comments on <i>One</i></title>
+              <entry>
+                <summary>One <i>two</i> three</summary>
+              </entry>
+            </feed>
+          </gd:feedLink>
+        </entry>
+      </feed>
+    `
+    const expected = {
+      entries: [
+        {
+          gd: {
+            feedLinks: [
+              {
+                feed: {
+                  title: { value: 'Comments on <i>One</i>' },
+                  entries: [{ summary: { value: 'One <i>two</i> three' } }],
+                },
+              },
+            ],
+          },
+        },
+      ],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   it('should throw error for invalid input', () => {
     const throwing = () => parse('not a feed')
 
