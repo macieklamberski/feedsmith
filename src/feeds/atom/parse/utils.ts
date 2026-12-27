@@ -607,21 +607,34 @@ export const parseFeed: ParseUtilPartial<AtomFeed.Feed<DateAny>> = (value, optio
   return trimObject(feed)
 }
 
+// OData and the Atom inline extension write an entry inside a closed link, wrapped in `*:inline`.
+const linkHoldsEntry = (value: Unreliable): boolean => {
+  if (Array.isArray(value)) {
+    return value.some(linkHoldsEntry)
+  }
+
+  if (!isPlainObject(value)) {
+    return false
+  }
+
+  return Object.keys(value).some((key) => {
+    return key === 'entry' || (!key.endsWith(':inline') && linkHoldsEntry(value[key]))
+  })
+}
+
 const holdsEntry = (value: Unreliable): boolean => {
-  const links = parseArrayOf(value?.link, (link) => link) ?? []
   const sources = parseArrayOf(value?.source, (source) => source) ?? []
 
-  return isPresent(value?.entry) || [...links, ...sources].some(holdsEntry)
+  return isPresent(value?.entry) || linkHoldsEntry(value?.link) || sources.some(holdsEntry)
 }
 
 // The parser pairs tags by order alone, so links that are never closed nest in each other, and the
 // next entry ends up inside one of them or inside the entry or source holding them.
 export const hasUnclosedLink = (value: Unreliable): boolean => {
   const feed = parseSingular(value?.feed)
-  const links = parseArrayOf(feed?.link, (link) => link) ?? []
   const entries = parseArrayOf(feed?.entry, (entry) => entry) ?? []
 
-  return [...links, ...entries].some(holdsEntry)
+  return linkHoldsEntry(feed?.link) || entries.some(holdsEntry)
 }
 
 export const retrieveFeed: ParseUtilPartial<AtomFeed.Feed<DateAny>> = (value, options) => {

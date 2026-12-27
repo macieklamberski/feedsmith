@@ -424,6 +424,65 @@ describe('parse', () => {
       expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
     })
 
+    it('should throw MalformedError for an unclosed link followed by other unclosed elements', () => {
+      const value = `
+        <?xml version="1.0"?>
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <title>Example</title>
+          <entry>
+            <title>First entry</title>
+            <link href="https://example.com/first">
+            <content type="html">one<br>two<br>three</content>
+          </entry>
+          <entry>
+            <title>Second entry</title>
+          </entry>
+          <entry>
+            <title>Third entry</title>
+          </entry>
+        </feed>
+      `
+      const throwing = () => parse(value)
+
+      expect(throwing).toThrowError(MalformedError)
+      expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
+    })
+
+    it('should parse a feed whose link holds an inline entry', () => {
+      const value = `
+        <?xml version="1.0"?>
+        <feed xmlns="http://www.w3.org/2005/Atom" xmlns:m="http://docs.oasis-open.org/odata/ns/metadata">
+          <title>Example</title>
+          <entry>
+            <title>First entry</title>
+            <link href="Products(0)/Category" rel="http://docs.oasis-open.org/odata/ns/related/Category">
+              <m:inline>
+                <entry>
+                  <title>Inline entry</title>
+                </entry>
+              </m:inline>
+            </link>
+          </entry>
+        </feed>
+      `
+      const expected: AtomFeed.Feed<string> = {
+        title: { value: 'Example' },
+        entries: [
+          {
+            title: { value: 'First entry' },
+            links: [
+              {
+                href: 'Products(0)/Category',
+                rel: 'http://docs.oasis-open.org/odata/ns/related/Category',
+              },
+            ],
+          },
+        ],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
     it('should throw MalformedError for source links that are never closed', () => {
       const value = `
         <?xml version="1.0"?>
