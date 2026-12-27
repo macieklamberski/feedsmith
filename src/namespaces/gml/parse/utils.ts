@@ -10,7 +10,8 @@ import {
 } from '../../../common/utils.js'
 import type { GmlNs } from '../common/types.js'
 
-const whitespaceRegex = /\s+/
+// GML separates values with whitespace. Some feeds join a latitude and longitude with a comma.
+const separatorRegex = /[\s,]+/
 
 // A position holds latitude then longitude, and a height as a third value when srsDimension is 3.
 export const parseCoordinates = (
@@ -23,7 +24,7 @@ export const parseCoordinates = (
     return
   }
 
-  const rawParts = string.split(whitespaceRegex)
+  const rawParts = string.split(separatorRegex)
   const numericParts = parseArrayOf(rawParts, parseNumber)
 
   if (
