@@ -14,7 +14,7 @@ The Wikidot namespace carries the author of a forum post or page comment in the 
     </tr>
     <tr>
       <th>Specification</th>
-      <td>No official documentation (inferred from live feeds)</td>
+      <td><a href="https://github.com/gabrys/wikidot/blob/master/templates/screens/feed/FeedTemplate.tpl" target="_blank">Wikidot RSS template</a> (unofficial, no specification exists)</td>
     </tr>
     <tr>
       <th>Prefix</th>
@@ -31,7 +31,7 @@ The Wikidot namespace carries the author of a forum post or page comment in the 
   </tbody>
 </table>
 
-Wikidot never published a document for this namespace, and its URI does not resolve to one. Every element below is inferred from the feeds Wikidot sites serve:
+Wikidot never published a document for this namespace, and its URI does not resolve to one. The template above is the source code that writes the feeds. Every element below is inferred from it and from the feeds Wikidot sites serve:
 
 - `wikidot:authorName`: item level, the author's display name. Anonymous posts carry only this element.
 - `wikidot:authorUserId`: item level, the author's numeric Wikidot user ID, kept as a string. Some posts carry only this element.
