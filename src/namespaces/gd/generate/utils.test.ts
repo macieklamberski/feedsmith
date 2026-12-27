@@ -429,12 +429,12 @@ describe('generateExtendedProperty', () => {
     expect(generateExtendedProperty(value)).toEqual(expected)
   })
 
-  it('should write a CDATA section as text when it holds an apostrophe entity', () => {
+  it('should keep a CDATA section with an apostrophe entity in child XML', () => {
     const value = {
       xml: '<contact><![CDATA[<b>it&apos;s</b>]]></contact>',
     }
     const expected = {
-      '#text': '<contact>&lt;b&gt;it&amp;apos;s&lt;/b&gt;</contact>\n',
+      '#text': '<contact><![CDATA[<b>it&apos;s</b>]]></contact>\n',
     }
 
     expect(generateExtendedProperty(value)).toEqual(expected)
