@@ -353,10 +353,6 @@ export const parseArray: ParseUtilExact<Array<Unreliable>> = (value) => {
     return
   }
 
-  if (value.length) {
-    return Array.from(value as Unreliable as ArrayLike<Unreliable>)
-  }
-
   const keys = Object.keys(value)
 
   if (keys.length === 0) {

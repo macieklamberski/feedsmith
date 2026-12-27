@@ -185,6 +185,45 @@ describe('parse', () => {
     expect(parse(value)).toEqual(expected)
   })
 
+  it('should parse a single skipHours hour and a single skipDays day', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <rss version="2.0">
+        <channel>
+          <title>Example Feed</title>
+          <skipHours><hour>3</hour></skipHours>
+          <skipDays><day>Sunday</day></skipDays>
+        </channel>
+      </rss>
+    `
+    const expected: RssFeed.Feed<string> = {
+      title: 'Example Feed',
+      skipHours: [3],
+      skipDays: ['Sunday'],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
+  it('should parse item with a length element', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <rss version="2.0">
+        <channel>
+          <item>
+            <title>Episode</title>
+            <length>3</length>
+          </item>
+        </channel>
+      </rss>
+    `
+    const expected = {
+      items: [{ title: 'Episode' }],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   it('should keep a __proto__ attribute as an own key', () => {
     const value = `
       <?xml version="1.0" encoding="UTF-8"?>
@@ -4466,6 +4505,39 @@ describe('parse', () => {
           title: 'Test',
           link: 'https://example.com',
           description: 'Test',
+        }
+
+        expect(parse(value)).toEqual(expected)
+      })
+    })
+
+    describe('podcast namespace in RSS items', () => {
+      it('should parse podcast:chapters that carry the address in href', () => {
+        const value = `
+          <?xml version="1.0" encoding="UTF-8"?>
+          <rss version="2.0" xmlns:podcast="https://podcastindex.org/namespace/1.0">
+            <channel>
+              <title>Test</title>
+              <item>
+                <title>Episode</title>
+                <podcast:chapters href="https://example.com/episode/chapters.json" type="application/json+chapters"/>
+              </item>
+            </channel>
+          </rss>
+        `
+        const expected = {
+          title: 'Test',
+          items: [
+            {
+              title: 'Episode',
+              podcast: {
+                chapters: {
+                  url: 'https://example.com/episode/chapters.json',
+                  type: 'application/json+chapters',
+                },
+              },
+            },
+          ],
         }
 
         expect(parse(value)).toEqual(expected)

@@ -422,6 +422,39 @@ describe('parseChapters', () => {
     expect(parseChapters(value)).toEqual(expected)
   })
 
+  it('should fall back to href when url is missing', () => {
+    const value = {
+      '@href': 'https://example.com/episode/chapters.json',
+      '@type': 'application/json+chapters',
+    }
+    const expected = {
+      url: 'https://example.com/episode/chapters.json',
+      type: 'application/json+chapters',
+    }
+
+    expect(parseChapters(value)).toEqual(expected)
+  })
+
+  it('should prioritize url over href', () => {
+    const value = {
+      '@url': 'https://example.com/url.json',
+      '@href': 'https://example.com/href.json',
+    }
+    const expected = { url: 'https://example.com/url.json' }
+
+    expect(parseChapters(value)).toEqual(expected)
+  })
+
+  it('should fall back to href when url is empty', () => {
+    const value = {
+      '@url': '',
+      '@href': 'https://example.com/chapters.json',
+    }
+    const expected = { url: 'https://example.com/chapters.json' }
+
+    expect(parseChapters(value)).toEqual(expected)
+  })
+
   it('should return undefined for empty objects', () => {
     const value = {}
 
