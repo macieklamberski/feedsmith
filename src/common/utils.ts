@@ -35,6 +35,7 @@ type NamespaceHooks = {
   transformAttributeName: (name: string) => string
   attributeValueProcessor: (attrName: string, value: unknown) => unknown
   updateTag: (tagName: string) => string
+  resolveOwnPrefix: (uri: string) => string
   addOwnNames: (document: Unreliable, source: string) => Unreliable
 }
 
@@ -373,14 +374,18 @@ export const parseSingular = <T>(value: T | Array<T>): T | undefined => {
 }
 
 export const parseSingularOf = <R>(value: Unreliable, parse: ParseUtilExact<R>): R | undefined => {
-  const parsed = parse(parseSingular(value))
-
-  if (isPresent(parsed) || !Array.isArray(value)) {
-    return parsed
+  if (!Array.isArray(value)) {
+    return parse(value)
   }
 
-  // `<link xmlns="...atom" href="..."/>` holds no RSS link, so it never hides the one after it.
-  return parse(value.find((item) => !item?.['@xmlns']))
+  for (const item of value) {
+    const parsed = parse(item)
+
+    // `<link xmlns="...atom" href="..."/>` holds no RSS link, so it never hides the one after it.
+    if (isPresent(parsed) || !item?.['@xmlns']) {
+      return parsed
+    }
+  }
 }
 
 export const parseCsvOf = <T>(
@@ -1076,6 +1081,7 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
       transformAttributeName,
       attributeValueProcessor,
       updateTag,
+      resolveOwnPrefix,
       addOwnNames,
     }
   }

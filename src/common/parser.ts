@@ -4,7 +4,7 @@ import type { Unreliable } from './types.js'
 import { createNamespaceResolver } from './utils.js'
 
 const tagRegex = /<[a-z_]/i
-const defaultNamespaceRegex = /xmlns\s*=/i
+const defaultNamespaceRegex = /xmlns\s*=\s*(?:"([^"<]*)"|'([^'<]*)')/gi
 
 export type FeedParserOptions = {
   primaryNamespaces: Array<keyof typeof namespaceUris>
@@ -50,7 +50,9 @@ export const createFeedParser = (options: FeedParserOptions): FeedParser => {
     namespaceOptions = createNamespaceOptions(value)
 
     const rootEnd = value.indexOf('>', value.search(tagRegex))
-    const hasOwnNamespace = defaultNamespaceRegex.test(value.slice(rootEnd))
+    const declarations = value.slice(rootEnd).matchAll(defaultNamespaceRegex)
+    const uris = new Set([...declarations].map((match) => match[1] ?? match[2]))
+    const hasOwnNamespace = [...uris].some(namespaceOptions.resolveOwnPrefix)
     const document = (hasOwnNamespace ? positionParser : parser).parse(value)
 
     return namespaceOptions.addOwnNames(document, value)

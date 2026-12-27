@@ -1290,6 +1290,63 @@ describe('parse', () => {
       expect(parse(value)).toEqual(expected)
     })
 
+    it('should read a duration with its own namespace behind an empty one', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>Blog</title>
+            <item>
+              <title>Post</title>
+              <duration xmlns="http://www.itunes.com/dtds/podcast-1.0.dtd"/>
+              <duration xmlns="http://www.itunes.com/dtds/podcast-1.0.dtd">1:00</duration>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Blog',
+        items: [{ title: 'Post', itunes: { duration: 60 } }],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should read many elements with their own namespace that close under another name', () => {
+      const creators = '<creator xmlns="http://purl.org/dc/elements/1.1/">Ada</author>'.repeat(
+        20000,
+      )
+      const value = `<rss version="2.0"><channel><title>Blog</title><item>${creators}</item></channel></rss>`
+
+      const expected = {
+        title: 'Blog',
+        items: [{ dc: { creators: new Array(20000).fill('Ada') } }],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should read an element with its own namespace that holds many comment openings', () => {
+      const openings = '<!--'.repeat(100000)
+      const value = `<rss version="2.0"><channel><title>Blog</title><item><encoded xmlns="http://purl.org/rss/1.0/modules/content/"><b title="${openings}"/>Bold</encoded></item></channel></rss>`
+      const expected = {
+        title: 'Blog',
+        items: [{ content: { encoded: 'Bold' } }],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should read an element with its own namespace that holds many CDATA openings', () => {
+      const openings = '<![CDATA['.repeat(50000)
+      const value = `<rss version="2.0"><channel><title>Blog</title><item><creator xmlns="http://purl.org/dc/elements/1.1/"><b title="${openings}"/>Ada</creator></item></channel></rss>`
+      const expected = {
+        title: 'Blog',
+        items: [{ dc: { creators: ['Ada'] } }],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
     it('should read a line break in a creator that declares its own namespace as a newline', () => {
       const value = `
         <rss version="2.0">
