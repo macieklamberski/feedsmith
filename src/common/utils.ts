@@ -370,10 +370,9 @@ export const parseSingular = <T>(value: T | Array<T>): T | undefined => {
 }
 
 export const parseSingularOf = <R>(value: Unreliable, parse: ParseUtilExact<R>): R | undefined => {
-  const first: Unreliable = parseSingular(value)
-  const parsed = parse(first)
+  const parsed = parse(parseSingular(value))
 
-  if (isPresent(parsed) || !Array.isArray(value) || !first?.['@xmlns']) {
+  if (isPresent(parsed) || !Array.isArray(value)) {
     return parsed
   }
 

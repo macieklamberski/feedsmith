@@ -48,8 +48,8 @@ export const createFeedParser = (options: FeedParserOptions): FeedParser => {
     try {
       return parseWith(parser, value)
     } catch {
-      // A stop node has to close in the letter case it opened in, or the parser rejects the feed.
-      // Without the extra ones, `<Creator xmlns="...dc">Ada</creator>` is an ordinary element.
+      // A stop node only closes on a tag in the letter case it opened in, so the parser rejects a
+      // feed that has none. Without the extra ones, `<Creator xmlns="...dc">Ada</creator>` parses.
       return parseWith(fallbackParser, value)
     }
   }

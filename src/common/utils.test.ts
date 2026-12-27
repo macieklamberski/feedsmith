@@ -3642,6 +3642,16 @@ describe('createNamespaceResolver', () => {
     expect(value).toEqual(expected)
   })
 
+  it('should ignore a processing instruction before the root that declares a namespace', () => {
+    const parse = createParser()
+    const value = parse(
+      '<?note xmlns="http://purl.org/dc/elements/1.1/"?><rss><item>A</item></rss>',
+    )
+    const expected = { item: 'A' }
+
+    expect(value.rss).toEqual(expected)
+  })
+
   it('should ignore a processing instruction that carries a namespace declaration', () => {
     const parse = createParser()
     const value = parse(
