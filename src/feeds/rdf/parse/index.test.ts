@@ -1482,6 +1482,34 @@ describe('parse', () => {
     expect(parse(value)).toEqual(expected)
   })
 
+  it('should parse taxo namespace declared under a custom prefix', () => {
+    const value = `
+      <rdf:RDF
+        xmlns="http://purl.org/rss/1.0/"
+        xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+        xmlns:tax="http://purl.org/rss/1.0/modules/taxonomy/"
+      >
+        <channel rdf:about="https://example.com">
+          <title>Example Feed</title>
+        </channel>
+        <tax:topic rdf:about="https://example.com/category/xml">
+          <tax:link>https://example.com/category/xml</tax:link>
+        </tax:topic>
+      </rdf:RDF>
+    `
+    const expected = {
+      title: 'Example Feed',
+      rdf: { about: 'https://example.com' },
+      taxo: {
+        topicDefinitions: [
+          { about: 'https://example.com/category/xml', link: 'https://example.com/category/xml' },
+        ],
+      },
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   it('should parse RDF with media namespace', () => {
     const value = `
       <?xml version="1.0" encoding="UTF-8"?>

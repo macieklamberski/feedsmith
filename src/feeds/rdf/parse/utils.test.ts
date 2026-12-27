@@ -1957,6 +1957,23 @@ describe('parseFeed', () => {
     expect(parseFeed(value)).toEqual(expected)
   })
 
+  it('should handle taxo topics in the channel without taxo at the root', () => {
+    const value = {
+      channel: {
+        title: { '#text': 'Example Feed' },
+        'taxo:topics': {
+          bag: { li: { '@resource': 'https://example.com/category/xml' } },
+        },
+      },
+    }
+    const expected = {
+      title: 'Example Feed',
+      taxo: { topics: ['https://example.com/category/xml'] },
+    }
+
+    expect(parseFeed(value)).toEqual(expected)
+  })
+
   it('should handle media namespace', () => {
     const value = {
       channel: {
