@@ -64,6 +64,47 @@ describe('parseContentItem', () => {
     expect(parseContentItem(value)).toEqual(expected)
   })
 
+  it('should keep entities in a literal value', () => {
+    const value = {
+      value: {
+        '#text': '<p>Use &lt;br&gt; here</p>',
+        '@parsetype': 'Literal',
+      },
+    }
+    const expected: ContentNs.ContentItem = {
+      value: '<p>Use &lt;br&gt; here</p>',
+    }
+
+    expect(parseContentItem(value)).toEqual(expected)
+  })
+
+  it('should keep entities in a value encoded as well-formed XML', () => {
+    const value = {
+      'content:encoding': { '@resource': 'http://www.w3.org/TR/REC-xml#dt-wellformed' },
+      value: '<p>Use &lt;br&gt; here</p>',
+    }
+    const expected: ContentNs.ContentItem = {
+      encoding: 'http://www.w3.org/TR/REC-xml#dt-wellformed',
+      value: '<p>Use &lt;br&gt; here</p>',
+    }
+
+    expect(parseContentItem(value)).toEqual(expected)
+  })
+
+  it('should escape a CDATA section in a literal value', () => {
+    const value = {
+      value: {
+        '#text': '<p><![CDATA[Use <br> here]]></p>',
+        '@parsetype': 'Literal',
+      },
+    }
+    const expected: ContentNs.ContentItem = {
+      value: '<p>Use &lt;br> here</p>',
+    }
+
+    expect(parseContentItem(value)).toEqual(expected)
+  })
+
   it('should decode HTML entities in value', () => {
     const value = {
       value: 'This is &lt;em&gt;very&lt;/em&gt; cool.',
