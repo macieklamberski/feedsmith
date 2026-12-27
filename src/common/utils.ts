@@ -667,7 +667,7 @@ const reservedPrefixes = ['xmlns', 'xml']
 const plainNamespaces = ['rss', 'rss2']
 const metaDataSymbol = XMLParser.getMetaDataSymbol() as symbol
 
-const openingTagRegex = /^<([^\s/>]+)(?:[^>"']|"[^"]*"|'[^']*')*>/
+const openingTagRegex = /^<(?=([^\s/>]+))(?:[^>"']|"[^"]*"|'[^']*')*>/
 const lineBreakRegex = /\r\n?/g
 
 // The element as a stop node gives it, with the text between its tags as the feed spells it.
