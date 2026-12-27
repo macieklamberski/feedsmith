@@ -327,6 +327,23 @@ describe('parseFunding', () => {
     expect(parseFunding(value)).toBeUndefined()
   })
 
+  it('should parse url from text', () => {
+    const value = 'https://example.com/donate'
+    const expected = { url: 'https://example.com/donate' }
+
+    expect(parseFunding(value)).toEqual(expected)
+  })
+
+  it('should keep a caption out of the url when url is empty', () => {
+    const value = {
+      '#text': 'Support us!',
+      '@url': '',
+    }
+    const expected = { display: 'Support us!' }
+
+    expect(parseFunding(value)).toEqual(expected)
+  })
+
   it('should return undefined for unsupported input', () => {
     expect(parseFunding('not an object')).toBeUndefined()
     expect(parseFunding(undefined)).toBeUndefined()

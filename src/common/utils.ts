@@ -60,6 +60,26 @@ export const retrieveText = (value: Unreliable): Unreliable => {
   return value?.['#text'] ?? value
 }
 
+// Whitespace is refused, so a caption behind the address does not pass as part of it.
+const httpAddressRegex = /^https?:\/\/\S+$/i
+
+export const parseHttpAddress: ParseUtilExact<string> = (value) => {
+  const address = parseString(value)
+
+  if (address && httpAddressRegex.test(address)) {
+    return address
+  }
+}
+
+// Some generators write the value of an element's main attribute as its text.
+export const retrieveAttributeOrText = (
+  value: Unreliable,
+  attribute: string,
+  parseText: ParseUtilExact<string> = parseString,
+): string | undefined => {
+  return parseString(value?.[attribute]) ?? parseText(retrieveText(value))
+}
+
 export const retrieveRdfResourceOrText = <T>(
   value: Unreliable,
   parse: (value: Unreliable) => T | undefined,

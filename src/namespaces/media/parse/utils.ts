@@ -5,30 +5,14 @@ import {
   parseArrayOf,
   parseBoolean,
   parseCsvOf,
+  parseHttpAddress,
   parseNumber,
   parseSingularOf,
   parseString,
+  retrieveAttributeOrText,
   retrieveText,
 } from '../../../common/utils.js'
 import type { MediaNs } from '../common/types.js'
-
-// Whitespace is refused, so a caption behind the address does not pass as part of it.
-const httpAddressRegex = /^https?:\/\/\S+$/i
-
-// Some generators write the address as the element's text and leave the url attribute out.
-export const retrieveUrl: ParseUtilPartial<string> = (value) => {
-  const url = parseString(value?.['@url'])
-
-  if (url) {
-    return url
-  }
-
-  const text = parseString(retrieveText(value))
-
-  if (text && httpAddressRegex.test(text)) {
-    return text
-  }
-}
 
 export const parseRating: ParseUtilPartial<MediaNs.Rating> = (value) => {
   const rating = {
@@ -74,7 +58,7 @@ export const parseTitleOrDescription: ParseUtilPartial<MediaNs.TitleOrDescriptio
 
 export const parseThumbnail: ParseUtilPartial<MediaNs.Thumbnail> = (value) => {
   const thumbnail = {
-    url: retrieveUrl(value),
+    url: retrieveAttributeOrText(value, '@url', parseHttpAddress),
     height: parseNumber(value?.['@height']),
     width: parseNumber(value?.['@width']),
     time: parseString(value?.['@time']),
@@ -104,7 +88,7 @@ export const parseHash: ParseUtilPartial<MediaNs.Hash> = (value) => {
 
 export const parsePlayer: ParseUtilPartial<MediaNs.Player> = (value) => {
   const player = {
-    url: retrieveUrl(value),
+    url: retrieveAttributeOrText(value, '@url', parseHttpAddress),
     height: parseNumber(value?.['@height']),
     width: parseNumber(value?.['@width']),
   }
@@ -251,13 +235,9 @@ export const parseBackLinks: ParseUtilPartial<Array<string>> = (value) => {
 }
 
 export const parseStatus: ParseUtilPartial<MediaNs.Status> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const status = {
-    state: parseString(value['@state']),
-    reason: parseString(value['@reason']),
+    state: retrieveAttributeOrText(value, '@state'),
+    reason: parseString(value?.['@reason']),
   }
 
   return trimObject(status)
@@ -402,7 +382,7 @@ export const retrieveCommonElements: ParseUtilPartial<MediaNs.CommonElements> = 
 
 export const parseContent: ParseUtilPartial<MediaNs.Content> = (value) => {
   const content = {
-    url: retrieveUrl(value),
+    url: retrieveAttributeOrText(value, '@url', parseHttpAddress),
     fileSize: parseNumber(value?.['@filesize']),
     type: parseString(value?.['@type']),
     medium: parseString(value?.['@medium']),

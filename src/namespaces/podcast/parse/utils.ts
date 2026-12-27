@@ -4,10 +4,12 @@ import {
   parseArrayOf,
   parseBoolean,
   parseDate,
+  parseHttpAddress,
   parseNumber,
   parseSingularOf,
   parseString,
   parseYesNoBoolean,
+  retrieveAttributeOrText,
   retrieveText,
   trimArray,
 } from '../../../common/utils.js'
@@ -41,13 +43,9 @@ export const parseLocked: ParseUtilPartial<PodcastNs.Locked> = (value) => {
 }
 
 export const parseFunding: ParseUtilPartial<PodcastNs.Funding> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const funding = {
-    url: parseString(value['@url']),
-    display: parseString(value['#text']),
+    url: retrieveAttributeOrText(value, '@url', parseHttpAddress),
+    display: parseString(value?.['#text']),
   }
 
   return trimObject(funding)

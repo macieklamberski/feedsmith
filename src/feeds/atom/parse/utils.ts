@@ -9,6 +9,7 @@ import {
   parseSingularOf,
   parseString,
   parseVerbatimString,
+  retrieveAttributeOrText,
   retrieveText,
 } from '../../../common/utils.js'
 import { retrieveFeed as retrieveAdminFeed } from '../../../namespaces/admin/parse/utils.js'
@@ -353,18 +354,14 @@ export const parseContent: ParseUtilPartial<AtomFeed.Content> = (value) => {
 }
 
 export const parseLink: ParseUtilPartial<AtomFeed.Link<DateAny>> = (value, options) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const namespaces = detectNamespaces(value)
   const link = {
-    href: parseString(value['@href']) ?? parseString(retrieveText(value)),
-    rel: parseString(value['@rel']),
-    type: parseString(value['@type']),
-    hreflang: parseString(value['@hreflang']),
-    title: parseString(value['@title']),
-    length: parseNumber(value['@length']),
+    href: retrieveAttributeOrText(value, '@href'),
+    rel: parseString(value?.['@rel']),
+    type: parseString(value?.['@type']),
+    hreflang: parseString(value?.['@hreflang']),
+    title: parseString(value?.['@title']),
+    length: parseNumber(value?.['@length']),
     thr: namespaces.has('thr') ? retrieveThrLink(value, options) : undefined,
   }
 
@@ -401,14 +398,10 @@ export const parsePerson: ParseUtilPartial<AtomFeed.Person> = (value, options) =
 }
 
 export const parseCategory: ParseUtilPartial<AtomFeed.Category> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const category = {
-    term: parseString(value['@term']),
-    scheme: parseString(value['@scheme']),
-    label: parseString(value['@label']),
+    term: retrieveAttributeOrText(value, '@term'),
+    scheme: parseString(value?.['@scheme']),
+    label: parseString(value?.['@label']),
   }
 
   return trimObject(category)

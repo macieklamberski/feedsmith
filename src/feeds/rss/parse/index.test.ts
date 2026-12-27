@@ -4196,7 +4196,7 @@ describe('parse', () => {
         expect(parse(value)).toEqual(expected)
       })
 
-      it('should ignore enclosure text content without attributes (RW-A19)', () => {
+      it('should parse enclosure url from text content without attributes (RW-A19)', () => {
         const value = `
           <?xml version="1.0" encoding="UTF-8"?>
           <rss version="2.0">
@@ -4215,7 +4215,12 @@ describe('parse', () => {
           title: 'Test',
           link: 'https://example.com',
           description: 'Test',
-          items: [{ title: 'Episode' }],
+          items: [
+            {
+              title: 'Episode',
+              enclosures: [{ url: 'https://example.com/file.mp3' }],
+            },
+          ],
         }
 
         expect(parse(value)).toEqual(expected)
