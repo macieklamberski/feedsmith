@@ -853,6 +853,25 @@ describe('parseLink', () => {
     expect(parseLink(value)).toEqual(expected)
   })
 
+  it('should keep an http address that holds a space', () => {
+    const value = 'https://example.com/Wanderung 2024 Attisholz'
+    const expected = { href: 'https://example.com/Wanderung 2024 Attisholz' }
+
+    expect(parseLink(value)).toEqual(expected)
+  })
+
+  it('should not read a template from text as href', () => {
+    const value = '{% if post.link %}{{ post.link }}{% endif %}'
+
+    expect(parseLink(value)).toBeUndefined()
+  })
+
+  it('should not read an attribute written into the text as href', () => {
+    const value = 'rel="alternate" http://example.com/Article.aspx?ArticleId=6015'
+
+    expect(parseLink(value)).toBeUndefined()
+  })
+
   it('should return undefined for non-object input', () => {
     expect(parseLink(undefined)).toBeUndefined()
     expect(parseLink(null)).toBeUndefined()

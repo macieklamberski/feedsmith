@@ -1,6 +1,6 @@
 import { XMLParser } from 'fast-xml-parser'
 import { isNonEmptyString, isPlainObject, isString, parseUrl, trimObject } from 'trousse'
-import type { DateAny, Unreliable } from '../../../common/types.js'
+import type { DateAny, ParseUtilExact, Unreliable } from '../../../common/types.js'
 import {
   detectNamespaces,
   parseArrayOf,
@@ -61,6 +61,9 @@ import {
 import type { AtomFeed, ParseUtilPartial } from '../common/types.js'
 
 type NamespaceGetter = (key: string) => Unreliable
+
+const whitespaceRegex = /\s/
+const httpSchemeRegex = /^https?:\/\//i
 
 export const createNamespaceGetter = (
   value: Record<string, Unreliable>,
@@ -353,10 +356,20 @@ export const parseContent: ParseUtilPartial<AtomFeed.Content> = (value) => {
   return trimObject(content)
 }
 
+// Link text can be a relative address, so only text with a space that does not start as an address
+// is refused, such as a caption or a template the site never rendered.
+const parseLinkText: ParseUtilExact<string> = (value) => {
+  const text = parseString(value)
+
+  if (text && (!whitespaceRegex.test(text) || httpSchemeRegex.test(text))) {
+    return text
+  }
+}
+
 export const parseLink: ParseUtilPartial<AtomFeed.Link<DateAny>> = (value, options) => {
   const namespaces = detectNamespaces(value)
   const link = {
-    href: retrieveAttributeOrText(value, '@href', parseString),
+    href: retrieveAttributeOrText(value, '@href', parseString, parseLinkText),
     rel: parseString(value?.['@rel']),
     type: parseString(value?.['@type']),
     hreflang: parseString(value?.['@hreflang']),
