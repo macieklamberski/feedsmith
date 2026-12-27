@@ -1955,6 +1955,34 @@ describe('parse', () => {
         expect(parse(value)).toEqual(expected)
       })
 
+      it('should parse link and category written as text', () => {
+        const value = `
+          <?xml version="1.0" encoding="UTF-8"?>
+          <feed xmlns="http://www.w3.org/2005/Atom">
+            <title>Example</title>
+            <link rel="alternate" href="https://example.com/"/>
+            <entry>
+              <title>Entry</title>
+              <link>https://example.com/entry</link>
+              <category>Country Music</category>
+            </entry>
+          </feed>
+        `
+        const expected = {
+          title: { value: 'Example' },
+          links: [{ rel: 'alternate', href: 'https://example.com/' }],
+          entries: [
+            {
+              title: { value: 'Entry' },
+              links: [{ href: 'https://example.com/entry' }],
+              categories: [{ term: 'Country Music' }],
+            },
+          ],
+        }
+
+        expect(parse(value)).toEqual(expected)
+      })
+
       it('should fall back to text content as href when link has no href attribute (RW-L19)', () => {
         const value = `
           <?xml version="1.0" encoding="UTF-8"?>

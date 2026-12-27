@@ -1292,6 +1292,38 @@ describe('parse', () => {
         expect(parse(value)).toEqual(expected)
       })
 
+      it('should preserve XML comments inside CDATA (RW-C15)', () => {
+        const value = `
+          <?xml version="1.0" encoding="UTF-8"?>
+          <rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+            <channel>
+              <title>Test</title>
+              <link>https://example.com</link>
+              <description>Test</description>
+              <item>
+                <title>Post</title>
+                <content:encoded><![CDATA[<p>Intro</p><!--more--><p>Rest</p>]]></content:encoded>
+              </item>
+            </channel>
+          </rss>
+        `
+        const expected = {
+          title: 'Test',
+          link: 'https://example.com',
+          description: 'Test',
+          items: [
+            {
+              title: 'Post',
+              content: {
+                encoded: '<p>Intro</p><!--more--><p>Rest</p>',
+              },
+            },
+          ],
+        }
+
+        expect(parse(value)).toEqual(expected)
+      })
+
       it('should handle CDATA preceded by whitespace and newlines (RW-C11)', () => {
         const value = `
           <?xml version="1.0" encoding="UTF-8"?>
@@ -3322,6 +3354,34 @@ describe('parse', () => {
         expect(parse(value)).toEqual(expected)
       })
 
+      it('should parse media elements with url as text', () => {
+        const value = `
+          <?xml version="1.0" encoding="UTF-8"?>
+          <rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+            <channel>
+              <item>
+                <title>Post</title>
+                <media:thumbnail>https://example.com/thumb.jpg?width=800</media:thumbnail>
+                <media:content>https://example.com/full.jpg</media:content>
+              </item>
+            </channel>
+          </rss>
+        `
+        const expected = {
+          items: [
+            {
+              title: 'Post',
+              media: {
+                thumbnails: [{ url: 'https://example.com/thumb.jpg?width=800' }],
+                contents: [{ url: 'https://example.com/full.jpg' }],
+              },
+            },
+          ],
+        }
+
+        expect(parse(value)).toEqual(expected)
+      })
+
       it('should parse both media:content and media:thumbnail (RW-NS16)', () => {
         const value = `
           <?xml version="1.0" encoding="UTF-8"?>
@@ -4160,7 +4220,7 @@ describe('parse', () => {
         expect(parse(value)).toEqual(expected)
       })
 
-      it('should ignore enclosure text content without attributes (RW-A19)', () => {
+      it('should parse enclosure url from text content without attributes (RW-A19)', () => {
         const value = `
           <?xml version="1.0" encoding="UTF-8"?>
           <rss version="2.0">
@@ -4179,7 +4239,12 @@ describe('parse', () => {
           title: 'Test',
           link: 'https://example.com',
           description: 'Test',
-          items: [{ title: 'Episode' }],
+          items: [
+            {
+              title: 'Episode',
+              enclosures: [{ url: 'https://example.com/file.mp3' }],
+            },
+          ],
         }
 
         expect(parse(value)).toEqual(expected)

@@ -1,13 +1,20 @@
 import { isPlainObject, trimObject } from 'trousse'
-import type { DateAny, ParseMainOptions, ParseUtilPartial } from '../../../common/types.js'
+import type {
+  DateAny,
+  ParseMainOptions,
+  ParseUtilExact,
+  ParseUtilPartial,
+} from '../../../common/types.js'
 import {
   parseArrayOf,
   parseBoolean,
   parseDate,
+  parseHttpAddress,
   parseNumber,
   parseSingularOf,
   parseString,
   parseYesNoBoolean,
+  retrieveAttributeOrText,
   retrieveText,
   trimArray,
 } from '../../../common/utils.js'
@@ -15,17 +22,14 @@ import type { PodcastNs } from '../common/types.js'
 
 const whitespaceRegex = /\s+/
 const trailingWRegex = /w$/
+const srcsetAddressRegex = /^https?:\/\//i
 
 export const parseTranscript: ParseUtilPartial<PodcastNs.Transcript> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const transcript = {
-    url: parseString(value['@url']),
-    type: parseString(value['@type']),
-    language: parseString(value['@language']),
-    rel: parseString(value['@rel']),
+    url: retrieveAttributeOrText(value, '@url', parseString, parseHttpAddress),
+    type: parseString(value?.['@type']),
+    language: parseString(value?.['@language']),
+    rel: parseString(value?.['@rel']),
   }
 
   return trimObject(transcript)
@@ -41,26 +45,18 @@ export const parseLocked: ParseUtilPartial<PodcastNs.Locked> = (value) => {
 }
 
 export const parseFunding: ParseUtilPartial<PodcastNs.Funding> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const funding = {
-    url: parseString(value['@url']),
-    display: parseString(value['#text']),
+    url: retrieveAttributeOrText(value, '@url', parseString, parseHttpAddress),
+    display: parseString(value?.['#text']),
   }
 
   return trimObject(funding)
 }
 
 export const parseChapters: ParseUtilPartial<PodcastNs.Chapters> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const chapters = {
-    url: parseString(value['@url']),
-    type: parseString(value['@type']),
+    url: retrieveAttributeOrText(value, '@url', parseString, parseHttpAddress),
+    type: parseString(value?.['@type']),
   }
 
   return trimObject(chapters)
@@ -126,17 +122,13 @@ export const parseTrailer: ParseUtilPartial<
   PodcastNs.Trailer<DateAny>,
   ParseMainOptions<DateAny>
 > = (value, options) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const trailer = {
-    display: parseString(retrieveText(value)),
-    url: parseString(value['@url']),
-    pubDate: parseDate(value['@pubdate'], options?.parseDateFn),
-    length: parseNumber(value['@length']),
-    type: parseString(value['@type']),
-    season: parseNumber(value['@season']),
+    display: parseString(value?.['#text']),
+    url: retrieveAttributeOrText(value, '@url', parseString, parseHttpAddress),
+    pubDate: parseDate(value?.['@pubdate'], options?.parseDateFn),
+    length: parseNumber(value?.['@length']),
+    type: parseString(value?.['@type']),
+    season: parseNumber(value?.['@season']),
   }
 
   return trimObject(trailer)
@@ -174,26 +166,18 @@ export const parseAlternateEnclosure: ParseUtilPartial<PodcastNs.AlternateEnclos
 }
 
 export const parseSource: ParseUtilPartial<PodcastNs.Source> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const source = {
-    uri: parseString(value['@uri']),
-    contentType: parseString(value['@contenttype']),
+    uri: retrieveAttributeOrText(value, '@uri', parseString),
+    contentType: parseString(value?.['@contenttype']),
   }
 
   return trimObject(source)
 }
 
 export const parseIntegrity: ParseUtilPartial<PodcastNs.Integrity> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const integrity = {
-    type: parseString(value['@type']),
-    value: parseString(value['@value']),
+    type: parseString(value?.['@type']),
+    value: retrieveAttributeOrText(value, '@value', parseString),
   }
 
   return trimObject(integrity)
@@ -216,43 +200,43 @@ export const parseValue: ParseUtilPartial<PodcastNs.Value> = (value) => {
 }
 
 export const parseValueRecipient: ParseUtilPartial<PodcastNs.ValueRecipient> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const valueRecipient = {
-    name: parseString(value['@name']),
-    customKey: parseString(value['@customkey']),
-    customValue: parseString(value['@customvalue']),
-    type: parseString(value['@type']),
-    address: parseString(value['@address']),
-    split: parseNumber(value['@split']),
-    fee: parseBoolean(value['@fee']),
+    name: parseString(value?.['@name']),
+    customKey: parseString(value?.['@customkey']),
+    customValue: parseString(value?.['@customvalue']),
+    type: parseString(value?.['@type']),
+    address: retrieveAttributeOrText(value, '@address', parseString),
+    split: parseNumber(value?.['@split']),
+    fee: parseBoolean(value?.['@fee']),
   }
 
   return trimObject(valueRecipient)
 }
 
 export const parseImage: ParseUtilPartial<PodcastNs.Image> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const image = {
-    href: parseString(value['@href']),
-    alt: parseString(value['@alt']),
-    aspectRatio: parseString(value['@aspect-ratio']),
-    width: parseNumber(value['@width']),
-    height: parseNumber(value['@height']),
-    type: parseString(value['@type']),
-    purpose: parseString(value['@purpose']),
+    href: retrieveAttributeOrText(value, '@href', parseString, parseHttpAddress),
+    alt: parseString(value?.['@alt']),
+    aspectRatio: parseString(value?.['@aspect-ratio']),
+    width: parseNumber(value?.['@width']),
+    height: parseNumber(value?.['@height']),
+    type: parseString(value?.['@type']),
+    purpose: parseString(value?.['@purpose']),
   }
 
   return trimObject(image)
 }
 
+const parseSrcsetText: ParseUtilExact<string> = (value) => {
+  const srcset = parseString(value)
+
+  if (srcset && srcsetAddressRegex.test(srcset)) {
+    return srcset
+  }
+}
+
 export const parseImages: ParseUtilPartial<Array<PodcastNs.Image>> = (value) => {
-  const srcset = parseString(value?.['@srcset'])
+  const srcset = retrieveAttributeOrText(value, '@srcset', parseString, parseSrcsetText)
 
   if (!srcset) {
     return
@@ -276,10 +260,19 @@ export const parseImages: ParseUtilPartial<Array<PodcastNs.Image>> = (value) => 
 }
 
 export const retrieveImages: ParseUtilPartial<Array<PodcastNs.Image>> = (value) => {
-  return (
-    parseArrayOf(value['podcast:image'], parseImage) ??
-    parseSingularOf(value['podcast:images'], parseImages)
-  )
+  const images = parseArrayOf(value['podcast:image'], parseImage)
+  const attributeImages = parseArrayOf(value['podcast:image'], (image) => {
+    if (isPlainObject(image)) {
+      return parseImage({ ...image, '#text': undefined })
+    }
+  })
+
+  if (attributeImages) {
+    return images
+  }
+
+  // An address written as text comes last, so it never hides the images a srcset lists.
+  return parseSingularOf(value['podcast:images'], parseImages) ?? images
 }
 
 export const parseLiveItem: ParseUtilPartial<
@@ -301,44 +294,32 @@ export const parseLiveItem: ParseUtilPartial<
 }
 
 export const parseContentLink: ParseUtilPartial<PodcastNs.ContentLink> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const contentLink = {
-    href: parseString(value['@href']),
-    display: parseString(retrieveText(value)),
+    href: retrieveAttributeOrText(value, '@href', parseString, parseHttpAddress),
+    display: parseString(value?.['#text']),
   }
 
   return trimObject(contentLink)
 }
 
 export const parseSocialInteract: ParseUtilPartial<PodcastNs.SocialInteract> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const socialInteract = {
-    uri: parseString(value['@uri']),
-    protocol: parseString(value['@protocol']),
-    accountId: parseString(value['@accountid']),
-    accountUrl: parseString(value['@accounturl']),
-    priority: parseNumber(value['@priority']),
+    uri: retrieveAttributeOrText(value, '@uri', parseString, parseHttpAddress),
+    protocol: parseString(value?.['@protocol']),
+    accountId: parseString(value?.['@accountid']),
+    accountUrl: parseString(value?.['@accounturl']),
+    priority: parseNumber(value?.['@priority']),
   }
 
   return trimObject(socialInteract)
 }
 
 export const parseChat: ParseUtilPartial<PodcastNs.Chat> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const chat = {
-    server: parseString(value['@server']),
-    protocol: parseString(value['@protocol']),
-    accountId: parseString(value['@accountid']),
-    space: parseString(value['@space']),
+    server: retrieveAttributeOrText(value, '@server', parseString),
+    protocol: parseString(value?.['@protocol']),
+    accountId: parseString(value?.['@accountid']),
+    space: parseString(value?.['@space']),
   }
 
   return trimObject(chat)
@@ -405,12 +386,8 @@ export const parseUpdateFrequency: ParseUtilPartial<
 }
 
 export const parsePodping: ParseUtilPartial<PodcastNs.Podping> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const podping = {
-    usesPodping: parseBoolean(value['@usespodping']),
+    usesPodping: retrieveAttributeOrText(value, '@usespodping', parseBoolean),
   }
 
   return trimObject(podping)

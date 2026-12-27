@@ -9,6 +9,7 @@ import {
   parseSingularOf,
   parseString,
   parseYesNoBoolean,
+  retrieveAttributeOrText,
   retrieveText,
 } from '../../../common/utils.js'
 import type { ItunesNs } from '../common/types.js'
@@ -17,13 +18,9 @@ const explicitOrYesRegex = /^\p{White_Space}*(explicit|yes)\p{White_Space}*$/iu
 const durationRegex = /^(?:(\d+):)?(\d+):(\d+)$/
 
 export const parseCategory: ParseUtilPartial<ItunesNs.Category> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const category = {
-    text: parseString(value['@text']),
-    categories: parseArrayOf(value['itunes:category'], parseCategory),
+    text: retrieveAttributeOrText(value, '@text', parseString),
+    categories: parseArrayOf(value?.['itunes:category'], parseCategory),
   }
 
   return trimObject(category)

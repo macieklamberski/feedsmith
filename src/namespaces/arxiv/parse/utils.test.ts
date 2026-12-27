@@ -69,11 +69,16 @@ describe('parsePrimaryCategory', () => {
     expect(parsePrimaryCategory(value)).toBeUndefined()
   })
 
+  it('should parse term from text', () => {
+    const value = 'cs.LG'
+    const expected = { term: 'cs.LG' }
+
+    expect(parsePrimaryCategory(value)).toEqual(expected)
+  })
+
   it('should return undefined for non-object inputs', () => {
     expect(parsePrimaryCategory(null)).toBeUndefined()
     expect(parsePrimaryCategory(undefined)).toBeUndefined()
-    expect(parsePrimaryCategory('string')).toBeUndefined()
-    expect(parsePrimaryCategory(123)).toBeUndefined()
   })
 })
 

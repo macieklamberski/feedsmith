@@ -491,6 +491,13 @@ describe('parseThumbnail', () => {
     expect(parseThumbnail(value)).toEqual(expected)
   })
 
+  it('should parse url from text', () => {
+    const value = 'https://example.com/image.jpg'
+    const expected = { url: 'https://example.com/image.jpg' }
+
+    expect(parseThumbnail(value)).toEqual(expected)
+  })
+
   it('should return undefined for empty objects', () => {
     const value = {}
 
@@ -773,6 +780,13 @@ describe('parsePlayer', () => {
       height: 480,
       width: 640,
     }
+
+    expect(parsePlayer(value)).toEqual(expected)
+  })
+
+  it('should parse url from text', () => {
+    const value = 'https://example.com/video.mp4'
+    const expected = { url: 'https://example.com/video.mp4' }
 
     expect(parsePlayer(value)).toEqual(expected)
   })
@@ -1363,6 +1377,13 @@ describe('parseStarRating', () => {
     expect(parseStarRating(value)).toBeUndefined()
   })
 
+  it('should parse average from text', () => {
+    const value = '3.5'
+    const expected = { average: 3.5 }
+
+    expect(parseStarRating(value)).toEqual(expected)
+  })
+
   it('should return undefined for unsupported input', () => {
     expect(parseStarRating('not an object')).toBeUndefined()
     expect(parseStarRating(undefined)).toBeUndefined()
@@ -1688,6 +1709,13 @@ describe('parseEmbed', () => {
     expect(parseEmbed(value)).toBeUndefined()
   })
 
+  it('should parse url from text', () => {
+    const value = 'https://example.com/player.swf'
+    const expected = { url: 'https://example.com/player.swf' }
+
+    expect(parseEmbed(value)).toEqual(expected)
+  })
+
   it('should return undefined for unsupported input', () => {
     expect(parseEmbed('not an object')).toBeUndefined()
     expect(parseEmbed(undefined)).toBeUndefined()
@@ -1867,8 +1895,14 @@ describe('parseStatus', () => {
     expect(parseStatus(value)).toBeUndefined()
   })
 
+  it('should parse state from text', () => {
+    const value = 'active'
+    const expected = { state: 'active' }
+
+    expect(parseStatus(value)).toEqual(expected)
+  })
+
   it('should return undefined for unsupported input', () => {
-    expect(parseStatus('not an object')).toBeUndefined()
     expect(parseStatus(undefined)).toBeUndefined()
     expect(parseStatus(null)).toBeUndefined()
     expect(parseStatus([])).toBeUndefined()
@@ -2140,6 +2174,13 @@ describe('parseSubTitle', () => {
     expect(parseSubTitle(value)).toBeUndefined()
   })
 
+  it('should parse href from text', () => {
+    const value = 'https://example.com/subtitles.smil'
+    const expected = { href: 'https://example.com/subtitles.smil' }
+
+    expect(parseSubTitle(value)).toEqual(expected)
+  })
+
   it('should return undefined for unsupported input', () => {
     expect(parseSubTitle('not an object')).toBeUndefined()
     expect(parseSubTitle(undefined)).toBeUndefined()
@@ -2224,6 +2265,13 @@ describe('parsePeerLink', () => {
     }
 
     expect(parsePeerLink(value)).toBeUndefined()
+  })
+
+  it('should parse href from text', () => {
+    const value = 'https://example.com/file.torrent'
+    const expected = { href: 'https://example.com/file.torrent' }
+
+    expect(parsePeerLink(value)).toEqual(expected)
   })
 
   it('should return undefined for unsupported input', () => {
@@ -3367,6 +3415,13 @@ describe('parseContent', () => {
         value: 'Sample Video',
       },
     }
+
+    expect(parseContent(value)).toEqual(expected)
+  })
+
+  it('should parse url from text', () => {
+    const value = 'https://example.com/image.jpg'
+    const expected = { url: 'https://example.com/image.jpg' }
 
     expect(parseContent(value)).toEqual(expected)
   })

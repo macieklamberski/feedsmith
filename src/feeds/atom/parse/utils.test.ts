@@ -839,8 +839,53 @@ describe('parseLink', () => {
     expect(parseLink(value)).toEqual(expected)
   })
 
+  it('should parse href from a plain string', () => {
+    const value = 'https://example.com/entry'
+    const expected = { href: 'https://example.com/entry' }
+
+    expect(parseLink(value)).toEqual(expected)
+  })
+
+  it('should keep a relative href from a plain string', () => {
+    const value = '/cgi-bin/koha/opac-detail.pl?biblionumber=81'
+    const expected = { href: '/cgi-bin/koha/opac-detail.pl?biblionumber=81' }
+
+    expect(parseLink(value)).toEqual(expected)
+  })
+
+  it('should keep an http address that holds a space', () => {
+    const value = 'https://example.com/Wanderung 2024 Attisholz'
+    const expected = { href: 'https://example.com/Wanderung 2024 Attisholz' }
+
+    expect(parseLink(value)).toEqual(expected)
+  })
+
+  it('should keep a relative address with a space beside other attributes', () => {
+    const value = {
+      '#text': "What's new at the site.html",
+      '@rel': 'self',
+    }
+    const expected = {
+      href: "What's new at the site.html",
+      rel: 'self',
+    }
+
+    expect(parseLink(value)).toEqual(expected)
+  })
+
+  it('should not read a template from text as href', () => {
+    const value = '{% if post.link %}{{ post.link }}{% endif %}'
+
+    expect(parseLink(value)).toBeUndefined()
+  })
+
+  it('should not read an attribute written into the text as href', () => {
+    const value = 'rel="alternate" http://example.com/Article.aspx?ArticleId=6015'
+
+    expect(parseLink(value)).toBeUndefined()
+  })
+
   it('should return undefined for non-object input', () => {
-    expect(parseLink('not an object')).toBeUndefined()
     expect(parseLink(undefined)).toBeUndefined()
     expect(parseLink(null)).toBeUndefined()
     expect(parseLink([])).toBeUndefined()
@@ -1056,8 +1101,27 @@ describe('parseCategory', () => {
     expect(parseCategory(value)).toEqual(expected)
   })
 
+  it('should parse term from text', () => {
+    const value = 'Country Music'
+    const expected = { term: 'Country Music' }
+
+    expect(parseCategory(value)).toEqual(expected)
+  })
+
+  it('should fall back to text when term is missing', () => {
+    const value = {
+      '#text': 'Country Music',
+      '@scheme': 'https://example.com/tags',
+    }
+    const expected = {
+      term: 'Country Music',
+      scheme: 'https://example.com/tags',
+    }
+
+    expect(parseCategory(value)).toEqual(expected)
+  })
+
   it('should return undefined for non-object input', () => {
-    expect(parseCategory('not an object')).toBeUndefined()
     expect(parseCategory(undefined)).toBeUndefined()
     expect(parseCategory(null)).toBeUndefined()
     expect(parseCategory([])).toBeUndefined()

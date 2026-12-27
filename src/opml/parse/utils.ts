@@ -8,41 +8,38 @@ import {
   parseNumber,
   parseSingularOf,
   parseString,
+  retrieveAttributeOrText,
   retrieveText,
 } from '../../common/utils.js'
 import type { Opml, ParseUtilPartial } from '../common/types.js'
 
 export const parseOutline: ParseUtilPartial<Opml.Outline<DateAny>> = (value, options) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const outline: Record<string, unknown> = {
-    text: parseString(value['@text']),
-    type: parseString(value['@type']),
-    isComment: parseBoolean(value['@iscomment']),
-    isBreakpoint: parseBoolean(value['@isbreakpoint']),
-    created: parseDate(value['@created'], options?.parseDateFn),
-    category: parseString(value['@category']),
-    description: parseString(value['@description']),
-    xmlUrl: parseString(value['@xmlurl']),
-    htmlUrl: parseString(value['@htmlurl']),
-    language: parseString(value['@language']),
-    title: parseString(value['@title']),
-    version: parseString(value['@version']),
-    url: parseString(value['@url']),
-    outlines: parseArrayOf(value.outline, (value) => parseOutline(value, options)),
+    text: retrieveAttributeOrText(value, '@text', parseString),
+    type: parseString(value?.['@type']),
+    isComment: parseBoolean(value?.['@iscomment']),
+    isBreakpoint: parseBoolean(value?.['@isbreakpoint']),
+    created: parseDate(value?.['@created'], options?.parseDateFn),
+    category: parseString(value?.['@category']),
+    description: parseString(value?.['@description']),
+    xmlUrl: parseString(value?.['@xmlurl']),
+    htmlUrl: parseString(value?.['@htmlurl']),
+    language: parseString(value?.['@language']),
+    title: parseString(value?.['@title']),
+    version: parseString(value?.['@version']),
+    url: parseString(value?.['@url']),
+    outlines: parseArrayOf(value?.outline, (value) => parseOutline(value, options)),
   }
 
   if (options?.extraOutlineAttributes) {
     for (const attribute of options.extraOutlineAttributes) {
       const attributeKey = `@${attribute.toLowerCase()}`
 
-      if (!isPresent(value[attributeKey])) {
+      if (!isPresent(value?.[attributeKey])) {
         continue
       }
 
-      setKey(outline, attribute, parseString(value[attributeKey]))
+      setKey(outline, attribute, parseString(value?.[attributeKey]))
     }
   }
 

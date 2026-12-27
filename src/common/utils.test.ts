@@ -29,6 +29,7 @@ import {
   parseCsvOf,
   parseDate,
   parseFirstOf,
+  parseHttpAddress,
   parseJsonObject,
   parseNumber,
   parseSingular,
@@ -36,6 +37,7 @@ import {
   parseString,
   parseVerbatimString,
   parseYesNoBoolean,
+  retrieveAttributeOrText,
   retrieveRdfResourceOrText,
   retrieveText,
   trimArray,
@@ -199,6 +201,194 @@ describe('retrieveText', () => {
   it('should handle null and undefined correctly', () => {
     expect(retrieveText(null)).toBeNull()
     expect(retrieveText(undefined)).toBeUndefined()
+  })
+})
+
+describe('parseHttpAddress', () => {
+  it('should parse an http address', () => {
+    const value = 'https://example.com/image.jpg'
+
+    expect(parseHttpAddress(value)).toBe(value)
+  })
+
+  it('should parse an address with uppercase scheme', () => {
+    const value = 'HTTPS://example.com/image.jpg'
+
+    expect(parseHttpAddress(value)).toBe(value)
+  })
+
+  it('should parse an address with non-ASCII host and path', () => {
+    const value = 'https://zdjęcia.example.com/żółw/写真.jpg'
+
+    expect(parseHttpAddress(value)).toBe(value)
+  })
+
+  it('should parse an address with many combining marks', () => {
+    const value = `https://a${'\u0301\u0323'.repeat(100_000)}.example.com/image.jpg`
+
+    expect(parseHttpAddress(value)).toBe(value)
+  })
+
+  it('should decode entities', () => {
+    const value = 'https://example.com/image.jpg?width=800&amp;height=600'
+    const expected = 'https://example.com/image.jpg?width=800&height=600'
+
+    expect(parseHttpAddress(value)).toBe(expected)
+  })
+
+  it('should trim whitespace around the address', () => {
+    const value = '\n  https://example.com/image.jpg\n  '
+    const expected = 'https://example.com/image.jpg'
+
+    expect(parseHttpAddress(value)).toBe(expected)
+  })
+
+  it('should return undefined for a caption', () => {
+    const value = 'Photo of a cat'
+
+    expect(parseHttpAddress(value)).toBeUndefined()
+  })
+
+  it('should return undefined when words follow the address', () => {
+    const value = 'https://example.com/image.jpg Photo of a cat'
+
+    expect(parseHttpAddress(value)).toBeUndefined()
+  })
+
+  it('should return undefined when markup follows the address', () => {
+    const value = '<![CDATA[https://example.com/image.jpg<br>]]>'
+
+    expect(parseHttpAddress(value)).toBeUndefined()
+  })
+
+  it('should return undefined for a relative address', () => {
+    const value = 'image.jpg'
+
+    expect(parseHttpAddress(value)).toBeUndefined()
+  })
+
+  it('should return undefined for another scheme', () => {
+    const value = 'ftp://example.com/image.jpg'
+
+    expect(parseHttpAddress(value)).toBeUndefined()
+  })
+
+  it('should return undefined for unsupported input', () => {
+    expect(parseHttpAddress({})).toBeUndefined()
+    expect(parseHttpAddress([])).toBeUndefined()
+    expect(parseHttpAddress(null)).toBeUndefined()
+    expect(parseHttpAddress(undefined)).toBeUndefined()
+  })
+})
+
+describe('retrieveAttributeOrText', () => {
+  it('should prefer the attribute over text', () => {
+    const value = {
+      '#text': 'https://example.com/text.jpg',
+      '@url': 'https://example.com/image.jpg',
+    }
+    const expected = 'https://example.com/image.jpg'
+
+    expect(retrieveAttributeOrText(value, '@url', parseString)).toBe(expected)
+  })
+
+  it('should fall back to text when the attribute is missing', () => {
+    const value = {
+      '#text': 'https://example.com/image.jpg',
+      '@width': '640',
+    }
+    const expected = 'https://example.com/image.jpg'
+
+    expect(retrieveAttributeOrText(value, '@url', parseString)).toBe(expected)
+  })
+
+  it('should fall back to text when the attribute is empty', () => {
+    const value = {
+      '#text': 'https://example.com/image.jpg',
+      '@url': '',
+    }
+    const expected = 'https://example.com/image.jpg'
+
+    expect(retrieveAttributeOrText(value, '@url', parseString)).toBe(expected)
+  })
+
+  it('should retrieve a plain string', () => {
+    const value = 'https://example.com/image.jpg'
+    const expected = 'https://example.com/image.jpg'
+
+    expect(retrieveAttributeOrText(value, '@url', parseString)).toBe(expected)
+  })
+
+  it('should parse text with the given function', () => {
+    const value = {
+      '#text': 'Photo of a cat',
+      '@width': '640',
+    }
+
+    expect(retrieveAttributeOrText(value, '@url', parseString, parseHttpAddress)).toBeUndefined()
+  })
+
+  it('should not apply the given function to the attribute', () => {
+    const value = { '@url': '/image.jpg' }
+    const expected = '/image.jpg'
+
+    expect(retrieveAttributeOrText(value, '@url', parseString, parseHttpAddress)).toBe(expected)
+  })
+
+  it('should keep a false attribute over text', () => {
+    const value = {
+      '#text': 'true',
+      '@enabled': 'false',
+    }
+
+    expect(retrieveAttributeOrText(value, '@enabled', parseBoolean)).toBe(false)
+  })
+
+  it('should parse text as a number', () => {
+    const value = '12.5'
+    const expected = 12.5
+
+    expect(retrieveAttributeOrText(value, '@average', parseNumber)).toBe(expected)
+  })
+
+  it('should refuse text that wraps child elements', () => {
+    const value = '<term>News</term><label>News</label>'
+
+    expect(retrieveAttributeOrText(value, '@term', parseString)).toBeUndefined()
+  })
+
+  it('should refuse an address followed by markup', () => {
+    const value = 'https://example.com/audio.mp3<br/>'
+
+    expect(retrieveAttributeOrText(value, '@url', parseString, parseHttpAddress)).toBeUndefined()
+  })
+
+  it('should keep text with a bare angle bracket', () => {
+    const value = '<![CDATA[Q&A <3]]>'
+    const expected = 'Q&A <3'
+
+    expect(retrieveAttributeOrText(value, '@term', parseString)).toBe(expected)
+  })
+
+  it('should keep a name in angle brackets', () => {
+    const value = '<![CDATA[Vec<T>]]>'
+    const expected = 'Vec<T>'
+
+    expect(retrieveAttributeOrText(value, '@term', parseString)).toBe(expected)
+  })
+
+  it('should keep encoded markup in text', () => {
+    const value = '&lt;b&gt; tag'
+    const expected = '<b> tag'
+
+    expect(retrieveAttributeOrText(value, '@term', parseString)).toBe(expected)
+  })
+
+  it('should return undefined for unsupported input', () => {
+    expect(retrieveAttributeOrText({}, '@url', parseString)).toBeUndefined()
+    expect(retrieveAttributeOrText([], '@url', parseString)).toBeUndefined()
+    expect(retrieveAttributeOrText(null, '@url', parseString)).toBeUndefined()
+    expect(retrieveAttributeOrText(undefined, '@url', parseString)).toBeUndefined()
   })
 })
 
@@ -862,6 +1052,39 @@ describe('parseString', () => {
     expect(parseString('<!-- comment --><![CDATA[content]]>')).toBe('content')
   })
 
+  it('should strip comments outside CDATA but preserve comment markers inside', () => {
+    expect(parseString('before<!-- remove --><![CDATA[<!-- keep -->]]>after')).toBe(
+      'before<!-- keep -->after',
+    )
+  })
+
+  it('should strip comments before malformed CDATA', () => {
+    expect(parseString('before<!-- remove --><![CDATA[unterminated')).toBe(
+      'before<![CDATA[unterminated',
+    )
+  })
+
+  it('should ignore a CDATA start inside a comment', () => {
+    const value = '<!-- <![CDATA[ --><!-- remove --><![CDATA[content]]>'
+    const expected = 'content'
+
+    expect(parseString(value)).toBe(expected)
+  })
+
+  it('should ignore a CDATA end inside a comment', () => {
+    const value = '<!-- ]]> --><![CDATA[<!-- keep -->]]>'
+    const expected = '<!-- keep -->'
+
+    expect(parseString(value)).toBe(expected)
+  })
+
+  it('should ignore a CDATA end in the text before CDATA', () => {
+    const value = 'before ]]> <![CDATA[<!-- keep -->]]>'
+    const expected = 'before ]]> <!-- keep -->'
+
+    expect(parseString(value)).toBe(expected)
+  })
+
   it('should return number as string', () => {
     const value = 420
 
@@ -934,12 +1157,29 @@ describe('parseString', () => {
         { value: '<![CDATA[&#169;]]>', expected: '&#169;', name: '&#169; inside CDATA' },
         { value: '<![CDATA[<div>]]>', expected: '<div>', name: 'literal < inside CDATA' },
         { value: '<![CDATA[a && b]]>', expected: 'a && b', name: 'literal & inside CDATA' },
+        {
+          value: '<![CDATA[a <!-- b --> c]]>',
+          expected: 'a <!-- b --> c',
+          name: 'comment markers inside CDATA',
+        },
         { value: '<![CDATA[]]]]>', expected: ']]', name: ']] inside CDATA (only ]]> ends it)' },
       ]
 
       it.each(cases)('should preserve $name', ({ value, expected }) => {
         expect(parseString(value)).toBe(expected)
       })
+    })
+
+    it('should scan long runs of comments and CDATA in linear time', () => {
+      const cdata = '<![CDATA[x]]>'.repeat(100000)
+      const comments = '<!--x-->'.repeat(100000)
+      const malformed = '<![CDATA['.repeat(100000)
+      const start = performance.now()
+
+      expect(parseString(cdata)).toBe('x'.repeat(100000))
+      expect(parseString(comments)).toBeUndefined()
+      expect(parseString(malformed)).toBe(malformed)
+      expect(performance.now() - start).toBeLessThan(1500)
     })
 
     describe('mixed content (CDATA + regular text)', () => {
@@ -2268,6 +2508,79 @@ describe('generateXml', () => {
     expect(generateXml(mockBuilder, value)).toBe(expected)
   })
 
+  it('should keep an apostrophe entity inside CDATA', () => {
+    const value = '<![CDATA[Don&apos;t]]>'
+    const expected = '<?xml version="1.0" encoding="utf-8"?>\n<root><![CDATA[Don&apos;t]]></root>'
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
+  it('should replace an apostrophe entity after a CDATA section', () => {
+    const value = '<![CDATA[Don&apos;t]]>don&apos;t'
+    const expected =
+      '<?xml version="1.0" encoding="utf-8"?>\n<root><![CDATA[Don&apos;t]]>don\'t</root>'
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
+  it('should keep an apostrophe entity in a single-quoted attribute of raw markup', () => {
+    const value = "<p title='Don&apos;t'>don&apos;t</p>"
+    const expected =
+      '<?xml version="1.0" encoding="utf-8"?>\n<root><p title=\'Don&apos;t\'>don\'t</p></root>'
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
+  it('should keep an apostrophe entity in a single-quoted attribute that holds a bracket', () => {
+    const value = "<p title = 'a > Don&apos;t'>b</p>"
+    const expected =
+      '<?xml version="1.0" encoding="utf-8"?>\n<root><p title = \'a > Don&apos;t\'>b</p></root>'
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
+  it('should replace a control character in text with a replacement character', () => {
+    const value = 'a\u0008b'
+    const expected = '<?xml version="1.0" encoding="utf-8"?>\n<root>a\uFFFDb</root>'
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
+  it('should replace a control character inside CDATA', () => {
+    const value = '<![CDATA[a\u0008b]]>'
+    const expected = '<?xml version="1.0" encoding="utf-8"?>\n<root><![CDATA[a\uFFFDb]]></root>'
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
+  it('should keep CDATA open when a control character splits its terminator', () => {
+    const value = '<![CDATA[a]]\u0008>b]]>'
+    const expected = '<?xml version="1.0" encoding="utf-8"?>\n<root><![CDATA[a]]\uFFFD>b]]></root>'
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
+  it('should replace a noncharacter', () => {
+    const value = 'a\uFFFEb\uFFFFc'
+    const expected = '<?xml version="1.0" encoding="utf-8"?>\n<root>a\uFFFDb\uFFFDc</root>'
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
+  it('should keep tabs and line breaks', () => {
+    const value = 'a\tb\nc\rd'
+    const expected = '<?xml version="1.0" encoding="utf-8"?>\n<root>a\tb\nc\rd</root>'
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
+  it('should handle a long run of unclosed CDATA openings', () => {
+    const openings = '<![CDATA['.repeat(100000)
+    const value = `don&apos;t\u0008${openings}`
+
+    expect(generateXml(mockBuilder, value)).toContain(openings)
+  })
+
   it('should handle empty value input', () => {
     const value = ''
     const expected = '<?xml version="1.0" encoding="utf-8"?>\n<root></root>'
@@ -2645,6 +2958,21 @@ describe('detectNamespaces', () => {
     ])
 
     expect(detectNamespaces(value)).toEqual(expected)
+  })
+
+  it('should detect a namespace nested under a repeated key when recursive', () => {
+    const value = {
+      link: { '@href': 'https://example.com/' },
+      entry: {
+        link: {
+          '@href': 'https://example.com/post#comments',
+          '@thr:count': 3,
+        },
+      },
+    }
+    const expected = new Set(['thr'])
+
+    expect(detectNamespaces(value, true)).toEqual(expected)
   })
 
   it('should handle objects with symbol keys', () => {
