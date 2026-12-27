@@ -328,6 +328,30 @@ describe('parse', () => {
     expect(parse(value)).toEqual(expected)
   })
 
+  it('should read a link below an empty link element', () => {
+    const value = `
+      <rss version="2.0">
+        <channel>
+          <title>Band</title>
+          <link rel="canonical" href="https://example.com/rss/"/>
+          <link>https://example.com/</link>
+          <item>
+            <title>Show</title>
+            <link></link>
+            <link>https://example.com/show</link>
+          </item>
+        </channel>
+      </rss>
+    `
+    const expected = {
+      title: 'Band',
+      link: 'https://example.com/',
+      items: [{ title: 'Show', link: 'https://example.com/show' }],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   describe('namespace normalization integration', () => {
     it('should handle feeds with no namespaces', () => {
       const value = `

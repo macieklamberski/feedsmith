@@ -135,6 +135,30 @@ describe('parse', () => {
     expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
   })
 
+  it('should read a link below an empty link element', () => {
+    const value = `
+      <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns="http://purl.org/rss/1.0/">
+        <channel>
+          <title>Band</title>
+          <link/>
+          <link>https://example.com/</link>
+        </channel>
+        <item>
+          <title>Show</title>
+          <link/>
+          <link>https://example.com/show</link>
+        </item>
+      </rdf:RDF>
+    `
+    const expected = {
+      title: 'Band',
+      link: 'https://example.com/',
+      items: [{ title: 'Show', link: 'https://example.com/show' }],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   describe('error types', () => {
     it('should throw DetectError for non-feed input', () => {
       const throwing = () => parse('not a feed')
