@@ -217,8 +217,8 @@ export const generatePerson: GenerateUtil<AtomFeed.Person> = (person, options) =
   return trimObject(value)
 }
 
-// Activity Streams writes the actor's object type on atom:author only, per its section 3.2.3.
-export const generateAuthor: GenerateUtil<AtomFeed.Author> = (author, options) => {
+// Activity Streams describes the actor on atom:author only, per its section 3.2.3.
+export const generateAuthor: GenerateUtil<AtomFeed.Author<DateLike>> = (author, options) => {
   if (!isPlainObject(author)) {
     return
   }

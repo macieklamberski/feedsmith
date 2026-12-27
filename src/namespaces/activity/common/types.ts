@@ -2,7 +2,10 @@ import type { AtomFeed } from '../../../feeds/atom/common/types.js'
 
 // #region reference
 export namespace ActivityNs {
-  export type Person = {
+  export type Person<TDate, TStrict extends boolean = false> = {
+    id?: string
+    summary?: AtomFeed.Text
+    links?: Array<AtomFeed.Link<TDate, TStrict>>
     objectType?: string
   }
 

@@ -13,6 +13,21 @@ describe('generatePerson', () => {
     expect(generatePerson(value)).toEqual(expected)
   })
 
+  it('should generate id, summary and links', () => {
+    const value = {
+      id: 'https://example.com/users/john',
+      summary: { value: 'Writes about feeds.' },
+      links: [{ href: 'https://example.com/john.jpg', rel: 'avatar' }],
+    }
+    const expected = {
+      id: 'https://example.com/users/john',
+      summary: { '#text': 'Writes about feeds.' },
+      link: [{ '@href': 'https://example.com/john.jpg', '@rel': 'avatar' }],
+    }
+
+    expect(generatePerson(value)).toEqual(expected)
+  })
+
   it('should return undefined for empty string', () => {
     const value = {
       objectType: '',

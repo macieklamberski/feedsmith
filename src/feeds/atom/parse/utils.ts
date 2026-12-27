@@ -404,8 +404,8 @@ export const parsePerson: ParseUtilPartial<AtomFeed.Person> = (value, options) =
   return trimObject(person)
 }
 
-// Activity Streams reads the actor's object type from atom:author only, per its section 3.2.3.
-export const parseAuthor: ParseUtilPartial<AtomFeed.Author> = (value, options) => {
+// Activity Streams describes the actor on atom:author only, per its section 3.2.3.
+export const parseAuthor: ParseUtilPartial<AtomFeed.Author<DateAny>> = (value, options) => {
   if (!isPlainObject(value)) {
     return
   }
@@ -413,7 +413,7 @@ export const parseAuthor: ParseUtilPartial<AtomFeed.Author> = (value, options) =
   const namespaces = options?.asNamespace ? undefined : detectNamespaces(value)
   const author = {
     ...parsePerson(value, options),
-    activity: namespaces?.has('activity') ? retrieveActivityPerson(value) : undefined,
+    activity: namespaces?.has('activity') ? retrieveActivityPerson(value, options) : undefined,
   }
 
   return trimObject(author)

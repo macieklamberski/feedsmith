@@ -31,7 +31,7 @@ The Activity Streams namespace describes an entry as an activity, with the verb 
   </tbody>
 </table>
 
-The specification defines `activity:verb` and `activity:object-type` on an RSS item, read from RSS 2.0 and RSS 1.0 items alike, and `activity:verb`, `activity:object-type`, `activity:object` and `activity:target` on an Atom entry. On `atom:author` it defines `atom:id`, `atom:summary`, `atom:link` and `activity:object-type`. Only `activity:object-type` is parsed, into `activity` on the person.
+The specification defines `activity:verb` and `activity:object-type` on an RSS item, read from RSS 2.0 and RSS 1.0 items alike, and `activity:verb`, `activity:object-type`, `activity:object` and `activity:target` on an Atom entry. On `atom:author` it defines `atom:id`, `atom:summary`, `atom:link` and `activity:object-type`. All four are parsed into `activity` on the author, when the author has at least one `activity:` element.
 
 Inferred from live feeds, not read from the specification:
 

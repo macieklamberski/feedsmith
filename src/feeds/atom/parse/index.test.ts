@@ -390,6 +390,38 @@ describe('parse', () => {
     })
   })
 
+  it('should parse the id, summary and links of an Activity Streams author', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <feed xmlns="http://www.w3.org/2005/Atom" xmlns:activity="http://activitystrea.ms/spec/1.0/">
+        <title>Example</title>
+        <author>
+          <name>John</name>
+          <id>https://example.com/users/john</id>
+          <summary type="html"><b>Writes</b> about feeds.</summary>
+          <link rel="avatar" href="https://example.com/john.jpg"/>
+          <activity:object-type>http://activitystrea.ms/schema/1.0/person</activity:object-type>
+        </author>
+      </feed>
+    `
+    const expected = {
+      title: { value: 'Example' },
+      authors: [
+        {
+          name: 'John',
+          activity: {
+            id: 'https://example.com/users/john',
+            summary: { value: '<b>Writes</b> about feeds.', type: 'html' },
+            links: [{ href: 'https://example.com/john.jpg', rel: 'avatar' }],
+            objectType: 'http://activitystrea.ms/schema/1.0/person',
+          },
+        },
+      ],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   it('should correctly parse Atom feed with YouTube namespace', () => {
     const value = `
       <?xml version="1.0" encoding="UTF-8"?>

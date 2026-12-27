@@ -1,15 +1,22 @@
 import { isPlainObject, trimObject } from 'trousse'
 import type { DateLike, GenerateUtil } from '../../../common/types.js'
-import { generateCdataString } from '../../../common/utils.js'
-import { generateEntry as generateAtomEntry } from '../../../feeds/atom/generate/utils.js'
+import { generateCdataString, trimArray } from '../../../common/utils.js'
+import {
+  generateEntry as generateAtomEntry,
+  generateLink as generateAtomLink,
+  generateText as generateAtomText,
+} from '../../../feeds/atom/generate/utils.js'
 import type { ActivityNs } from '../common/types.js'
 
-export const generatePerson: GenerateUtil<ActivityNs.Person> = (person) => {
+export const generatePerson: GenerateUtil<ActivityNs.Person<DateLike>> = (person) => {
   if (!isPlainObject(person)) {
     return
   }
 
   const value = {
+    id: generateCdataString(person.id),
+    summary: generateAtomText(person.summary),
+    link: trimArray(person.links, generateAtomLink),
     'activity:object-type': generateCdataString(person.objectType),
   }
 

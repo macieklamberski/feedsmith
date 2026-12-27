@@ -13,6 +13,27 @@ describe('retrievePerson', () => {
     expect(retrievePerson(value)).toEqual(expected)
   })
 
+  it('should parse id, summary and links', () => {
+    const value = {
+      id: { '#text': 'https://example.com/users/john' },
+      summary: { '#text': 'Writes about feeds.' },
+      link: [
+        { '@rel': 'alternate', '@href': 'https://example.com/@john' },
+        { '@rel': 'avatar', '@href': 'https://example.com/john.jpg' },
+      ],
+    }
+    const expected = {
+      id: 'https://example.com/users/john',
+      summary: { value: 'Writes about feeds.' },
+      links: [
+        { href: 'https://example.com/@john', rel: 'alternate' },
+        { href: 'https://example.com/john.jpg', rel: 'avatar' },
+      ],
+    }
+
+    expect(retrievePerson(value)).toEqual(expected)
+  })
+
   it('should parse object type from CDATA', () => {
     const value = {
       'activity:object-type': { '#text': '<![CDATA[http://activitystrea.ms/schema/1.0/person]]>' },

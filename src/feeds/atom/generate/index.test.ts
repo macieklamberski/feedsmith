@@ -1188,6 +1188,9 @@ describe('generate', () => {
                   name: 'jk',
                   uri: 'https://example.com/users/jk',
                   activity: {
+                    id: 'https://example.com/users/jk',
+                    summary: { value: 'Writes about feeds.' },
+                    links: [{ href: 'https://example.com/jk.jpg', rel: 'avatar' }],
                     objectType: 'http://activitystrea.ms/schema/1.0/person',
                   },
                 },
@@ -1220,6 +1223,9 @@ describe('generate', () => {
       <author>
         <name>jk</name>
         <uri>https://example.com/users/jk</uri>
+        <id>https://example.com/users/jk</id>
+        <summary>Writes about feeds.</summary>
+        <link href="https://example.com/jk.jpg" rel="avatar"/>
         <activity:object-type>http://activitystrea.ms/schema/1.0/person</activity:object-type>
       </author>
       <id>https://example.com/users/jk/statuses/101631959188968839</id>

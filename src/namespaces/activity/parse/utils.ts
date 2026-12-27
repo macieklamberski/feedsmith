@@ -1,16 +1,26 @@
 import { isPlainObject, trimObject } from 'trousse'
 import type { DateAny, ParseUtilPartial } from '../../../common/types.js'
-import { parseSingularOf, parseString, retrieveText } from '../../../common/utils.js'
+import { parseArrayOf, parseSingularOf, parseString, retrieveText } from '../../../common/utils.js'
 import type { ParseUtilPartial as AtomParseUtilPartial } from '../../../feeds/atom/common/types.js'
-import { parseEntry as parseAtomEntry } from '../../../feeds/atom/parse/utils.js'
+import {
+  parseEntry as parseAtomEntry,
+  parseLink as parseAtomLink,
+  parseText as parseAtomText,
+} from '../../../feeds/atom/parse/utils.js'
 import type { ActivityNs } from '../common/types.js'
 
-export const retrievePerson: ParseUtilPartial<ActivityNs.Person> = (value) => {
+export const retrievePerson: AtomParseUtilPartial<ActivityNs.Person<DateAny>> = (
+  value,
+  options,
+) => {
   if (!isPlainObject(value)) {
     return
   }
 
   const person = {
+    id: parseSingularOf(value.id, (value) => parseString(retrieveText(value))),
+    summary: parseSingularOf(value.summary, parseAtomText),
+    links: parseArrayOf(value.link, (value) => parseAtomLink(value, options)),
     objectType: parseSingularOf(value['activity:object-type'], (value) =>
       parseString(retrieveText(value)),
     ),
