@@ -469,7 +469,7 @@ export const generateXml = (
 // The zone is a name, an offset right after the time, or an offset later on, as in
 // `Mar 26 06:13:55 2018 -0400`. Date skips a name in brackets, so `15:02 (UTC)` has no zone.
 const zoneRegex =
-  /[\d\s](?:z|utc?|gmt|[ecmp][sd]t)(?![a-z])|:\d{1,2}(?:\.\d+)?\s*(?:[ap]m\s*)?[+-]\d|\s[+-]\d{2}(?:\d{2})?(?!\d)/i
+  /[\d\s](?:z|utc?|gmt|[ecmp][sd]t)(?![a-z])|:\d{1,2}(?:\.\d+)?\s*(?:[ap]m\s*)?[+-]\d|[\s)][+-]\d{1,2}(?::?\d{2})?(?![\d-])/i
 const isoDateRegex = /^\d{4}(?:-\d{2}(?:-\d{2})?)?$/
 
 // Date reads a string that names no zone in the zone of the machine it runs on, except an ISO date

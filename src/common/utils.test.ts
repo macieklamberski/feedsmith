@@ -2442,6 +2442,9 @@ const zonedDates = [
   'Wed, 17 May 2023 07:02:07 PST',
   'Wed May 17 11:02:07 2023 -0400',
   'May 17 15:02:07 2023 GMT',
+  'Wed May 17 11:02:07 2023 -4:00',
+  'Wed May 17 17:02:07 2023 +2',
+  '17 May 2023 11:02:07 (EDT)-0400',
 ]
 
 const midnightDates = ['17 May 2023 0:0:0 GMT', 'Wed, 17 May 2023 GMT', 'Wed, 17 May 2023 Z']
