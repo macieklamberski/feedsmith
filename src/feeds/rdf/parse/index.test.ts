@@ -1748,13 +1748,21 @@ describe('parse', () => {
     expect(parse(value)).toEqual(expected)
   })
 
-  it('should parse RSS-CB 1.1 elements under a prefix other than cb', () => {
+  const cbUris: Array<string> = [
+    'http://www.cbwiki.net/wiki/index.php/Specification_1.2/',
+    'http://www.cbwiki.net/wiki/index.php/Specification_1.1',
+    'http://www.bis.org/rss-cb/1.0/',
+    'http://staging.bis.org/rss-cb/1.0/',
+    'http://www.centralbanks.org/rss-cb/1.1/',
+  ]
+
+  it.each(cbUris)('should parse RSS-CB elements under a prefix other than cb: %s', (uri) => {
     const value = `
       <?xml version="1.0" encoding="UTF-8"?>
       <rdf:RDF
         xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
         xmlns="http://purl.org/rss/1.0/"
-        xmlns:rsscb="http://www.cbwiki.net/wiki/index.php/Specification_1.1"
+        xmlns:rsscb="${uri}"
       >
         <item>
           <title>Monetary policy decision</title>

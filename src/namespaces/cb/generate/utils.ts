@@ -55,7 +55,7 @@ const hasForbiddenReference = (value: string): boolean => {
 }
 
 // A literal carriage return would be normalized away by the reading XML parser (XML §2.11).
-// generateXml can turn `&apos;` into a quote in a single-quoted attribute value, which would end it.
+// generateXml can turn `&apos;` into a quote, which would end a single-quoted attribute value.
 const escapeRawText = (value: string): string => {
   return value.replace(carriageReturnRegex, '&#13;').replace(aposEntityRegex, '&#39;')
 }
