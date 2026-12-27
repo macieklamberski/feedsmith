@@ -244,6 +244,39 @@ describe('parse', () => {
     expect(parse(value)).toEqual(expected)
   })
 
+  it('should keep the items after an unclosed tag in photo elements', () => {
+    const value = `
+      <rss version="2.0" xmlns:photo="http://www.pheed.com/pheed/">
+        <channel>
+          <title>Example Feed</title>
+          <item>
+            <title>Example Item</title>
+            <photo:thumbnail>https://example.com/thumb.jpg<br></photo:thumbnail>
+            <photo:imgsrc>https://example.com/full.jpg<br></photo:imgsrc>
+          </item>
+          <item>
+            <title>Second Item</title>
+          </item>
+        </channel>
+      </rss>
+    `
+    const expected = {
+      title: 'Example Feed',
+      items: [
+        {
+          title: 'Example Item',
+          photo: {
+            thumbnail: 'https://example.com/thumb.jpg<br>',
+            imgsrc: 'https://example.com/full.jpg<br>',
+          },
+        },
+        { title: 'Second Item' },
+      ],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   it('should throw error for invalid input', () => {
     const throwing = () => parse('not a feed')
 
