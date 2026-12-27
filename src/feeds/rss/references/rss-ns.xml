@@ -12,7 +12,7 @@
      xmlns:podcast="https://podcastindex.org/namespace/1.0"
      xmlns:psc="http://podlove.org/simple-chapters"
      xmlns:media="http://search.yahoo.com/mrss/"
-     xmlns:googleplay="https://www.google.com/schemas/play-podcasts/1.0/"
+     xmlns:googleplay="http://www.google.com/schemas/play-podcasts/1.0"
      xmlns:spotify="http://www.spotify.com/ns/rss"
      xmlns:acast="https://schema.acast.com/1.0/"
      xmlns:rawvoice="http://www.rawvoice.com/rawvoiceRssModule/"
@@ -669,7 +669,7 @@
       <podcast:txt purpose="notes">Additional text information about this episode</podcast:txt>
       <podcast:chat server="chat.example.com" protocol="xmpp" accountId="episode@conference.example.com"/>
 
-      <!-- Podlove Simple Chapters: Item Level Tags -->
+      <!-- Podlove Simple Chapters Namespace: Item Level Tags -->
       <psc:chapters>
         <psc:chapter start="00:00:00.000" title="Introduction" href="https://example.com/episode/intro" image="https://example.com/images/intro-chapter.jpg"/>
         <psc:chapter start="00:05:30.000" title="Main Topic Discussion" href="https://example.com/episode/main-topic"/>

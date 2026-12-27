@@ -1,25 +1,21 @@
 import { describe, expect, it } from 'bun:test'
-import { locales } from '../../../common/config.js'
 import { GenerateError } from '../../../common/errors.js'
 import type { DateLike } from '../../../common/types.js'
+import locales from '../../../locales.json' with { type: 'json' }
 import type { RssFeed } from '../common/types.js'
 import { parse } from '../parse/index.js'
 import { generate } from './index.js'
 
 describe('generate', () => {
-  const versions = {
-    '20': '2.0',
-  }
+  const versions = [{ key: '20', label: '2.0' }]
 
-  for (const [key, label] of Object.entries(versions)) {
-    it(`should correctly generate RSS ${label}`, async () => {
-      const reference = `${import.meta.dir}/../references/rss-${key}`
-      const input = await Bun.file(`${reference}.json`).json()
-      const expected = await Bun.file(`${reference}.xml`).text()
+  it.each(versions)('should correctly generate RSS $label', async ({ key }) => {
+    const reference = `${import.meta.dir}/../references/rss-${key}`
+    const value = await Bun.file(`${reference}.json`).json()
+    const expected = await Bun.file(`${reference}.xml`).text()
 
-      expect(generate(input)).toEqual(expected)
-    })
-  }
+    expect(generate(value)).toEqual(expected)
+  })
 
   it.todo('should correctly generate RSS with namespaces', () => {
     // Generate from the references/rss-ns.json fixture and compare against
@@ -58,6 +54,43 @@ describe('generate', () => {
     <item>
       <title>First item</title>
       <atom:id>https://example.com/entry/1</atom:id>
+    </item>
+  </channel>
+</rss>
+`
+
+    expect(generate(value)).toEqual(expected)
+  })
+
+  it('should generate RSS with thr attributes on atom namespace links', () => {
+    const value: RssFeed.Feed<DateLike> = {
+      title: 'Feed with Atom namespace',
+      description: 'Test feed with thr attributes on Atom links',
+      items: [
+        {
+          title: 'First item',
+          atom: {
+            links: [
+              {
+                href: 'https://example.com/entry/1/replies',
+                rel: 'replies',
+                thr: {
+                  count: 2,
+                },
+              },
+            ],
+          },
+        },
+      ],
+    }
+    const expected = `<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:thr="http://purl.org/syndication/thread/1.0">
+  <channel>
+    <title>Feed with Atom namespace</title>
+    <description>Test feed with thr attributes on Atom links</description>
+    <item>
+      <title>First item</title>
+      <atom:link href="https://example.com/entry/1/replies" rel="replies" thr:count="2"/>
     </item>
   </channel>
 </rss>
@@ -408,7 +441,7 @@ describe('generate', () => {
       ],
     }
     const expected = `<?xml version="1.0" encoding="utf-8"?>
-<rss version="2.0" xmlns:googleplay="https://www.google.com/schemas/play-podcasts/1.0/">
+<rss version="2.0" xmlns:googleplay="http://www.google.com/schemas/play-podcasts/1.0">
   <channel>
     <title>Feed with GooglePlay namespace</title>
     <description>Test feed with Google Play Podcasts namespace</description>
@@ -1537,7 +1570,11 @@ describe('generate', () => {
     })
 
     it('should accept feed with all required fields in strict mode', () => {
-      const value = { title: 'Test', link: 'https://example.com', description: 'Desc' }
+      const value = {
+        title: 'Test',
+        link: 'https://example.com',
+        description: 'Desc',
+      }
       const expected = `<?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0">
   <channel>
@@ -1859,7 +1896,7 @@ describe('generate', () => {
       const throwing = () => generate(value)
 
       expect(throwing).toThrowError(GenerateError)
-      expect(throwing).toThrowError(locales.invalidInputRss)
+      expect(throwing).toThrowError(locales.errors.invalidInputRss)
     })
   })
 })

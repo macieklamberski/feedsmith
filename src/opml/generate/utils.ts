@@ -1,4 +1,4 @@
-import { isPlainObject, isPresent, trimObject } from 'trousse'
+import { isPlainObject, isPresent, setKey, trimObject } from 'trousse'
 import type { DateLike } from '../../common/types.js'
 import {
   generateBoolean,
@@ -41,7 +41,7 @@ export const generateOutline: GenerateUtil<Opml.Outline<DateLike>> = (outline, o
         continue
       }
 
-      value[attributeKey] = generatePlainString(outline[attribute] as string)
+      setKey(value, attributeKey, generatePlainString(outline[attribute] as string))
     }
   }
 
