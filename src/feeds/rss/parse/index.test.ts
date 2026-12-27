@@ -1206,7 +1206,53 @@ describe('parse', () => {
       expect(parse(value)).toEqual(expected)
     })
 
-    it('should keep markup inside a creator that declares its own namespace', () => {
+    it('should keep markup inside a contributor that declares its own namespace', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>Blog</title>
+            <item>
+              <title>Post</title>
+              <contributor xmlns="http://purl.org/dc/elements/1.1/">Ada <b>Lovelace</b></contributor>
+              <guid>1</guid>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Blog',
+        items: [
+          { title: 'Post', guid: { value: '1' }, dc: { contributors: ['Ada <b>Lovelace</b>'] } },
+        ],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should keep a closing tag in the CDATA of an element that declares its own namespace', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>Blog</title>
+            <item>
+              <title>Post</title>
+              <encoded xmlns="http://purl.org/rss/1.0/modules/content/"><![CDATA[Write </encoded> last]]></encoded>
+              <guid>1</guid>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Blog',
+        items: [
+          { title: 'Post', guid: { value: '1' }, content: { encoded: 'Write </encoded> last' } },
+        ],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should end the text of a creator at its own closing tag when markup inside never closes', () => {
       const value = `
         <rss version="2.0">
           <channel>
@@ -1221,9 +1267,49 @@ describe('parse', () => {
       `
       const expected = {
         title: 'Blog',
-        items: [
-          { title: 'Post', guid: { value: '1' }, dc: { creators: ['Ada <ada@example.com>'] } },
-        ],
+        items: [{ title: 'Post', dc: { creators: ['Ada <ada@example.com>'] } }],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should read a line break in a creator that declares its own namespace as a newline', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>Blog</title>
+            <item>
+              <title>Post</title>
+              <creator xmlns="http://purl.org/dc/elements/1.1/">Ada\r\nLovelace</creator>
+              <guid>1</guid>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Blog',
+        items: [{ title: 'Post', guid: { value: '1' }, dc: { creators: ['Ada\nLovelace'] } }],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should read a creator that declares its own namespace and holds a dotted capital I', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>Blog</title>
+            <item>
+              <title>Post</title>
+              <creator xmlns="http://purl.org/dc/elements/1.1/">Nisa İrem</creator>
+              <guid>1</guid>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Blog',
+        items: [{ title: 'Post', guid: { value: '1' }, dc: { creators: ['Nisa İrem'] } }],
       }
 
       expect(parse(value)).toEqual(expected)

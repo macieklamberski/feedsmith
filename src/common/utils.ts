@@ -1,5 +1,5 @@
 import { decodeHTMLStrict } from 'entities'
-import type { XMLBuilder } from 'fast-xml-parser'
+import { type XMLBuilder, XMLParser } from 'fast-xml-parser'
 import {
   coerceArray,
   coerceBoolean,
@@ -34,7 +34,7 @@ type NamespaceHooks = {
   transformAttributeName: (name: string) => string
   attributeValueProcessor: (attrName: string, value: unknown) => unknown
   updateTag: (tagName: string) => string
-  addOwnNames: (document: Unreliable) => Unreliable
+  addOwnNames: (document: Unreliable, source: string) => Unreliable
 }
 
 type NamespaceHooksFactory = (document?: string) => NamespaceHooks
@@ -43,6 +43,7 @@ type NamespaceResolverOptions<T extends Record<string, Array<string>>> = {
   namespaceUris: T
   namespacePrefixes: Record<string, string>
   primaryNamespaces?: Array<keyof T>
+  stopNodes?: Array<string>
 }
 
 type GenerateXmlOptions = {
@@ -664,6 +665,27 @@ export const generateNamespaceAttrs = (
 
 const reservedPrefixes = ['xmlns', 'xml']
 const plainNamespaces = ['rss', 'rss2']
+const metaDataSymbol = XMLParser.getMetaDataSymbol() as symbol
+
+const openingTagRegex = /^<([^\s/>]+)(?:[^>"']|"[^"]*"|'[^']*')*>/
+const lineBreakRegex = /\r\n?/g
+
+// The element as a stop node gives it, with the text between its tags as the feed spells it.
+const retrieveRawElement = (element: Unreliable, source: string): Unreliable => {
+  const position = element?.[metaDataSymbol]
+
+  if (!position) {
+    return element
+  }
+
+  const raw = source.slice(position.startIndex, position.endIndex)
+  const [openingTag = '', name = ''] = openingTagRegex.exec(raw) ?? []
+  const closingTag = raw.lastIndexOf(`</${name}`)
+  // `<Creator>` can close as `</creator>`, which the parser accepts.
+  const end = closingTag === -1 ? raw.lastIndexOf('</') : closingTag
+
+  return { ...element, '#text': raw.slice(openingTag.length, end).replace(lineBreakRegex, '\n') }
+}
 
 // Read from right after an `xmlns` token: an optional prefix, then the quoted value. An attribute
 // value cannot hold `<`, so a stray quote never reads past the next tag.
@@ -733,7 +755,7 @@ export const hasNamespaceDeclaration = (document: string, uris: Array<string>): 
 export const createNamespaceResolver = <T extends Record<string, Array<string>>>(
   options: NamespaceResolverOptions<T>,
 ): NamespaceHooksFactory => {
-  const { namespaceUris, namespacePrefixes, primaryNamespaces } = options
+  const { namespaceUris, namespacePrefixes, primaryNamespaces, stopNodes } = options
 
   const exactPrefixes: Record<string, string> = Object.create(null)
   const foldedPrefixes: Record<string, string> = Object.create(null)
@@ -785,7 +807,7 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
     return isPlain ? '' : canonical
   }
 
-  const addPrefixedNames = (element: Unreliable, inheritedPrefix: string) => {
+  const addPrefixedNames = (element: Unreliable, inheritedPrefix: string, source: string) => {
     const prefixed: Record<string, Array<Unreliable>> = {}
 
     for (const name of Object.keys(element)) {
@@ -804,11 +826,14 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
             setKey(prefixed, prefixedName, [])
           }
 
-          prefixed[prefixedName].push(item)
+          // The parser only saw the plain name, which the prefixed stop nodes never match.
+          const isStopNode = stopNodes?.includes(`*.${prefixedName}`)
+
+          prefixed[prefixedName].push(isStopNode ? retrieveRawElement(item, source) : item)
         }
 
         if (isPlainObject(item)) {
-          addPrefixedNames(item, prefix)
+          addPrefixedNames(item, prefix, source)
         }
       }
     }
@@ -1030,11 +1055,11 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
       return canonical ? `${canonical}:${local}` : local
     }
 
-    const addOwnNames = (document: Unreliable): Unreliable => {
+    const addOwnNames = (document: Unreliable, source: string): Unreliable => {
       if (hasOwnNamespace) {
         for (const root of Object.values(document)) {
           if (isPlainObject(root)) {
-            addPrefixedNames(root, '')
+            addPrefixedNames(root, '', source)
           }
         }
       }

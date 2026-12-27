@@ -3481,7 +3481,7 @@ describe('createNamespaceResolver', () => {
         ...namespaceOptions,
       })
 
-      return namespaceOptions.addOwnNames(parser.parse(value))
+      return namespaceOptions.addOwnNames(parser.parse(value), value)
     }
   }
 

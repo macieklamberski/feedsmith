@@ -1,5 +1,5 @@
 import { XMLParser } from 'fast-xml-parser'
-import { namespacePrefixes, namespaceUris, ownNamespaceStopNodes, parserConfig } from './config.js'
+import { namespacePrefixes, namespaceUris, parserConfig } from './config.js'
 import type { Unreliable } from './types.js'
 import { createNamespaceResolver } from './utils.js'
 
@@ -17,40 +17,27 @@ export const createFeedParser = (options: FeedParserOptions): FeedParser => {
     namespaceUris,
     namespacePrefixes,
     primaryNamespaces,
+    stopNodes,
   })
 
   // Replaced per document, so the hooks below always read the declarations of the feed being parsed
   // and nothing survives into the next one.
   let namespaceOptions = createNamespaceOptions()
 
-  const createParser = (stopNodes: Array<string>) => {
-    return new XMLParser({
-      ...parserConfig,
-      stopNodes,
-      transformTagName: (name) => namespaceOptions.transformTagName(name),
-      transformAttributeName: (name) => namespaceOptions.transformAttributeName(name),
-      attributeValueProcessor: (name, value) =>
-        namespaceOptions.attributeValueProcessor(name, value),
-      updateTag: (name) => namespaceOptions.updateTag(name),
-    })
-  }
-
-  const parser = createParser([...stopNodes, ...ownNamespaceStopNodes])
-  const fallbackParser = createParser(stopNodes)
-
-  const parseWith = (parser: XMLParser, value: string): Unreliable => {
-    namespaceOptions = createNamespaceOptions(value)
-
-    return namespaceOptions.addOwnNames(parser.parse(value))
-  }
+  const parser = new XMLParser({
+    ...parserConfig,
+    stopNodes,
+    // addOwnNames reads the text of an element from the source at these positions.
+    captureMetaData: true,
+    transformTagName: (name) => namespaceOptions.transformTagName(name),
+    transformAttributeName: (name) => namespaceOptions.transformAttributeName(name),
+    attributeValueProcessor: (name, value) => namespaceOptions.attributeValueProcessor(name, value),
+    updateTag: (name) => namespaceOptions.updateTag(name),
+  })
 
   return (value) => {
-    try {
-      return parseWith(parser, value)
-    } catch {
-      // A stop node only closes on a tag in the letter case it opened in, so the parser rejects a
-      // feed that has none. Without the extra ones, `<Creator xmlns="...dc">Ada</creator>` parses.
-      return parseWith(fallbackParser, value)
-    }
+    namespaceOptions = createNamespaceOptions(value)
+
+    return namespaceOptions.addOwnNames(parser.parse(value), value)
   }
 }
