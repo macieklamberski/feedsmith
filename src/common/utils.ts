@@ -680,8 +680,8 @@ export const hasNamespaceDeclaration = (document: string, uris: Array<string>): 
 // right away. The one exception is an element that declares its own prefix: its name arrives before
 // its attributes, so updateTag renames it once more after they are read.
 //
-// A default `xmlns` renames nothing, on the root or below it. Feeds that put another namespace's URI
-// there still mean plain RSS, Atom or RDF, and renaming their elements would lose every one.
+// A default `xmlns` renames nothing, on the root or below it. A feed with another namespace's URI
+// there still means plain RSS, Atom or RDF, and renaming its elements would lose every one.
 //
 // The map is flat and first-wins: real feeds declare namespaces once, on the root, and re-binding a
 // prefix deeper in a document has no observed usage. Add scope tracking if such feeds ever appear.
