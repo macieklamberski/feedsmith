@@ -141,12 +141,30 @@ describe('parseCategory', () => {
     expect(parseCategory(value)).toEqual(expected)
   })
 
+  it('should parse text from a plain string', () => {
+    const value = 'Society &amp; Culture'
+    const expected = { text: 'Society & Culture' }
+
+    expect(parseCategory(value)).toEqual(expected)
+  })
+
+  it('should parse text with a nested category', () => {
+    const value = {
+      '#text': 'Leisure',
+      'itunes:category': 'Video Games',
+    }
+    const expected = {
+      text: 'Leisure',
+      categories: [{ text: 'Video Games' }],
+    }
+
+    expect(parseCategory(value)).toEqual(expected)
+  })
+
   it('should return undefined for non-object input', () => {
-    expect(parseCategory('not an object')).toBeUndefined()
     expect(parseCategory(undefined)).toBeUndefined()
     expect(parseCategory(null)).toBeUndefined()
     expect(parseCategory([])).toBeUndefined()
-    expect(parseCategory(123)).toBeUndefined()
   })
 })
 

@@ -60,6 +60,42 @@ export const retrieveText = (value: Unreliable): Unreliable => {
   return value?.['#text'] ?? value
 }
 
+// Whitespace and markup are refused, so a caption behind the address does not pass as part of it.
+const httpAddressRegex = /^https?:\/\/[^\s<>]+$/i
+// Markup always closes an element, which `Vec<T>` and `Jane <jane@example.com>` do not.
+const markupRegex = /<\/[a-z]|\/>/i
+
+export const parseHttpAddress: ParseUtilExact<string> = (value) => {
+  const address = parseString(value)
+
+  if (address && httpAddressRegex.test(address)) {
+    return address
+  }
+}
+
+// Some generators write the value of an element's main attribute as its text. Text that wraps other
+// elements arrives as raw markup, which is no value.
+export const retrieveAttributeOrText = <T>(
+  value: Unreliable,
+  attribute: string,
+  parse: ParseUtilExact<T>,
+  parseText: ParseUtilExact<T> = parse,
+): T | undefined => {
+  const parsed = parse(value?.[attribute])
+
+  if (isPresent(parsed)) {
+    return parsed
+  }
+
+  const text = retrieveText(value)
+
+  if (isString(text) && markupRegex.test(text)) {
+    return
+  }
+
+  return parseText(text)
+}
+
 export const retrieveRdfResourceOrText = <T>(
   value: Unreliable,
   parse: (value: Unreliable) => T | undefined,

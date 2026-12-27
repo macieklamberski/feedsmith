@@ -85,8 +85,14 @@ describe('parseInReplyTo', () => {
     expect(parseInReplyTo(value)).toBeUndefined()
   })
 
+  it('should parse ref from text', () => {
+    const value = 'tag:example.com,2005:1'
+    const expected = { ref: 'tag:example.com,2005:1' }
+
+    expect(parseInReplyTo(value)).toEqual(expected)
+  })
+
   it('should return undefined for unsupported input', () => {
-    expect(parseInReplyTo('not an object')).toBeUndefined()
     expect(parseInReplyTo(undefined)).toBeUndefined()
     expect(parseInReplyTo(null)).toBeUndefined()
     expect(parseInReplyTo([])).toBeUndefined()

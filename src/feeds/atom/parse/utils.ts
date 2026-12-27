@@ -1,6 +1,6 @@
 import { XMLParser } from 'fast-xml-parser'
 import { isNonEmptyString, isPlainObject, isString, parseUrl, trimObject } from 'trousse'
-import type { DateAny, Unreliable } from '../../../common/types.js'
+import type { DateAny, ParseUtilExact, Unreliable } from '../../../common/types.js'
 import {
   detectNamespaces,
   parseArrayOf,
@@ -9,6 +9,7 @@ import {
   parseSingularOf,
   parseString,
   parseVerbatimString,
+  retrieveAttributeOrText,
   retrieveText,
 } from '../../../common/utils.js'
 import { retrieveFeed as retrieveAdminFeed } from '../../../namespaces/admin/parse/utils.js'
@@ -60,6 +61,9 @@ import {
 import type { AtomFeed, ParseUtilPartial } from '../common/types.js'
 
 type NamespaceGetter = (key: string) => Unreliable
+
+const whitespaceRegex = /\s/
+const httpSchemeRegex = /^https?:\/\//i
 
 export const createNamespaceGetter = (
   value: Record<string, Unreliable>,
@@ -352,19 +356,27 @@ export const parseContent: ParseUtilPartial<AtomFeed.Content> = (value) => {
   return trimObject(content)
 }
 
-export const parseLink: ParseUtilPartial<AtomFeed.Link<DateAny>> = (value, options) => {
-  if (!isPlainObject(value)) {
-    return
-  }
+// Link text can be a relative address, so only text with a space that does not start as an address
+// is refused, such as a caption or a template the site never rendered.
+const parseLinkText: ParseUtilExact<string> = (value) => {
+  const text = parseString(value)
 
+  if (text && (!whitespaceRegex.test(text) || httpSchemeRegex.test(text))) {
+    return text
+  }
+}
+
+export const parseLink: ParseUtilPartial<AtomFeed.Link<DateAny>> = (value, options) => {
   const namespaces = detectNamespaces(value)
+  // Text beside other attributes, such as `<link rel="self">What's new.html</link>`, is an address.
+  const parseText = isPlainObject(value) ? parseString : parseLinkText
   const link = {
-    href: parseString(value['@href']) ?? parseString(retrieveText(value)),
-    rel: parseString(value['@rel']),
-    type: parseString(value['@type']),
-    hreflang: parseString(value['@hreflang']),
-    title: parseString(value['@title']),
-    length: parseNumber(value['@length']),
+    href: retrieveAttributeOrText(value, '@href', parseString, parseText),
+    rel: parseString(value?.['@rel']),
+    type: parseString(value?.['@type']),
+    hreflang: parseString(value?.['@hreflang']),
+    title: parseString(value?.['@title']),
+    length: parseNumber(value?.['@length']),
     thr: namespaces.has('thr') ? retrieveThrLink(value, options) : undefined,
   }
 
@@ -401,14 +413,10 @@ export const parsePerson: ParseUtilPartial<AtomFeed.Person> = (value, options) =
 }
 
 export const parseCategory: ParseUtilPartial<AtomFeed.Category> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const category = {
-    term: parseString(value['@term']),
-    scheme: parseString(value['@scheme']),
-    label: parseString(value['@label']),
+    term: retrieveAttributeOrText(value, '@term', parseString),
+    scheme: parseString(value?.['@scheme']),
+    label: parseString(value?.['@label']),
   }
 
   return trimObject(category)

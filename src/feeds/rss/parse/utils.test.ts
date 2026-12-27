@@ -1589,6 +1589,26 @@ describe('parseEnclosure', () => {
     expect(parseEnclosure(value)).toBeUndefined()
   })
 
+  it('should parse url from text', () => {
+    const value = 'https://example.com/audio.mp3'
+    const expected = { url: 'https://example.com/audio.mp3' }
+
+    expect(parseEnclosure(value)).toEqual(expected)
+  })
+
+  it('should fall back to text when url is missing', () => {
+    const value = {
+      '#text': 'https://example.com/audio.mp3',
+      '@type': 'audio/mpeg',
+    }
+    const expected = {
+      url: 'https://example.com/audio.mp3',
+      type: 'audio/mpeg',
+    }
+
+    expect(parseEnclosure(value)).toEqual(expected)
+  })
+
   it('should return undefined for non-object input', () => {
     expect(parseEnclosure('not an object')).toBeUndefined()
     expect(parseEnclosure(undefined)).toBeUndefined()

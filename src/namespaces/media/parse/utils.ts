@@ -5,9 +5,11 @@ import {
   parseArrayOf,
   parseBoolean,
   parseCsvOf,
+  parseHttpAddress,
   parseNumber,
   parseSingularOf,
   parseString,
+  retrieveAttributeOrText,
   retrieveText,
 } from '../../../common/utils.js'
 import type { MediaNs } from '../common/types.js'
@@ -55,15 +57,11 @@ export const parseTitleOrDescription: ParseUtilPartial<MediaNs.TitleOrDescriptio
 }
 
 export const parseThumbnail: ParseUtilPartial<MediaNs.Thumbnail> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const thumbnail = {
-    url: parseString(value['@url']),
-    height: parseNumber(value['@height']),
-    width: parseNumber(value['@width']),
-    time: parseString(value['@time']),
+    url: retrieveAttributeOrText(value, '@url', parseString, parseHttpAddress),
+    height: parseNumber(value?.['@height']),
+    width: parseNumber(value?.['@width']),
+    time: parseString(value?.['@time']),
   }
 
   return trimObject(thumbnail)
@@ -89,14 +87,10 @@ export const parseHash: ParseUtilPartial<MediaNs.Hash> = (value) => {
 }
 
 export const parsePlayer: ParseUtilPartial<MediaNs.Player> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const player = {
-    url: parseString(value['@url']),
-    height: parseNumber(value['@height']),
-    width: parseNumber(value['@width']),
+    url: retrieveAttributeOrText(value, '@url', parseString, parseHttpAddress),
+    height: parseNumber(value?.['@height']),
+    width: parseNumber(value?.['@width']),
   }
 
   return trimObject(player)
@@ -162,15 +156,11 @@ export const parseCommunity: ParseUtilPartial<MediaNs.Community> = (value) => {
 }
 
 export const parseStarRating: ParseUtilPartial<MediaNs.StarRating> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const starRating = {
-    average: parseNumber(value['@average']),
-    count: parseNumber(value['@count']),
-    min: parseNumber(value['@min']),
-    max: parseNumber(value['@max']),
+    average: retrieveAttributeOrText(value, '@average', parseNumber),
+    count: parseNumber(value?.['@count']),
+    min: parseNumber(value?.['@min']),
+    max: parseNumber(value?.['@max']),
   }
 
   return trimObject(starRating)
@@ -205,15 +195,11 @@ export const parseComments: ParseUtilPartial<Array<string>> = (value) => {
 }
 
 export const parseEmbed: ParseUtilPartial<MediaNs.Embed> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const embed = {
-    url: parseString(value['@url']),
-    width: parseNumber(value['@width']),
-    height: parseNumber(value['@height']),
-    params: parseArrayOf(value['media:param'], parseParam),
+    url: retrieveAttributeOrText(value, '@url', parseString, parseHttpAddress),
+    width: parseNumber(value?.['@width']),
+    height: parseNumber(value?.['@height']),
+    params: parseArrayOf(value?.['media:param'], parseParam),
   }
 
   return trimObject(embed)
@@ -241,13 +227,9 @@ export const parseBackLinks: ParseUtilPartial<Array<string>> = (value) => {
 }
 
 export const parseStatus: ParseUtilPartial<MediaNs.Status> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const status = {
-    state: parseString(value['@state']),
-    reason: parseString(value['@reason']),
+    state: retrieveAttributeOrText(value, '@state', parseString),
+    reason: parseString(value?.['@reason']),
   }
 
   return trimObject(status)
@@ -279,27 +261,19 @@ export const parseLicense: ParseUtilPartial<MediaNs.License> = (value) => {
 }
 
 export const parseSubTitle: ParseUtilPartial<MediaNs.SubTitle> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const subTitle = {
-    type: parseString(value['@type']),
-    lang: parseString(value['@lang']),
-    href: parseString(value['@href']),
+    type: parseString(value?.['@type']),
+    lang: parseString(value?.['@lang']),
+    href: retrieveAttributeOrText(value, '@href', parseString, parseHttpAddress),
   }
 
   return trimObject(subTitle)
 }
 
 export const parsePeerLink: ParseUtilPartial<MediaNs.PeerLink> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const peerLink = {
-    type: parseString(value['@type']),
-    href: parseString(value['@href']),
+    type: parseString(value?.['@type']),
+    href: retrieveAttributeOrText(value, '@href', parseString, parseHttpAddress),
   }
 
   return trimObject(peerLink)
@@ -391,25 +365,21 @@ export const retrieveCommonElements: ParseUtilPartial<MediaNs.CommonElements> = 
 }
 
 export const parseContent: ParseUtilPartial<MediaNs.Content> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const content = {
-    url: parseString(value['@url']),
-    fileSize: parseNumber(value['@filesize']),
-    type: parseString(value['@type']),
-    medium: parseString(value['@medium']),
-    isDefault: parseBoolean(value['@isdefault']),
-    expression: parseString(value['@expression']),
-    bitrate: parseNumber(value['@bitrate']),
-    framerate: parseNumber(value['@framerate']),
-    samplingrate: parseNumber(value['@samplingrate']),
-    channels: parseNumber(value['@channels']),
-    duration: parseNumber(value['@duration']),
-    height: parseNumber(value['@height']),
-    width: parseNumber(value['@width']),
-    lang: parseString(value['@lang']),
+    url: retrieveAttributeOrText(value, '@url', parseString, parseHttpAddress),
+    fileSize: parseNumber(value?.['@filesize']),
+    type: parseString(value?.['@type']),
+    medium: parseString(value?.['@medium']),
+    isDefault: parseBoolean(value?.['@isdefault']),
+    expression: parseString(value?.['@expression']),
+    bitrate: parseNumber(value?.['@bitrate']),
+    framerate: parseNumber(value?.['@framerate']),
+    samplingrate: parseNumber(value?.['@samplingrate']),
+    channels: parseNumber(value?.['@channels']),
+    duration: parseNumber(value?.['@duration']),
+    height: parseNumber(value?.['@height']),
+    width: parseNumber(value?.['@width']),
+    lang: parseString(value?.['@lang']),
     ...retrieveCommonElements(value),
   }
 

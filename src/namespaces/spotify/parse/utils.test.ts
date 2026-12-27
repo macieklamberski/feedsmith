@@ -55,11 +55,17 @@ describe('parseLimit', () => {
     expect(parseLimit(value)).toBeUndefined()
   })
 
+  it('should parse recentCount from text', () => {
+    const value = '10'
+    const expected = { recentCount: 10 }
+
+    expect(parseLimit(value)).toEqual(expected)
+  })
+
   it('should return undefined for non-object input', () => {
     expect(parseLimit(null)).toBeUndefined()
     expect(parseLimit(undefined)).toBeUndefined()
     expect(parseLimit('string')).toBeUndefined()
-    expect(parseLimit(123)).toBeUndefined()
   })
 })
 
@@ -89,10 +95,16 @@ describe('parsePartner', () => {
     expect(parsePartner(value)).toBeUndefined()
   })
 
+  it('should parse id from text', () => {
+    const value = 'example-partner'
+    const expected = { id: 'example-partner' }
+
+    expect(parsePartner(value)).toEqual(expected)
+  })
+
   it('should return undefined for non-object input', () => {
     expect(parsePartner(null)).toBeUndefined()
     expect(parsePartner(undefined)).toBeUndefined()
-    expect(parsePartner('string')).toBeUndefined()
   })
 })
 
@@ -145,6 +157,13 @@ describe('parseSandbox', () => {
     const value = {}
 
     expect(parseSandbox(value)).toBeUndefined()
+  })
+
+  it('should parse enabled from text', () => {
+    const value = 'true'
+    const expected = { enabled: true }
+
+    expect(parseSandbox(value)).toEqual(expected)
   })
 
   it('should return undefined for non-object input', () => {
@@ -233,6 +252,13 @@ describe('parseEntitlement', () => {
     }
 
     expect(parseEntitlement(value)).toBeUndefined()
+  })
+
+  it('should parse name from text', () => {
+    const value = 'premium'
+    const expected = { name: 'premium' }
+
+    expect(parseEntitlement(value)).toEqual(expected)
   })
 
   it('should return undefined for non-object input', () => {

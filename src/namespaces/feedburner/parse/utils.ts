@@ -1,6 +1,12 @@
 import { isPlainObject, trimObject } from 'trousse'
 import type { ParseUtilPartial } from '../../../common/types.js'
-import { parseArrayOf, parseSingularOf, parseString, retrieveText } from '../../../common/utils.js'
+import {
+  parseArrayOf,
+  parseSingularOf,
+  parseString,
+  retrieveAttributeOrText,
+  retrieveText,
+} from '../../../common/utils.js'
 import type { FeedBurnerNs } from '../common/types.js'
 
 export const parseFeedFlare: ParseUtilPartial<FeedBurnerNs.FeedFlare> = (value) => {
@@ -43,7 +49,9 @@ export const retrieveFeed: ParseUtilPartial<FeedBurnerNs.Feed> = (value) => {
   }
 
   const feed = {
-    info: parseSingularOf(value['feedburner:info'], (value) => parseString(value?.['@uri'])),
+    info: parseSingularOf(value['feedburner:info'], (value) =>
+      retrieveAttributeOrText(value, '@uri', parseString),
+    ),
     feedFlares: parseArrayOf(value['feedburner:feedflare'], parseFeedFlare),
     browserFriendly: parseSingularOf(value['feedburner:browserfriendly'], (value) =>
       parseString(retrieveText(value)),

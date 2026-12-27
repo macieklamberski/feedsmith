@@ -5,28 +5,21 @@ import {
   parseNumber,
   parseSingularOf,
   parseString,
+  retrieveAttributeOrText,
   retrieveText,
 } from '../../../common/utils.js'
 import type { SpotifyNs } from '../common/types.js'
 
 export const parseLimit: ParseUtilPartial<SpotifyNs.Limit> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const limit = {
-    recentCount: parseNumber(value['@recentcount']),
+    recentCount: retrieveAttributeOrText(value, '@recentcount', parseNumber),
   }
 
   return trimObject(limit)
 }
 
 export const parsePartner: ParseUtilPartial<SpotifyNs.Partner> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
-  const id = parseString(value['@id'])
+  const id = retrieveAttributeOrText(value, '@id', parseString)
 
   if (!id) {
     return
@@ -36,11 +29,7 @@ export const parsePartner: ParseUtilPartial<SpotifyNs.Partner> = (value) => {
 }
 
 export const parseSandbox: ParseUtilPartial<SpotifyNs.Sandbox> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
-  const enabled = parseBoolean(value['@enabled'])
+  const enabled = retrieveAttributeOrText(value, '@enabled', parseBoolean)
 
   if (enabled === undefined) {
     return
@@ -63,11 +52,7 @@ export const parseFeedAccess: ParseUtilPartial<SpotifyNs.FeedAccess> = (value) =
 }
 
 export const parseEntitlement: ParseUtilPartial<SpotifyNs.Entitlement> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
-  const name = parseString(value['@name'])
+  const name = retrieveAttributeOrText(value, '@name', parseString)
 
   if (!name) {
     return

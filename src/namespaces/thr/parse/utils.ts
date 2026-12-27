@@ -6,20 +6,17 @@ import {
   parseNumber,
   parseSingularOf,
   parseString,
+  retrieveAttributeOrText,
   retrieveText,
 } from '../../../common/utils.js'
 import type { ThrNs } from '../common/types.js'
 
 export const parseInReplyTo: ParseUtilPartial<ThrNs.InReplyTo> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const inReplyTo = {
-    ref: parseString(value['@ref']),
-    href: parseString(value['@href']),
-    type: parseString(value['@type']),
-    source: parseString(value['@source']),
+    ref: retrieveAttributeOrText(value, '@ref', parseString),
+    href: parseString(value?.['@href']),
+    type: parseString(value?.['@type']),
+    source: parseString(value?.['@source']),
   }
 
   return trimObject(inReplyTo)

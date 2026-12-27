@@ -5,10 +5,12 @@ import {
   parseArrayOf,
   parseBoolean,
   parseDate,
+  parseHttpAddress,
   parseNumber,
   parseSingular,
   parseSingularOf,
   parseString,
+  retrieveAttributeOrText,
   retrieveText,
 } from '../../../common/utils.js'
 import {
@@ -402,14 +404,10 @@ export const parseSkipDays: ParseUtilPartial<Array<string>> = (value) => {
 }
 
 export const parseEnclosure: ParseUtilPartial<RssFeed.Enclosure> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const enclosure = {
-    url: parseString(value['@url']),
-    length: parseNumber(value['@length']),
-    type: parseString(value['@type']),
+    url: retrieveAttributeOrText(value, '@url', parseString, parseHttpAddress),
+    length: parseNumber(value?.['@length']),
+    type: parseString(value?.['@type']),
   }
 
   return trimObject(enclosure)
