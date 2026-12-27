@@ -2291,8 +2291,26 @@ describe('parse', () => {
         expect(parse(value)).toEqual(expected)
       })
 
-      // An unrecognized default namespace on the root leaves every unprefixed element
-      // where it is; only a default namespace matching a known URI renames them.
+      it('should read the channel and items when the root default is the Atom namespace', () => {
+        const value = `
+          <?xml version="1.0" encoding="UTF-8"?>
+          <rss xmlns="http://www.w3.org/2005/Atom" version="2.0">
+            <channel>
+              <title>Test</title>
+              <item>
+                <title>Post</title>
+              </item>
+            </channel>
+          </rss>
+        `
+        const expected = {
+          title: 'Test',
+          items: [{ title: 'Post' }],
+        }
+
+        expect(parse(value)).toEqual(expected)
+      })
+
       it('should handle unrecognized default namespace on the RSS root', () => {
         const value = `
           <?xml version="1.0" encoding="UTF-8"?>

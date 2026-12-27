@@ -3404,19 +3404,17 @@ describe('createNamespaceResolver', () => {
     expect(value).toEqual(expected)
   })
 
-  it('should prefix unprefixed elements under a recognized default namespace', () => {
+  // Real feeds put another namespace's URI in the root's default and still write plain RSS or Atom.
+  it('should keep unprefixed names under a recognized default namespace on the root', () => {
     const parse = createParser()
-    const value = parse('<box xmlns="http://search.yahoo.com/mrss/"><title>T</title></box>')
+    const value = parse('<rss xmlns="http://search.yahoo.com/mrss/"><title>T</title></rss>')
     const expected = {
-      'media:box': { '@xmlns': 'http://search.yahoo.com/mrss/', 'media:title': 'T' },
+      rss: { '@xmlns': 'http://search.yahoo.com/mrss/', title: 'T' },
     }
 
     expect(value).toEqual(expected)
   })
 
-  // A default namespace declared below the root scopes to its own subtree, which the
-  // parser gives no way to track; honoring it document wide would rename every later
-  // element and drop the entries that follow.
   it('should ignore a default namespace declared below the root', () => {
     const parse = createParser()
     const value = parse(
