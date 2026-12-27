@@ -20,7 +20,7 @@ export namespace CcNs {
     requires?: Array<string>
     prohibits?: Array<string>
     jurisdiction?: string
-    legalcode?: string
+    legalcode?: Array<string>
     deprecatedOn?: string
   }
 

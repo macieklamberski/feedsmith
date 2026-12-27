@@ -197,7 +197,7 @@ describe('parseLicense', () => {
       ],
       prohibits: ['http://creativecommons.org/ns#CommercialUse'],
       jurisdiction: 'http://creativecommons.org/international/us/',
-      legalcode: 'https://creativecommons.org/licenses/by-nc/4.0/legalcode',
+      legalcode: ['https://creativecommons.org/licenses/by-nc/4.0/legalcode'],
       deprecatedOn: '2023-01-01',
     }
 
@@ -212,6 +212,23 @@ describe('parseLicense', () => {
     const expected = {
       about: 'https://creativecommons.org/licenses/by/4.0/',
       permits: ['http://creativecommons.org/ns#Reproduction'],
+    }
+
+    expect(parseLicense(value)).toEqual(expected)
+  })
+
+  it('should parse repeated legalcode', () => {
+    const value = {
+      'cc:legalcode': [
+        { '@resource': 'http://creativecommons.org/licenses/by/4.0/legalcode.ar' },
+        { '@resource': 'http://creativecommons.org/licenses/by/4.0/legalcode.cs' },
+      ],
+    }
+    const expected = {
+      legalcode: [
+        'http://creativecommons.org/licenses/by/4.0/legalcode.ar',
+        'http://creativecommons.org/licenses/by/4.0/legalcode.cs',
+      ],
     }
 
     expect(parseLicense(value)).toEqual(expected)

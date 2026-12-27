@@ -71,7 +71,7 @@ export const parseLicense: ParseUtilPartial<CcNs.License> = (value) => {
     jurisdiction: parseSingularOf(value['cc:jurisdiction'], (value) =>
       retrieveRdfResourceOrText(value, parseString),
     ),
-    legalcode: parseSingularOf(value['cc:legalcode'], (value) =>
+    legalcode: parseArrayOf(value['cc:legalcode'], (value) =>
       retrieveRdfResourceOrText(value, parseString),
     ),
     deprecatedOn: parseSingularOf(value['cc:deprecatedon'], (value) =>

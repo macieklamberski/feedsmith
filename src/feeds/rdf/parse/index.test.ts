@@ -1597,6 +1597,76 @@ describe('parse', () => {
     expect(parse(value)).toEqual(expected)
   })
 
+  it('should keep markup in cc:license on the channel, image and items', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <rdf:RDF
+        xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+        xmlns="http://purl.org/rss/1.0/"
+        xmlns:cc="http://web.resource.org/cc/"
+      >
+        <channel>
+          <title>Feed with markup in cc:license</title>
+          <cc:license>Channel <b>license</b></cc:license>
+        </channel>
+        <image>
+          <title>Image title</title>
+          <cc:license>Image <b>license</b></cc:license>
+        </image>
+        <item>
+          <title>Item title</title>
+          <cc:license>Item <b>license</b></cc:license>
+        </item>
+      </rdf:RDF>
+    `
+    const expected = {
+      title: 'Feed with markup in cc:license',
+      cc: { license: 'Channel <b>license</b>' },
+      image: {
+        title: 'Image title',
+        cc: { license: 'Image <b>license</b>' },
+      },
+      items: [
+        {
+          title: 'Item title',
+          cc: { license: 'Item <b>license</b>' },
+        },
+      ],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
+  it('should keep markup in cc:license on items nested in the channel', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <rdf:RDF
+        xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+        xmlns="http://purl.org/rss/1.0/"
+        xmlns:cc="http://web.resource.org/cc/"
+      >
+        <channel>
+          <title>Feed with nested items</title>
+          <item>
+            <title>Item title</title>
+            <cc:license>Item <b>license</b></cc:license>
+          </item>
+        </channel>
+      </rdf:RDF>
+    `
+    const expected = {
+      title: 'Feed with nested items',
+      items: [
+        {
+          title: 'Item title',
+          cc: { license: 'Item <b>license</b>' },
+        },
+      ],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   it('should parse RDF with wfw namespace', () => {
     const value = `
       <?xml version="1.0" encoding="UTF-8"?>

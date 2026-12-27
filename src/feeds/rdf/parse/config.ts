@@ -7,9 +7,8 @@ export const stopNodes = [
   // Tag names are lowercased, so `*.cc:license` would also stop at the root cc:License and keep
   // its cc:permits and cc:requires children as raw text.
   ...namespaceStopNodes.filter((stopNode) => stopNode !== '*.cc:license'),
-  'rdf.channel.cc:license',
-  'rdf.image.cc:license',
-  'rdf.item.cc:license',
+  'rdf.*.cc:license',
+  'rdf.channel.*.cc:license',
   'rdf.channel.title',
   'rdf.channel.link',
   'rdf.channel.description',
