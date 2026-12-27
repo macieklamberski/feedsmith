@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import {
   generateEvent,
   generateExchangeRate,
+  generateFeed,
   generateInterestRate,
   generateItem,
   generateNews,
@@ -878,5 +879,28 @@ describe('generateItem', () => {
     expect(generateItem(undefined)).toBeUndefined()
     // @ts-expect-error: This is for testing purposes.
     expect(generateItem(null)).toBeUndefined()
+  })
+})
+
+describe('generateFeed', () => {
+  it('should write custom child XML raw', () => {
+    const value = {
+      custom: '<contact>Paul Roberts</contact>',
+    }
+    const expected = {
+      'cb:custom': '<contact>Paul Roberts</contact>\n',
+    }
+
+    expect(generateFeed(value)).toEqual(expected)
+  })
+
+  it('should return undefined for empty object', () => {
+    expect(generateFeed({})).toBeUndefined()
+  })
+
+  it('should return undefined for non-object inputs', () => {
+    // @ts-expect-error: This is for testing purposes.
+    expect(generateFeed('string')).toBeUndefined()
+    expect(generateFeed(undefined)).toBeUndefined()
   })
 })

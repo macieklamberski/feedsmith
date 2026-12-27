@@ -184,6 +184,11 @@ export namespace CbNs {
     TStrict
   >
 
+  export type Feed = {
+    /** @deprecated RSS-CB 1.0 syntax. RSS-CB 1.1 and 1.2 define custom on an item only. */
+    custom?: string
+  }
+
   export type Item<TDate, TStrict extends boolean = false> = {
     event?: Event<TDate, TStrict>
     news?: News<TDate, TStrict>

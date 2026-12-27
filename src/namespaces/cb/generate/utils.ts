@@ -399,6 +399,18 @@ export const generateStatistics: GenerateUtil<CbNs.Statistics> = (statistics) =>
   return trimObject(value)
 }
 
+export const generateFeed: GenerateUtil<CbNs.Feed> = (feed) => {
+  if (!isPlainObject(feed)) {
+    return
+  }
+
+  const value = {
+    'cb:custom': generateRawXml(feed.custom),
+  }
+
+  return trimObject(value)
+}
+
 export const generateItem: GenerateUtil<CbNs.Item<DateLike>> = (item) => {
   if (!isPlainObject(item)) {
     return

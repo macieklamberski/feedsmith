@@ -97,6 +97,7 @@ export namespace RdfFeed {
       feedburner?: FeedBurnerNs.Feed<TStrict>
       opensearch?: OpenSearchNs.Feed<TStrict>
       prism?: PrismNs.ItemOrFeed<TDate>
+      cb?: CbNs.Feed
       cc?: CcNs.ItemOrFeed
       admin?: AdminNs.Feed
       geo?: GeoNs.ItemOrFeed

@@ -17,6 +17,7 @@ import {
   parseTransaction,
   parseValue,
   retrieveApplication,
+  retrieveFeed,
   retrieveItem,
 } from './utils.js'
 
@@ -1370,5 +1371,28 @@ describe('retrieveItem', () => {
     expect(retrieveItem(undefined)).toBeUndefined()
     expect(retrieveItem(null)).toBeUndefined()
     expect(retrieveItem([])).toBeUndefined()
+  })
+})
+
+describe('retrieveFeed', () => {
+  it('should parse custom child XML as a raw string', () => {
+    const value = {
+      'cb:custom': { '#text': '<contact>Paul Roberts &amp; team</contact>' },
+    }
+    const expected = {
+      custom: '<contact>Paul Roberts &amp; team</contact>',
+    }
+
+    expect(retrieveFeed(value)).toEqual(expected)
+  })
+
+  it('should return undefined for empty object', () => {
+    expect(retrieveFeed({})).toBeUndefined()
+  })
+
+  it('should return undefined for non-object inputs', () => {
+    expect(retrieveFeed(null)).toBeUndefined()
+    expect(retrieveFeed(undefined)).toBeUndefined()
+    expect(retrieveFeed('string')).toBeUndefined()
   })
 })

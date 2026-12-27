@@ -18,6 +18,10 @@ import {
 } from '../../../common/utils.js'
 import type { CbNs } from '../common/types.js'
 
+const parseCustom: ParseUtilPartial<string> = (value) => {
+  return parseVerbatimString(retrieveText(value))
+}
+
 export const parseResource: ParseUtilPartial<CbNs.Resource> = (value) => {
   if (!isPlainObject(value)) {
     return
@@ -445,6 +449,18 @@ export const retrieveApplication = <R>(
   return parseFlat(value)
 }
 
+export const retrieveFeed: ParseUtilPartial<CbNs.Feed> = (value) => {
+  if (!isPlainObject(value)) {
+    return
+  }
+
+  const feed = {
+    custom: parseSingularOf(value['cb:custom'], parseCustom),
+  }
+
+  return trimObject(feed)
+}
+
 export const retrieveItem: ParseUtilPartial<CbNs.Item<DateAny>, ParseMainOptions<DateAny>> = (
   value,
   options,
@@ -459,9 +475,7 @@ export const retrieveItem: ParseUtilPartial<CbNs.Item<DateAny>, ParseMainOptions
     paper: retrieveApplication(value, 'paper', (value) => parsePaper(value, options)),
     speech: retrieveApplication(value, 'speech', (value) => parseSpeech(value, options)),
     statistics: retrieveApplication(value, 'statistics', parseStatistics, parseLegacyStatistics),
-    custom: parseSingularOf(value['cb:custom'], (value) =>
-      parseVerbatimString(retrieveText(value)),
-    ),
+    custom: parseSingularOf(value['cb:custom'], parseCustom),
   }
 
   return trimObject(item)

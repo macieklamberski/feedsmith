@@ -1647,6 +1647,28 @@ describe('generate', () => {
       expect(generate(value, { strict: true })).toEqual(expected)
     })
 
+    it('should generate cb:custom on the channel', () => {
+      const value = {
+        title: 'Test',
+        link: 'https://example.com',
+        description: 'Desc',
+        cb: { custom: '<contact>Paul Roberts</contact>' },
+      }
+      const expected = `<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:cb="http://www.cbwiki.net/wiki/index.php/Specification_1.2/">
+  <channel>
+    <title>Test</title>
+    <link>https://example.com</link>
+    <description>Desc</description>
+    <cb:custom><contact>Paul Roberts</contact>
+</cb:custom>
+  </channel>
+</rss>
+`
+
+      expect(generate(value, { strict: true })).toEqual(expected)
+    })
+
     it('should require the cb fields the specification requires in strict mode', () => {
       const value = {
         title: 'Test',

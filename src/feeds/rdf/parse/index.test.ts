@@ -135,6 +135,32 @@ describe('parse', () => {
     expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
   })
 
+  it('should parse cb:custom on the channel', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <rdf:RDF
+        xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+        xmlns="http://purl.org/rss/1.0/"
+        xmlns:cb="http://www.bis.org/rss-cb/1.0/"
+      >
+        <channel>
+          <title>Example Bank</title>
+          <link>https://example.com</link>
+          <description>News</description>
+          <cb:custom><contact>Paul Roberts</contact></cb:custom>
+        </channel>
+      </rdf:RDF>
+    `
+    const expected = {
+      title: 'Example Bank',
+      link: 'https://example.com',
+      description: 'News',
+      cb: { custom: '<contact>Paul Roberts</contact>' },
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   describe('error types', () => {
     it('should throw DetectError for non-feed input', () => {
       const throwing = () => parse('not a feed')
