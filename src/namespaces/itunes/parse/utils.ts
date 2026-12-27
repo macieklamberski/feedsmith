@@ -1,4 +1,4 @@
-import { isPlainObject, trimObject } from 'trousse'
+import { isPlainObject, isString, trimObject } from 'trousse'
 import type { ParseUtilPartial } from '../../../common/types.js'
 import {
   isNonEmptyStringOrNumber,
@@ -49,7 +49,7 @@ export const parseExplicit: ParseUtilPartial<boolean> = (value) => {
     return boolean
   }
 
-  if (typeof value !== 'string') {
+  if (!isString(value)) {
     return
   }
 
@@ -77,7 +77,7 @@ export const parseDuration: ParseUtilPartial<number> = (value) => {
   }
 
   // Handle HH:MM:SS and MM:SS format.
-  const match = string.match(durationRegex)
+  const match = durationRegex.exec(string)
 
   if (match) {
     const [, hours, minutes, seconds] = match

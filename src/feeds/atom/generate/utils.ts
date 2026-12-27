@@ -1,5 +1,5 @@
 import { XMLValidator } from 'fast-xml-parser'
-import { escapeHtml, isNonEmptyString, isPlainObject, trimObject } from 'trousse'
+import { escapeHtml, isNonEmptyString, isPlainObject, isString, setKey, trimObject } from 'trousse'
 import { namespaceUris } from '../../../common/config.js'
 import type { DateLike } from '../../../common/types.js'
 import {
@@ -60,7 +60,9 @@ import {
 } from '../../../namespaces/yt/generate/utils.js'
 import type { AtomFeed, GenerateUtil } from '../common/types.js'
 
-export const createNamespaceSetter = (prefix: string | undefined) => {
+type NamespaceSetter = (key: string) => string
+
+export const createNamespaceSetter = (prefix: string | undefined): NamespaceSetter => {
   return (key: string) => (prefix ? `${prefix}${key}` : key)
 }
 
@@ -75,6 +77,7 @@ export const createNamespaceSetter = (prefix: string | undefined) => {
 // flagging one too many only routes the value to the escaped fallback while missing one emits
 // markup that will not parse.
 const nonXmlEntityRegex = /&(?!(?:amp|lt|gt|quot|apos);|#\d+;|#x[0-9a-fA-F]+;)[^;\s&<]+;/
+const carriageReturnRegex = /\r/g
 
 export const generateXhtmlValue: GenerateUtil<string> = (value) => {
   if (!isNonEmptyString(value)) {
@@ -83,7 +86,7 @@ export const generateXhtmlValue: GenerateUtil<string> = (value) => {
 
   // A literal carriage return would be normalized away by the reading XML parser (XML §2.11); the
   // character reference survives, so the value round-trips exactly.
-  const inner = value.trim().replace(/\r/g, '&#13;')
+  const inner = value.trim().replace(carriageReturnRegex, '&#13;')
   const wrapped = `<div xmlns="http://www.w3.org/1999/xhtml">${inner}</div>`
 
   if (XMLValidator.validate(wrapped) !== true || nonXmlEntityRegex.test(wrapped)) {
@@ -109,8 +112,11 @@ const escapeStopNodeAttributes = <T extends Record<string, unknown>>(value: T): 
   for (const key in value) {
     const attribute = value[key]
 
-    escaped[key] =
-      isXmlAttributeKey(key) && typeof attribute === 'string' ? escapeHtml(attribute) : attribute
+    setKey(
+      escaped,
+      key,
+      isXmlAttributeKey(key) && isString(attribute) ? escapeHtml(attribute) : attribute,
+    )
   }
 
   return escaped as T
