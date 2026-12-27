@@ -99,6 +99,17 @@ describe('parseFeedLink', () => {
     expect(parseFeedLink(value)).toEqual(expected)
   })
 
+  it('should parse feed link with an atom-prefixed embedded feed', () => {
+    const value = {
+      'atom:feed': { 'atom:id': { '#text': 'cid:1' } },
+    }
+    const expected = {
+      feed: { id: 'cid:1' },
+    }
+
+    expect(parseFeedLink(value, { prefix: 'atom:' })).toEqual(expected)
+  })
+
   it('should parse feed link with embedded Atom feed', () => {
     const value = {
       feed: {
@@ -147,6 +158,17 @@ describe('parseEntryLink', () => {
     }
 
     expect(parseEntryLink(value)).toEqual(expected)
+  })
+
+  it('should parse entry link with an atom-prefixed embedded entry', () => {
+    const value = {
+      'atom:entry': { 'atom:id': { '#text': 'https://example.com/jo/contacts/Jo' } },
+    }
+    const expected = {
+      entry: { id: 'https://example.com/jo/contacts/Jo' },
+    }
+
+    expect(parseEntryLink(value, { prefix: 'atom:' })).toEqual(expected)
   })
 
   it('should parse entry link with embedded Atom entry and its gd properties', () => {

@@ -1,10 +1,5 @@
 import { isNonEmptyString, isPlainObject, isString, trimObject } from 'trousse'
-import type {
-  DateAny,
-  ParseMainOptions,
-  ParseUtilPartial,
-  Unreliable,
-} from '../../../common/types.js'
+import type { DateAny, ParseUtilPartial, Unreliable } from '../../../common/types.js'
 import {
   parseArrayOf,
   parseBoolean,
@@ -15,7 +10,9 @@ import {
   parseVerbatimString,
   retrieveText,
 } from '../../../common/utils.js'
+import type { ParseMainOptions } from '../../../feeds/atom/common/types.js'
 import {
+  createNamespaceGetter,
   parseEntry as parseAtomEntry,
   parseFeed as parseAtomFeed,
 } from '../../../feeds/atom/parse/utils.js'
@@ -55,12 +52,13 @@ export const parseFeedLink: ParseUtilPartial<GdNs.FeedLink<DateAny>, ParseOption
     return
   }
 
+  const get = createNamespaceGetter(value, options?.prefix)
   const feedLink = {
     href: parseString(value['@href']),
     rel: parseString(value['@rel']),
     readOnly: parseBoolean(value['@readonly']),
     countHint: parseNumber(value['@counthint']),
-    feed: parseSingularOf(value.feed, (value) => parseAtomFeed(value, options)),
+    feed: parseSingularOf(get('feed'), (value) => parseAtomFeed(value, options)),
   }
 
   return trimObject(feedLink)
@@ -74,11 +72,12 @@ export const parseEntryLink: ParseUtilPartial<GdNs.EntryLink<DateAny>, ParseOpti
     return
   }
 
+  const get = createNamespaceGetter(value, options?.prefix)
   const entryLink = {
     href: parseString(value['@href']),
     rel: parseString(value['@rel']),
     readOnly: parseBoolean(value['@readonly']),
-    entry: parseSingularOf(value.entry, (value) => parseAtomEntry(value, options)),
+    entry: parseSingularOf(get('entry'), (value) => parseAtomEntry(value, options)),
   }
 
   return trimObject(entryLink)
