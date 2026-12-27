@@ -23,16 +23,18 @@ const numericReferenceRegex = /&#(?:(\d+)|x([\da-fA-F]+));/g
 const forbiddenCharRegex = /[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/u
 
 // An element or attribute name with at most one prefix.
-const nameRegex = /[^\s<>"'/=:]+(?::(?![\d.-])[^\s<>"'/=:]+)?/
-const attributeRegex = new RegExp(`${nameRegex.source}\\s*=\\s*(?:"[^"<]*"|'[^'<]*')`)
+const nameSource = '[^\\s<>"\'/=:?!]+(?::(?![\\d.-])[^\\s<>"\'/=:?!]+)?'
+// The characters XML counts as white space, which are fewer than `\s` matches.
+const spaceSource = '[ \\t\\n\\r]'
+const attributeSource = `${nameSource}${spaceSource}*=${spaceSource}*(?:"[^"<]*"|'[^'<]*')`
 
 // The tokens of XML content: CDATA section, comment, processing instruction, tag and text.
 const xmlTokenRegex = new RegExp(
   [
     '<!\\[CDATA\\[(?<cdata>[\\s\\S]*?)\\]\\]>',
     '<!--[^-]*(?:-[^-]+)*-->',
-    '<\\?(?!xml[\\s?])[a-z_][\\w.-]*(?:\\s[\\s\\S]*?)?\\?>',
-    `(?<tag></?${nameRegex.source}(?:\\s+${attributeRegex.source})*\\s*/?>)`,
+    `<\\?(?!xml[\\s?])[a-z_][\\w.-]*(?:${spaceSource}[\\s\\S]*?)?\\?>`,
+    `(?<tag></${nameSource}${spaceSource}*>|<${nameSource}(?:${spaceSource}+${attributeSource})*${spaceSource}*/?>)`,
     '(?<text>[^<]+)',
   ].join('|'),
   'iy',
