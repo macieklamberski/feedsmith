@@ -4,7 +4,7 @@ title: "Reference: Wikidot Namespace"
 
 # Wikidot Namespace Reference
 
-The Wikidot namespace carries the author of a forum post or page revision in the RSS feeds that Wikidot sites publish.
+The Wikidot namespace carries the author of a forum post or page comment in the RSS feeds that Wikidot sites publish.
 
 <table>
   <tbody>
@@ -34,7 +34,7 @@ The Wikidot namespace carries the author of a forum post or page revision in the
 Wikidot never published a document for this namespace, and its URI does not resolve to one. Every element below is inferred from the feeds Wikidot sites serve:
 
 - `wikidot:authorName`: item level, the author's display name. Anonymous posts carry only this element.
-- `wikidot:authorUserId`: item level, the author's numeric Wikidot user ID, kept as a string.
+- `wikidot:authorUserId`: item level, the author's numeric Wikidot user ID, kept as a string. Some posts carry only this element.
 
 ## Types
 
