@@ -91,6 +91,7 @@ const closingTagRegex = /<\/[a-z][a-z0-9]*\s*>/i
 const tagRegex = /<\/?[a-z][a-z0-9]*(?:[\s/](?:[^<]*["'][\s/]*|[^<>]*))?>/gi
 // What Cloudflare puts in place of an email address.
 const cloudflareAnchorRegex = /<a\s[^<>]*>\[email\sprotected\]<\/a>/g
+const mailtoAnchorRegex = /<a\b[^<>]*\shref=["']?mailto:([^\s"'<>?]+)/i
 
 export const stripMailto = (value: string): string => {
   const stripped = value.replace(mailtoRegex, '')
@@ -267,9 +268,16 @@ const stripMarkup = (value: string): string => {
     return value
   }
 
-  const text = value.replace(cloudflareAnchorRegex, ' ').replace(tagRegex, ' ')
+  const stripped = value.replace(cloudflareAnchorRegex, ' ').replace(tagRegex, ' ')
+  const text = stripped.split(whitespaceRegex).join(' ').trim()
+  const email = mailtoAnchorRegex.exec(value)?.[1]
 
-  return text.split(whitespaceRegex).join(' ').trim()
+  // An address in the text wins over the one the anchor links to.
+  if (!email || !emailRegex.test(email) || text.includes('@')) {
+    return text
+  }
+
+  return `${text} <${email}>`
 }
 
 export const parsePerson: ParseUtilPartial<RssFeed.Person> = (value) => {

@@ -745,8 +745,38 @@ describe('parsePerson', () => {
       expect(parsePerson(value)).toEqual(expected)
     })
 
-    it('should ignore the email in a mailto anchor', () => {
+    it('should read the email of a mailto anchor', () => {
       const value = '<a href="mailto:john@example.com">John Doe</a>'
+      const expected = {
+        name: 'John Doe',
+        email: 'john@example.com',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should read the email of a mailto anchor with a subject', () => {
+      const value = '<a href="mailto:john@example.com?subject=Feed">John Doe</a>'
+      const expected = {
+        name: 'John Doe',
+        email: 'john@example.com',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should keep the email in the text over the one of a mailto anchor', () => {
+      const value = '<a href="mailto:office@example.com">john@example.com</a> (John Doe)'
+      const expected = {
+        name: 'John Doe',
+        email: 'john@example.com',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should ignore a mailto anchor that holds no valid email', () => {
+      const value = '<a href="mailto:john">John Doe</a>'
       const expected = {
         name: 'John Doe',
       }
@@ -849,6 +879,14 @@ describe('parsePerson', () => {
 
         expect(parsePerson(value)).toEqual(expected)
       }
+    })
+
+    it('should handle a long run of href attributes', () => {
+      const run = ' href=mailto:'.repeat(40000)
+      const value = `<a${run}>John Doe</a>`
+      const expected = { name: 'John Doe' }
+
+      expect(parsePerson(value)).toEqual(expected)
     })
 
     it('should handle runs of quotes in an unclosed tag', () => {
