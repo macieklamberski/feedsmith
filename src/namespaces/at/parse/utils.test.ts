@@ -48,6 +48,31 @@ describe('parseDeletedEntry', () => {
     expect(parseDeletedEntry(value)).toEqual(expected)
   })
 
+  it('should parse ref from an id child', () => {
+    const value = {
+      id: { '#text': 'tag:example.org,2005:/entries/2' },
+      '@when': '2005-11-29T12:11:12Z',
+    }
+    const expected = {
+      ref: 'tag:example.org,2005:/entries/2',
+      when: '2005-11-29T12:11:12Z',
+    }
+
+    expect(parseDeletedEntry(value)).toEqual(expected)
+  })
+
+  it('should prefer the ref attribute over an id child', () => {
+    const value = {
+      '@ref': 'tag:example.org,2005:/entries/2',
+      id: { '#text': 'tag:example.org,2005:/entries/3' },
+    }
+    const expected = {
+      ref: 'tag:example.org,2005:/entries/2',
+    }
+
+    expect(parseDeletedEntry(value)).toEqual(expected)
+  })
+
   it('should parse multiple links', () => {
     const value = {
       '@ref': 'tag:example.org,2005:/entries/2',

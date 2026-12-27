@@ -1,6 +1,12 @@
 import { isPlainObject, trimObject } from 'trousse'
 import type { DateAny } from '../../../common/types.js'
-import { parseArrayOf, parseDate, parseSingularOf, parseString } from '../../../common/utils.js'
+import {
+  parseArrayOf,
+  parseDate,
+  parseSingularOf,
+  parseString,
+  retrieveText,
+} from '../../../common/utils.js'
 import type { ParseUtilPartial } from '../../../feeds/atom/common/types.js'
 import {
   createNamespaceGetter,
@@ -18,7 +24,10 @@ export const parseDeletedEntry: ParseUtilPartial<AtNs.DeletedEntry<DateAny>> = (
 
   const get = createNamespaceGetter(value, options?.prefix)
   const deletedEntry = {
-    ref: parseString(value['@ref']),
+    // Early drafts name the deleted entry in an atom:id child.
+    ref:
+      parseString(value['@ref']) ??
+      parseSingularOf(get('id'), (value) => parseString(retrieveText(value))),
     when: parseDate(value['@when'], options?.parseDateFn),
     by: parseSingularOf(value['at:by'], (value) => parsePerson(value, options)),
     comment: parseSingularOf(value['at:comment'], parseText),

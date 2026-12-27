@@ -10,6 +10,8 @@ export const stopNodes = [
   '*.at:deleted-entry.at:by.url', // Atom 0.3
   '*.at:deleted-entry.at:by.email',
   '*.at:comment',
+  '*.at:deleted-entry.id',
+  '*.at:deleted-entry.atom:id',
   ...entryPaths
     .filter((path) => path.startsWith('source.'))
     .map((path) => `*.at:deleted-entry.${path}`),

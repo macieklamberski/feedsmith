@@ -33,6 +33,8 @@ The Atom Tombstones namespace ([RFC 6721](https://www.rfc-editor.org/rfc/rfc6721
   </tbody>
 </table>
 
+`ref` is read from the `ref` attribute. When it is missing, `ref` is read from an `atom:id` child, which early drafts of the specification used and the Library of Congress feeds still do. Only the attribute is generated.
+
 ## Types
 
 > [!INFO]
