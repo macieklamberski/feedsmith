@@ -214,7 +214,7 @@ export namespace RssFeed {
       pingback?: PingbackNs.Feed
       sourceNs?: SourceNs.Feed<TStrict>
       blogChannel?: BlogChannelNs.Feed
-      yandex?: YandexNs.Feed
+      yandex?: YandexNs.Feed<TStrict>
       geo?: GeoNs.ItemOrFeed
       georss?: GeoRssNs.ItemOrFeed<TStrict>
       xml?: XmlNs.ItemOrFeed

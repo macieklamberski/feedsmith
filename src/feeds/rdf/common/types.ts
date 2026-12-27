@@ -99,7 +99,7 @@ export namespace RdfFeed {
       prism?: PrismNs.ItemOrFeed<TDate>
       cc?: CcNs.ItemOrFeed
       admin?: AdminNs.Feed
-      yandex?: YandexNs.Feed
+      yandex?: YandexNs.Feed<TStrict>
       geo?: GeoNs.ItemOrFeed
       georss?: GeoRssNs.ItemOrFeed<TStrict>
       xml?: XmlNs.ItemOrFeed

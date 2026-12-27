@@ -1,3 +1,5 @@
+import type { Requirable, Strict } from '../../../common/types.js'
+
 // #region reference
 export namespace YandexNs {
   export type Logo = {
@@ -5,12 +7,15 @@ export namespace YandexNs {
     value?: string
   }
 
-  export type Analytics = {
-    type?: string
-    id?: string
-    params?: string
-    url?: string
-  }
+  export type Analytics<TStrict extends boolean = false> = Strict<
+    {
+      type: Requirable<string> // Required in spec
+      id?: string
+      params?: string
+      url?: string
+    },
+    TStrict
+  >
 
   export type AdNetwork = {
     type?: string
@@ -43,10 +48,10 @@ export namespace YandexNs {
     bindTos?: Array<string>
   }
 
-  export type Feed = {
+  export type Feed<TStrict extends boolean = false> = {
     logos?: Array<Logo>
     /** @deprecated Defined only by older Yandex News and Turbo pages requirements. */
-    analytics?: Array<Analytics>
+    analytics?: Array<Analytics<TStrict>>
     /** @deprecated Defined only by older Yandex News and Turbo pages requirements. */
     adNetworks?: Array<AdNetwork>
   }
