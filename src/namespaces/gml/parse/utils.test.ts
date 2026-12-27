@@ -45,6 +45,16 @@ describe('parseCoordinates', () => {
     expect(parseCoordinates(value)).toEqual(expected)
   })
 
+  it('should parse pairs joined by a comma', () => {
+    const value = '48.8415,-123.9363 48.8415,2.6841'
+    const expected = [
+      { lat: 48.8415, lng: -123.9363 },
+      { lat: 48.8415, lng: 2.6841 },
+    ]
+
+    expect(parseCoordinates(value)).toEqual(expected)
+  })
+
   it('should return undefined when the count does not fit the dimension', () => {
     expect(parseCoordinates('45.256 -71.92 46.46')).toBeUndefined()
     expect(parseCoordinates('45.256 -71.92 46.46 -72.41', 3)).toBeUndefined()
