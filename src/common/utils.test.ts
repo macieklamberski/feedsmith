@@ -2430,6 +2430,9 @@ describe('generateXml', () => {
 const zonedDates = [
   'Wed, 17 May 2023 17:02:07 +0200',
   '2023-05-17T17:02:07+02:00',
+  '2023-05-17T17:02:07+0200',
+  '2023-05-17T17:02:07.000+02:00',
+  'May 17 2023 5:02:07 PM +0200',
   'Wed, 17 May 2023 11:02:07 EDT',
   'May 17 2023 3:02:07 PM GMT',
   'Wed, 17 May 2023 15:02:07 UT',
@@ -2441,6 +2444,8 @@ const zonedDates = [
   'May 17 15:02:07 2023 GMT',
 ]
 
+const midnightDates = ['17 May 2023 0:0:0 GMT', 'Wed, 17 May 2023 GMT', 'Wed, 17 May 2023 Z']
+
 // Each of these is a different instant, or a different day, depending on the machine's time zone.
 const zonelessDates = [
   '2023-05-17T15:02:07',
@@ -2448,6 +2453,7 @@ const zonelessDates = [
   'May 17, 2023',
   'May 17 2023 3:02 PM',
   '2023-05-17T15:02:07 (UTC)',
+  '2023-05-17T15:02:07 (UTC+02:00)',
 ]
 
 const partialDates = ['2023', '2023-05', '2023-05-17']
@@ -2511,6 +2517,12 @@ describe('generateRfc822Date', () => {
 
   it.each(zonedDates)('should convert %s to UTC', (value) => {
     const expected = 'Wed, 17 May 2023 15:02:07 GMT'
+
+    expect(generateRfc822Date(value)).toBe(expected)
+  })
+
+  it.each(midnightDates)('should convert %s to midnight UTC', (value) => {
+    const expected = 'Wed, 17 May 2023 00:00:00 GMT'
 
     expect(generateRfc822Date(value)).toBe(expected)
   })
