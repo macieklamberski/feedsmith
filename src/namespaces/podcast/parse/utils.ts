@@ -1,10 +1,9 @@
-import { coerceArray, isPlainObject, trimObject } from 'trousse'
+import { isPlainObject, trimObject } from 'trousse'
 import type {
   DateAny,
   ParseMainOptions,
   ParseUtilExact,
   ParseUtilPartial,
-  Unreliable,
 } from '../../../common/types.js'
 import {
   parseArrayOf,
@@ -262,11 +261,13 @@ export const parseImages: ParseUtilPartial<Array<PodcastNs.Image>> = (value) => 
 
 export const retrieveImages: ParseUtilPartial<Array<PodcastNs.Image>> = (value) => {
   const images = parseArrayOf(value['podcast:image'], parseImage)
-  const hasAttributes = coerceArray(value['podcast:image'])?.some((image: Unreliable) => {
-    return isPlainObject(image) && parseImage({ ...image, '#text': undefined })
+  const attributeImages = parseArrayOf(value['podcast:image'], (image) => {
+    if (isPlainObject(image)) {
+      return parseImage({ ...image, '#text': undefined })
+    }
   })
 
-  if (hasAttributes) {
+  if (attributeImages) {
     return images
   }
 
