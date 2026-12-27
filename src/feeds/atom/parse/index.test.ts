@@ -455,6 +455,69 @@ describe('parse', () => {
     expect(parse(value)).toEqual(expected)
   })
 
+  it('should keep every Shopify variant when a variant title holds raw markup', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <feed xmlns="http://www.w3.org/2005/Atom" xmlns:s="http://jadedpixel.com/-/spec/shopify">
+        <id>https://example.com/collections/all.atom</id>
+        <entry>
+          <id>https://example.com/products/1</id>
+          <s:variant>
+            <title>5 <br> wide</title>
+            <s:price currency="USD">9.00</s:price>
+          </s:variant>
+          <s:variant>
+            <title>6</title>
+          </s:variant>
+        </entry>
+      </feed>
+    `
+    const expected = {
+      id: 'https://example.com/collections/all.atom',
+      entries: [
+        {
+          id: 'https://example.com/products/1',
+          shopify: {
+            variants: [
+              { title: '5 <br> wide', price: { value: 9, currency: 'USD' } },
+              { title: '6' },
+            ],
+          },
+        },
+      ],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
+  it('should keep entities inside CDATA in a Shopify variant id', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <feed xmlns="http://www.w3.org/2005/Atom" xmlns:s="http://jadedpixel.com/-/spec/shopify">
+        <id>https://example.com/collections/all.atom</id>
+        <entry>
+          <id>https://example.com/products/1</id>
+          <s:variant>
+            <id><![CDATA[https://example.com/products/1?a=1&amp;b=2]]></id>
+          </s:variant>
+        </entry>
+      </feed>
+    `
+    const expected = {
+      id: 'https://example.com/collections/all.atom',
+      entries: [
+        {
+          id: 'https://example.com/products/1',
+          shopify: {
+            variants: [{ id: 'https://example.com/products/1?a=1&amp;b=2' }],
+          },
+        },
+      ],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   it('should not parse Shopify namespace when the s prefix is bound to another namespace', () => {
     const value = `
       <?xml version="1.0" encoding="UTF-8"?>
