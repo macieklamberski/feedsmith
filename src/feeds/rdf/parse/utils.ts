@@ -181,8 +181,15 @@ export const retrieveCcFeed: ParseUtilPartial<CcNs.Feed> = (value) => {
     return
   }
 
+  const channel = parseSingular(value.channel as Unreliable)
+
+  // A license published as RDF on its own has no channel and is not a feed.
+  if (!isPlainObject(channel)) {
+    return
+  }
+
   const cc = {
-    ...retrieveCc(parseSingular(value.channel as Unreliable)),
+    ...retrieveCc(channel),
     licenses: parseArrayOf(value['cc:license'], parseCcLicense),
   }
 

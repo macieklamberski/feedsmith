@@ -1597,6 +1597,60 @@ describe('parse', () => {
     expect(parse(value)).toEqual(expected)
   })
 
+  it('should parse a root cc:License with an unclosed child', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <rdf:RDF
+        xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+        xmlns="http://purl.org/rss/1.0/"
+        xmlns:cc="http://web.resource.org/cc/"
+      >
+        <channel>
+          <title>Feed with an unclosed cc:requires</title>
+        </channel>
+        <item>
+          <title>Item title</title>
+        </item>
+        <cc:License rdf:about="http://creativecommons.org/licenses/example2">
+          <cc:permits rdf:resource="http://web.resource.org/cc/Reproduction" />
+          <cc:requires rdf:resource="http://web.resource.org/cc/Copyleft">
+        </cc:License>
+      </rdf:RDF>
+    `
+    const expected = {
+      title: 'Feed with an unclosed cc:requires',
+      items: [{ title: 'Item title' }],
+      cc: {
+        licenses: [
+          {
+            about: 'http://creativecommons.org/licenses/example2',
+            permits: ['http://web.resource.org/cc/Reproduction'],
+            requires: ['http://web.resource.org/cc/Copyleft'],
+          },
+        ],
+      },
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
+  it('should throw ParseError for an RDF license with no feed', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <rdf:RDF
+        xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+        xmlns:cc="http://creativecommons.org/ns#"
+      >
+        <cc:License rdf:about="http://creativecommons.org/licenses/by/4.0/">
+          <cc:permits rdf:resource="http://creativecommons.org/ns#Reproduction" />
+        </cc:License>
+      </rdf:RDF>
+    `
+    const throwing = () => parse(value)
+
+    expect(throwing).toThrowError(ParseError)
+  })
+
   it('should keep markup in cc:license on the channel, image and items', () => {
     const value = `
       <?xml version="1.0" encoding="UTF-8"?>
