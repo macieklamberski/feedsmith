@@ -2589,13 +2589,38 @@ describe('parseLocation', () => {
       start: '00:01',
       end: '01:00',
       georss: {
-        where: {
-          gml: {
-            point: {
-              pos: { lat: 35.669998, lng: 139.770004 },
+        where: [
+          {
+            gml: {
+              point: {
+                pos: { lat: 35.669998, lng: 139.770004 },
+              },
             },
           },
-        },
+        ],
+      },
+    }
+
+    expect(parseLocation(value)).toEqual(expected)
+  })
+
+  it('should parse every georss:where', () => {
+    const value = {
+      'georss:where': [
+        { 'gml:point': { 'gml:pos': '35.669998 139.770004' } },
+        { 'gml:point': { '@srsdimension': '3', 'gml:pos': '35.669998 139.770004 40' } },
+      ],
+    }
+    const expected = {
+      georss: {
+        where: [
+          { gml: { point: { pos: { lat: 35.669998, lng: 139.770004 } } } },
+          {
+            gml: {
+              point: { srsDimension: 3, pos: { lat: 35.669998, lng: 139.770004, alt: 40 } },
+            },
+          },
+        ],
       },
     }
 

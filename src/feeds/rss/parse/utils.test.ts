@@ -61,6 +61,27 @@ describe('stripMailto', () => {
 
     expect(stripMailto(value)).toBe(expected)
   })
+
+  it('should keep a query string that a line break follows', () => {
+    const value = 'mailto:john@example.com?subject=feedback\nJohn Doe'
+    const expected = 'john@example.com?subject=feedback\nJohn Doe'
+
+    expect(stripMailto(value)).toBe(expected)
+  })
+
+  it('should strip a query string on the last line', () => {
+    const value = 'mailto:John Doe\njohn@example.com?subject=feedback'
+    const expected = 'John Doe\njohn@example.com'
+
+    expect(stripMailto(value)).toBe(expected)
+  })
+
+  it('should treat a carriage return as a line break before the query string', () => {
+    const value = 'mailto:John Doe?\rjohn@example.com?subject=feedback'
+    const expected = 'John Doe?\rjohn@example.com'
+
+    expect(stripMailto(value)).toBe(expected)
+  })
 })
 
 describe('parsePerson', () => {
@@ -154,6 +175,27 @@ describe('parsePerson', () => {
     it('should strip mailto: query string parameters', () => {
       const value = 'mailto:john@example.com?subject=feedback'
       const expected = { email: 'john@example.com' }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should parse an email whose domain starts with a dot', () => {
+      const value = 'john@.example.com'
+      const expected = { email: 'john@.example.com' }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should parse a long run of question marks before a line break in linear time', () => {
+      const value = `mailto:${'?'.repeat(100000)}\nJohn Doe`
+      const expected = { name: value }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should parse a long dotted value holding a second @ as a name in linear time', () => {
+      const value = `john@example${'.com'.repeat(100000)}.@..com`
+      const expected = { name: value }
 
       expect(parsePerson(value)).toEqual(expected)
     })
@@ -617,6 +659,23 @@ describe('parsePerson', () => {
         expect(parsePerson(value)).toEqual(expected)
       })
 
+      it('should not close a bracket with a closer of another type', () => {
+        const value = 'John (Doe] <john@example.com>'
+        const expected = {
+          name: 'John (Doe]',
+          email: 'john@example.com',
+        }
+
+        expect(parsePerson(value)).toEqual(expected)
+      })
+
+      it('should preserve a long run of unmatched parentheses in linear time', () => {
+        const value = `${'( '.repeat(99999)}(`
+        const expected = { name: value }
+
+        expect(parsePerson(value)).toEqual(expected)
+      })
+
       it('should skip empty brackets and extract email', () => {
         const value = 'John () <john@example.com>'
         const expected = {
@@ -633,6 +692,211 @@ describe('parsePerson', () => {
 
         expect(parsePerson(value)).toEqual(expected)
       })
+    })
+  })
+
+  describe('markup around the person', () => {
+    it('should strip tags around email (name)', () => {
+      const value = '<p>john@example.com (John Doe)</p>'
+      const expected = {
+        name: 'John Doe',
+        email: 'john@example.com',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should strip tags around name <email>', () => {
+      const value = '<p>John Doe <john@example.com></p>'
+      const expected = {
+        name: 'John Doe',
+        email: 'john@example.com',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should strip tags around unbracketed name and email', () => {
+      const value = '<p>John Doe john@example.com</p>'
+      const expected = {
+        name: 'John Doe',
+        email: 'john@example.com',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should strip tags around the name only', () => {
+      const value = '<b>John Doe</b> (john@example.com)'
+      const expected = {
+        name: 'John Doe',
+        email: 'john@example.com',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should strip tags when there is no address', () => {
+      const value = '<p>John Doe</p>'
+      const expected = {
+        name: 'John Doe',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should read the email of a mailto anchor', () => {
+      const value = '<a href="mailto:john@example.com">John Doe</a>'
+      const expected = {
+        name: 'John Doe',
+        email: 'john@example.com',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should read the email of a mailto anchor with a subject', () => {
+      const value = '<a href="mailto:john@example.com?subject=Feed">John Doe</a>'
+      const expected = {
+        name: 'John Doe',
+        email: 'john@example.com',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should keep the email in the text over the one of a mailto anchor', () => {
+      const value = '<a href="mailto:office@example.com">john@example.com</a> (John Doe)'
+      const expected = {
+        name: 'John Doe',
+        email: 'john@example.com',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should ignore a mailto anchor that holds no valid email', () => {
+      const value = '<a href="mailto:john">John Doe</a>'
+      const expected = {
+        name: 'John Doe',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should ignore the link in an anchor', () => {
+      const value = '<a href="https://example.com">John Doe</a>'
+      const expected = {
+        name: 'John Doe',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should collapse whitespace between tags', () => {
+      const value = '<b>John</b>\n<i>Doe</i>'
+      const expected = {
+        name: 'John Doe',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should separate words at a self-closing tag', () => {
+      const value = '<p>John<br/>Doe</p>'
+      const expected = {
+        name: 'John Doe',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should return undefined for tags with no text', () => {
+      const value = '<p></p>'
+
+      expect(parsePerson(value)).toBeUndefined()
+    })
+
+    it('should strip a tag whose attribute value holds a closing angle bracket', () => {
+      const value = '<p class="x>y">John Doe</p>'
+      const expected = {
+        name: 'John Doe',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should strip a tag whose single-quoted attribute value holds a closing angle bracket', () => {
+      const value = "<p class='x>y'>John Doe</p>"
+      const expected = {
+        name: 'John Doe',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should strip a self-closing tag whose attribute value holds a closing angle bracket', () => {
+      const value = '<p>John <img alt="x>y" />Doe</p>'
+      const expected = {
+        name: 'John Doe',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should keep a bracketed nickname without a closing tag in the name', () => {
+      const value = 'John <nick>'
+      const expected = {
+        name: 'John <nick>',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should drop the text of a Cloudflare email protection anchor', () => {
+      const value =
+        '<a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="5a30">[email&#160;protected]</a> (Jane Doe)'
+      const expected = {
+        name: 'Jane Doe',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should return undefined for a Cloudflare email protection anchor alone', () => {
+      const value =
+        '<a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="5a30">[email&#160;protected]</a>'
+
+      expect(parsePerson(value)).toBeUndefined()
+    })
+
+    // Bun gives up on a slow match after a second or two, so one value never times out.
+    it('should handle long runs of unclosed tags', () => {
+      for (const opening of ['<a ', '<b ', '<i ', '<p ', '<u ', '<s ']) {
+        const run = opening.repeat(150000).trim()
+        const value = `<b>John Doe</b> ${run} `
+        const expected = { name: `John Doe ${run}` }
+
+        expect(parsePerson(value)).toEqual(expected)
+      }
+    })
+
+    it('should handle a long run of href attributes', () => {
+      const run = ' href=mailto:'.repeat(40000)
+      const value = `<a${run}>John Doe</a>`
+      const expected = { name: 'John Doe' }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should handle runs of quotes in an unclosed tag', () => {
+      for (let length = 200; length < 260; length++) {
+        const run = '"'.repeat(length)
+        const value = `<b>John Doe</b> <a ${run}`
+        const expected = { name: `John Doe <a ${run}` }
+
+        expect(parsePerson(value)).toEqual(expected)
+      }
     })
   })
 
@@ -770,6 +1034,38 @@ describe('parsePerson', () => {
       const value = 'John Doe mailto:john@example.com?subject=feedback'
       const expected = {
         name: 'John Doe',
+        email: 'john@example.com',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should strip a separator ahead of the name when the email comes first', () => {
+      const value = 'john@example.com - John Doe'
+      const expected = {
+        name: 'John Doe',
+        email: 'john@example.com',
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should parse a long run of dots after www. in linear time', () => {
+      const link = `www.${'.'.repeat(200000)}`
+      const value = `${link} John`
+      const expected = {
+        name: 'John',
+        link,
+      }
+
+      expect(parsePerson(value)).toEqual(expected)
+    })
+
+    it('should keep a long run of separators inside the name in linear time', () => {
+      const name = `John${','.repeat(200000)}Doe`
+      const value = `john@example.com ${name}`
+      const expected = {
+        name,
         email: 'john@example.com',
       }
 
@@ -1141,9 +1437,27 @@ describe('parseSkipHours', () => {
     expect(parseSkipHours(value)).toEqual([0, 5])
   })
 
-  it('should return undefined for non-array hour', () => {
+  it('should parse a single hour object (with #text)', () => {
     const value = {
       hour: { '#text': '0' },
+    }
+    const expected = [0]
+
+    expect(parseSkipHours(value)).toEqual(expected)
+  })
+
+  it('should parse a single hour (without #text)', () => {
+    const value = {
+      hour: '0',
+    }
+    const expected = [0]
+
+    expect(parseSkipHours(value)).toEqual(expected)
+  })
+
+  it('should return undefined for a single empty hour', () => {
+    const value = {
+      hour: '',
     }
 
     expect(parseSkipHours(value)).toBeUndefined()
@@ -1188,9 +1502,27 @@ describe('parseSkipDays', () => {
     expect(parseSkipDays(value)).toEqual(['Monday', '123'])
   })
 
-  it('should return undefined for non-array day', () => {
+  it('should parse a single day object (with #text)', () => {
     const value = {
       day: { '#text': 'Monday' },
+    }
+    const expected = ['Monday']
+
+    expect(parseSkipDays(value)).toEqual(expected)
+  })
+
+  it('should parse a single day (without #text)', () => {
+    const value = {
+      day: 'Monday',
+    }
+    const expected = ['Monday']
+
+    expect(parseSkipDays(value)).toEqual(expected)
+  })
+
+  it('should return undefined for a single empty day', () => {
+    const value = {
+      day: '',
     }
 
     expect(parseSkipDays(value)).toBeUndefined()
@@ -2368,16 +2700,24 @@ describe('parseFeed', () => {
 
   it('should parse managingEditor with name and email (RFC 2822 format)', () => {
     const value = { channel: { managingeditor: { '#text': 'editor@example.com (Editor Name)' } } }
-    const expected = { email: 'editor@example.com', name: 'Editor Name' }
+    const expected = {
+      email: 'editor@example.com',
+      name: 'Editor Name',
+    }
 
-    expect(parseFeed(value)?.managingEditor).toEqual(expected)
+    const managingEditor = parseFeed(value)?.managingEditor
+    expect(managingEditor).toEqual(expected)
   })
 
   it('should parse webMaster with name and email (RFC 2822 format)', () => {
     const value = { channel: { webmaster: { '#text': 'webmaster@example.com (Webmaster Name)' } } }
-    const expected = { email: 'webmaster@example.com', name: 'Webmaster Name' }
+    const expected = {
+      email: 'webmaster@example.com',
+      name: 'Webmaster Name',
+    }
 
-    expect(parseFeed(value)?.webMaster).toEqual(expected)
+    const webMaster = parseFeed(value)?.webMaster
+    expect(webMaster).toEqual(expected)
   })
 })
 

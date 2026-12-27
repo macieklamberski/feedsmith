@@ -376,7 +376,7 @@ export const generateLocation: GenerateUtil<MediaNs.Location> = (location) => {
     '@description': generatePlainString(location.description),
     '@start': generatePlainString(location.start),
     '@end': generatePlainString(location.end),
-    'georss:where': generateWhere(location.georss?.where),
+    'georss:where': trimArray(location.georss?.where, generateWhere),
   }
 
   return trimObject(value)

@@ -121,7 +121,10 @@ export const parseLineString: ParseUtilPartial<GmlNs.LineString> = (value) => {
   return trimObject(lineString)
 }
 
-export const parseLinearRing: ParseUtilPartial<GmlNs.LinearRing> = (value) => {
+export const parseLinearRing = (
+  value: Unreliable,
+  inheritedDimension?: number,
+): GmlNs.LinearRing | undefined => {
   if (!isPlainObject(value)) {
     return
   }
@@ -129,19 +132,27 @@ export const parseLinearRing: ParseUtilPartial<GmlNs.LinearRing> = (value) => {
   const geometry = parseGeometry(value)
   const linearRing = {
     ...geometry,
-    posList: parsePositionList(parseSingular(value['gml:poslist']), geometry.srsDimension),
+    posList: parsePositionList(
+      parseSingular(value['gml:poslist']),
+      geometry.srsDimension ?? inheritedDimension,
+    ),
   }
 
   return trimObject(linearRing)
 }
 
-export const parseExterior: ParseUtilPartial<GmlNs.Exterior> = (value) => {
+export const parseExterior = (
+  value: Unreliable,
+  inheritedDimension?: number,
+): GmlNs.Exterior | undefined => {
   if (!isPlainObject(value)) {
     return
   }
 
   const exterior = {
-    linearRing: parseSingularOf(value['gml:linearring'], parseLinearRing),
+    linearRing: parseSingularOf(value['gml:linearring'], (value) =>
+      parseLinearRing(value, inheritedDimension),
+    ),
   }
 
   return trimObject(exterior)
@@ -152,9 +163,12 @@ export const parsePolygon: ParseUtilPartial<GmlNs.Polygon> = (value) => {
     return
   }
 
+  const geometry = parseGeometry(value)
   const polygon = {
-    ...parseGeometry(value),
-    exterior: parseSingularOf(value['gml:exterior'], parseExterior),
+    ...geometry,
+    exterior: parseSingularOf(value['gml:exterior'], (value) =>
+      parseExterior(value, geometry.srsDimension),
+    ),
   }
 
   return trimObject(polygon)
@@ -201,7 +215,7 @@ export const parseCircleByCenterPoint: ParseUtilPartial<GmlNs.CircleByCenterPoin
 }
 
 // GeoRSS allows exactly these five GML geometries inside georss:where.
-// See: https://www.ogc.org/standards/georss/.
+// See: https://web.archive.org/web/2010/http://www.georss.org/xml/1.1/georss.xsd.
 export const retrieveWhere: ParseUtilPartial<GmlNs.Where> = (value) => {
   if (!isPlainObject(value)) {
     return

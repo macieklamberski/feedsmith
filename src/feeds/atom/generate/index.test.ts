@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test'
-import { locales } from '../../../common/config.js'
 import { GenerateError } from '../../../common/errors.js'
 import type { DateLike } from '../../../common/types.js'
+import locales from '../../../locales.json' with { type: 'json' }
 import type { AtomFeed } from '../common/types.js'
 import { generate } from './index.js'
 
@@ -315,7 +315,7 @@ describe('generate', () => {
       const throwing = () => generate(value)
 
       expect(throwing).toThrow(GenerateError)
-      expect(throwing).toThrow(locales.invalidInputAtom)
+      expect(throwing).toThrow(locales.errors.invalidInputAtom)
     })
   })
 
@@ -644,7 +644,7 @@ describe('generate', () => {
       ],
     }
     const expected = `<?xml version="1.0" encoding="utf-8"?>
-<feed xmlns="http://www.w3.org/2005/Atom" xmlns:googleplay="https://www.google.com/schemas/play-podcasts/1.0/">
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:googleplay="http://www.google.com/schemas/play-podcasts/1.0">
   <id>https://example.com/feed</id>
   <title>Feed with GooglePlay namespace</title>
   <updated>2023-03-15T12:00:00.000Z</updated>
@@ -937,6 +937,45 @@ describe('generate', () => {
     <title>Discussion post</title>
     <updated>2023-03-15T12:00:00.000Z</updated>
     <thr:total>42</thr:total>
+  </entry>
+</feed>
+`
+
+    expect(generate(value)).toEqual(expected)
+  })
+
+  it('should declare the thr namespace when only a later link uses it', () => {
+    const value = {
+      id: 'https://example.com/feed',
+      title: { value: 'Example Feed' },
+      updated: new Date('2023-03-15T12:00:00Z'),
+      links: [{ href: 'https://example.com/' }],
+      entries: [
+        {
+          id: 'https://example.com/entry/1',
+          title: { value: 'Discussion post' },
+          updated: new Date('2023-03-15T12:00:00Z'),
+          links: [
+            {
+              href: 'https://example.com/entry/1#comments',
+              rel: 'replies',
+              thr: { count: 3 },
+            },
+          ],
+        },
+      ],
+    }
+    const expected = `<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:thr="http://purl.org/syndication/thread/1.0">
+  <id>https://example.com/feed</id>
+  <link href="https://example.com/"/>
+  <title>Example Feed</title>
+  <updated>2023-03-15T12:00:00.000Z</updated>
+  <entry>
+    <id>https://example.com/entry/1</id>
+    <link href="https://example.com/entry/1#comments" rel="replies" thr:count="3"/>
+    <title>Discussion post</title>
+    <updated>2023-03-15T12:00:00.000Z</updated>
   </entry>
 </feed>
 `
@@ -1277,14 +1316,16 @@ describe('generate', () => {
       title: { value: 'Feed with gml namespace' },
       updated: new Date('2024-01-10T12:00:00Z'),
       georss: {
-        where: {
-          gml: {
-            envelope: {
-              lowerCorner: { lat: 42.943, lng: -71.032 },
-              upperCorner: { lat: 43.039, lng: -69.856 },
+        where: [
+          {
+            gml: {
+              envelope: {
+                lowerCorner: { lat: 42.943, lng: -71.032 },
+                upperCorner: { lat: 43.039, lng: -69.856 },
+              },
             },
           },
-        },
+        ],
       },
     }
     const expected = `<?xml version="1.0" encoding="utf-8"?>

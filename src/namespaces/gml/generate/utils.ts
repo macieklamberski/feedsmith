@@ -1,4 +1,4 @@
-import { isPlainObject, trimObject } from 'trousse'
+import { isNumber, isPlainObject, trimObject } from 'trousse'
 import type { GenerateUtil } from '../../../common/types.js'
 import { generateNumber, generatePlainString } from '../../../common/utils.js'
 import type { GmlNs } from '../common/types.js'
@@ -13,13 +13,13 @@ export const generateCoordinates = (
   const values: Array<number> = []
 
   for (const coordinate of coordinates) {
-    if (typeof coordinate.lat !== 'number' || typeof coordinate.lng !== 'number') {
+    if (!isNumber(coordinate.lat) || !isNumber(coordinate.lng)) {
       return
     }
 
     values.push(coordinate.lat, coordinate.lng)
 
-    if (typeof coordinate.alt === 'number') {
+    if (isNumber(coordinate.alt)) {
       values.push(coordinate.alt)
     }
   }

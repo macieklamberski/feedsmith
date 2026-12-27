@@ -488,13 +488,15 @@
                 "start": "00:00:10",
                 "end": "00:01:30",
                 "georss": {
-                  "where": {
-                    "gml": {
-                      "point": {
-                        "pos": { "lat": 40.7128, "lng": -74.006 }
+                  "where": [
+                    {
+                      "gml": {
+                        "point": {
+                          "pos": { "lat": 40.7128, "lng": -74.006 }
+                        }
                       }
                     }
-                  }
+                  ]
                 }
               }
             ],
@@ -998,15 +1000,17 @@
           "center": { "lat": 37.65, "lng": -122.35 },
           "radius": 500
         },
-        "where": {
-          "gml": {
-            "point": {
-              "id": "p1",
-              "srsName": "EPSG:4326",
-              "pos": { "lat": 37.65, "lng": -122.35 }
+        "where": [
+          {
+            "gml": {
+              "point": {
+                "id": "p1",
+                "srsName": "EPSG:4326",
+                "pos": { "lat": 37.65, "lng": -122.35 }
+              }
             }
           }
-        },
+        ],
         "featureTypeTag": "region",
         "relationshipTag": "contains",
         "featureName": "San Francisco Bay Area",
@@ -1442,13 +1446,15 @@
             "start": "00:00:10",
             "end": "00:01:30",
             "georss": {
-              "where": {
-                "gml": {
-                  "point": {
-                    "pos": { "lat": 40.7128, "lng": -74.006 }
+              "where": [
+                {
+                  "gml": {
+                    "point": {
+                      "pos": { "lat": 40.7128, "lng": -74.006 }
+                    }
                   }
                 }
-              }
+              ]
             }
           }
         ],
@@ -1993,15 +1999,17 @@
       "center": { "lat": 37.65, "lng": -122.35 },
       "radius": 500
     },
-    "where": {
-      "gml": {
-        "point": {
-          "id": "p1",
-          "srsName": "EPSG:4326",
-          "pos": { "lat": 37.65, "lng": -122.35 }
+    "where": [
+      {
+        "gml": {
+          "point": {
+            "id": "p1",
+            "srsName": "EPSG:4326",
+            "pos": { "lat": 37.65, "lng": -122.35 }
+          }
         }
       }
-    },
+    ],
     "featureTypeTag": "region",
     "relationshipTag": "contains",
     "featureName": "San Francisco Bay Area",

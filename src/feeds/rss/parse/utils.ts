@@ -10,7 +10,6 @@ import {
   parseSingularOf,
   parseString,
   retrieveText,
-  trimArray,
 } from '../../../common/utils.js'
 import {
   retrieveFeed as retrieveAcastFeed,
@@ -75,25 +74,37 @@ import { retrieveItem as retrieveWfwItem } from '../../../namespaces/wfw/parse/u
 import { retrieveItemOrFeed as retrieveXmlItemOrFeed } from '../../../namespaces/xml/parse/utils.js'
 import type { ParseUtilPartial, RssFeed } from '../common/types.js'
 
-const emailRegex = /^[^\s@()<>[\]]+@[^\s@()<>[\]]+\.[^\s@()<>[\]]+$/
-const urlRegex = /^(?:https?:\/\/|www\.)[^\s]+\.[^\s]+$/
+// The run ahead of the required dot matches no dot: an open run there is quadratic on a long value.
+const emailRegex = /^[^\s@()<>[\]]+@[^\s@()<>[\]][^\s@()<>[\].]*\.[^\s@()<>[\]]+$/
+const urlRegex = /^(?:https?:\/\/|www\.)[^\s][^\s.]*\.[^\s]+$/
 const mailtoRegex = /^mailto:/i
 const hasBracketsRegex = /[<[(]/
 const whitespaceRegex = /\s+/
-const commonSeparatorsRegex = /^[\s,\-|/:;]+|[\s,\-|/:;]+$/g
-const mailtoQueryRegex = /\?.*$/
+// Anchored at the start: a regex anchored only at its end retries from every position.
+const leadingSeparatorsRegex = /^[\s,\-|/:;]+/
+const trailingSeparatorsRegex = /^([\s\S]*[^\s,\-|/:;])[\s,\-|/:;]*$/
+const mailtoQueryRegex =
+  /^(?<lines>[\s\S]*[\n\r\u2028\u2029])?(?<address>[^?\n\r\u2028\u2029]*)\?.*$/
+const closingTagRegex = /<\/[a-z][a-z0-9]*\s*>/i
+// A quoted attribute value may hold a `>`, so the attributes run to the last quote that ends the
+// tag. A group repeated per value would overflow the regex stack of V8 on a tag of 9 MB.
+const tagRegex = /<\/?[a-z][a-z0-9]*(?:[\s/](?:[^<]*["'][\s/]*|[^<>]*))?>/gi
+// What Cloudflare puts in place of an email address.
+const cloudflareAnchorRegex = /<a\s[^<>]*>\[email\sprotected\]<\/a>/g
+const mailtoAnchorRegex = /<a\b[^<>]*\shref=["']?mailto:([^\s"'<>?]+)/i
 
-export const stripMailto = (value: string) => {
+export const stripMailto = (value: string): string => {
   const stripped = value.replace(mailtoRegex, '')
 
-  if (stripped !== value) {
-    return stripped.replace(mailtoQueryRegex, '')
+  if (stripped !== value && stripped.includes('?')) {
+    return stripped.replace(mailtoQueryRegex, '$<lines>$<address>')
   }
 
   return stripped
 }
 
 const openBrackets = ['<', '(', '[']
+const closeBrackets = ['>', ')', ']']
 
 const closeBracketFor = (char: string) => {
   if (char === '<') {
@@ -121,7 +132,7 @@ const parseSimplePerson = (raw: string): RssFeed.Person | undefined => {
 
 const parseUnbracketedPerson = (raw: string): RssFeed.Person | undefined => {
   // If no email/URL markers anywhere, the entire string is a name.
-  if (raw.indexOf('@') === -1 && raw.indexOf('://') === -1 && raw.indexOf('www.') === -1) {
+  if (!raw.includes('@') && !raw.includes('://') && !raw.includes('www.')) {
     return { name: raw }
   }
 
@@ -146,8 +157,9 @@ const parseUnbracketedPerson = (raw: string): RssFeed.Person | undefined => {
     return { name: raw }
   }
 
+  const joinedName = nameParts.join(' ').replace(leadingSeparatorsRegex, '')
   const person = {
-    name: parseString(nameParts.join(' ').replace(commonSeparatorsRegex, '')),
+    name: parseString(joinedName.replace(trailingSeparatorsRegex, '$1')),
     email,
     link,
   }
@@ -159,6 +171,34 @@ const parseBracketedPerson = (raw: string): RssFeed.Person | undefined => {
   const person: RssFeed.Person = {}
   const nameParts: Array<string> = []
   const length = raw.length
+
+  // A typed array: V8 copies a plain array on each write far past its end, which is quadratic
+  // on nested brackets. 0 marks an opener without a closer, since no closer sits at index 0.
+  const closeIndexes = new Int32Array(length)
+  const unclosedIndexes: Record<string, Array<number>> = {
+    '>': [],
+    ')': [],
+    ']': [],
+  }
+
+  for (let index = 0; index < length; index++) {
+    const char = raw[index]
+
+    if (openBrackets.includes(char)) {
+      unclosedIndexes[closeBracketFor(char)].push(index)
+      continue
+    }
+
+    if (!closeBrackets.includes(char)) {
+      continue
+    }
+
+    const openIndex = unclosedIndexes[char].pop()
+
+    if (openIndex !== undefined) {
+      closeIndexes[openIndex] = index
+    }
+  }
 
   let hasUnbracketedName = false
   let i = 0
@@ -176,22 +216,12 @@ const parseBracketedPerson = (raw: string): RssFeed.Person | undefined => {
       closeBracket = closeBracketFor(char)
 
       const start = i + 1
-      let depth = 1
-      let end = start
+      const end = closeIndexes[i]
 
-      while (end < length && depth > 0) {
-        if (raw[end] === openBracket) {
-          depth++
-        } else if (raw[end] === closeBracket) {
-          depth--
-        }
-        end++
-      }
-
-      if (depth === 0) {
+      if (end > 0) {
         isBracketed = true
-        chunk = parseString(raw.slice(start, end - 1))
-        i = end
+        chunk = parseString(raw.slice(start, end))
+        i = end + 1
       } else {
         // Unmatched bracket: treat as literal text.
         const literalStart = i
@@ -232,8 +262,27 @@ const parseBracketedPerson = (raw: string): RssFeed.Person | undefined => {
   return trimObject(person)
 }
 
+const stripMarkup = (value: string): string => {
+  // A closing tag is what tells markup from an address in angle brackets.
+  if (!closingTagRegex.test(value)) {
+    return value
+  }
+
+  const stripped = value.replace(cloudflareAnchorRegex, ' ').replace(tagRegex, ' ')
+  const text = stripped.split(whitespaceRegex).join(' ').trim()
+  const email = mailtoAnchorRegex.exec(value)?.[1]
+
+  // An address in the text wins over the one the anchor links to.
+  if (!email || !emailRegex.test(email) || text.includes('@')) {
+    return text
+  }
+
+  return `${text} <${email}>`
+}
+
 export const parsePerson: ParseUtilPartial<RssFeed.Person> = (value) => {
-  const raw = parseSingularOf(value?.name ?? value, (v) => parseString(retrieveText(v)))
+  const text = parseSingularOf(value?.name ?? value, (v) => parseString(retrieveText(v)))
+  const raw = text && stripMarkup(text)
 
   if (!raw) {
     return
@@ -345,11 +394,11 @@ export const retrieveItems: ParseUtilPartial<Array<RssFeed.Item<DateAny>>> = (va
 }
 
 export const parseSkipHours: ParseUtilPartial<Array<number>> = (value) => {
-  return trimArray(value?.hour, (value) => parseNumber(retrieveText(value)))
+  return parseArrayOf(value?.hour, (value) => parseNumber(retrieveText(value)))
 }
 
 export const parseSkipDays: ParseUtilPartial<Array<string>> = (value) => {
-  return trimArray(value?.day, (value) => parseString(retrieveText(value)))
+  return parseArrayOf(value?.day, (value) => parseString(retrieveText(value)))
 }
 
 export const parseEnclosure: ParseUtilPartial<RssFeed.Enclosure> = (value) => {

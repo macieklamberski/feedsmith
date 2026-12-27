@@ -8,14 +8,14 @@ import {
   retrieveText,
 } from '../../../common/utils.js'
 import { retrieveWhere as retrieveGmlWhere } from '../../gml/parse/utils.js'
-import type { GeoRssNs } from '../common/types.js'
+import type { GeoRssNs, PairsCount } from '../common/types.js'
 
 // See: https://docs.ogc.org/cs/17-002r1/17-002r1.html. Parsers treat commas as whitespace.
 const separatorRegex = /[\s,]+/
 
 export const parseLatLngPairs = (
   value: Unreliable,
-  pairsCount?: { min?: number; max?: number },
+  pairsCount?: PairsCount,
 ): Array<GeoRssNs.Point> | undefined => {
   const string = parseString(value)
 
@@ -50,7 +50,7 @@ export const parseLatLngPairs = (
     }
   }
 
-  return points.length > 0 ? points : undefined
+  return points
 }
 
 export const parsePoint: ParseUtilExact<GeoRssNs.Point> = (value) => {
@@ -128,7 +128,7 @@ export const retrieveItemOrFeed: ParseUtilPartial<GeoRssNs.ItemOrFeed> = (value)
     polygon: parseSingularOf(value['georss:polygon'], parsePolygon),
     box: parseSingularOf(value['georss:box'], parseBox),
     circle: parseSingularOf(value['georss:circle'], parseCircle),
-    where: parseSingularOf(value['georss:where'], parseWhere),
+    where: parseArrayOf(value['georss:where'], parseWhere),
     featureTypeTag: parseSingularOf(value['georss:featuretypetag'], (value) =>
       parseString(retrieveText(value)),
     ),

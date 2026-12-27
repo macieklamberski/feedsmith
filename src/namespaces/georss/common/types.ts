@@ -51,7 +51,7 @@ export namespace GeoRssNs {
     polygon?: Polygon<TStrict>
     box?: Box<TStrict>
     circle?: Circle<TStrict>
-    where?: Where
+    where?: Array<Where>
     featureTypeTag?: string
     relationshipTag?: string
     featureName?: string
@@ -61,3 +61,8 @@ export namespace GeoRssNs {
   }
 }
 // #endregion reference
+
+export type PairsCount = {
+  min?: number
+  max?: number
+}

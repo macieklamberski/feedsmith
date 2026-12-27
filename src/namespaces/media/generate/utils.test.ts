@@ -1091,24 +1091,28 @@ describe('generateLocation', () => {
       start: '00:01',
       end: '01:00',
       georss: {
-        where: {
-          gml: {
-            point: {
-              pos: { lat: 35.669998, lng: 139.770004 },
+        where: [
+          {
+            gml: {
+              point: {
+                pos: { lat: 35.669998, lng: 139.770004 },
+              },
             },
           },
-        },
+        ],
       },
     }
     const expected = {
       '@description': 'My house',
       '@start': '00:01',
       '@end': '01:00',
-      'georss:where': {
-        'gml:Point': {
-          'gml:pos': { '#text': '35.669998 139.770004' },
+      'georss:where': [
+        {
+          'gml:Point': {
+            'gml:pos': { '#text': '35.669998 139.770004' },
+          },
         },
-      },
+      ],
     }
 
     expect(generateLocation(value)).toEqual(expected)

@@ -355,7 +355,7 @@ export const parseLocation: ParseUtilPartial<MediaNs.Location> = (value) => {
     start: parseString(value['@start']),
     end: parseString(value['@end']),
     georss: trimObject({
-      where: parseSingularOf(value['georss:where'], parseWhere),
+      where: parseArrayOf(value['georss:where'], parseWhere),
     }),
   }
 
