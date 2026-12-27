@@ -309,6 +309,89 @@ describe('parse', () => {
       expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
     })
 
+    it('should throw MalformedError for a feed link that is never closed', () => {
+      const value = `
+        <?xml version="1.0"?>
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <title>Example</title>
+          <link href="https://example.com/feed" rel="self">
+          <entry>
+            <title>First entry</title>
+          </entry>
+        </feed>
+      `
+      const throwing = () => parse(value)
+
+      expect(throwing).toThrowError(MalformedError)
+      expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
+    })
+
+    it('should throw MalformedError for an entry link that is never closed', () => {
+      const value = `
+        <?xml version="1.0"?>
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <title>Example</title>
+          <entry>
+            <link href="https://example.com/first">
+            <title>First entry</title>
+          </entry>
+          <entry>
+            <title>Second entry</title>
+          </entry>
+        </feed>
+      `
+      const throwing = () => parse(value)
+
+      expect(throwing).toThrowError(MalformedError)
+      expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
+    })
+
+    it('should throw MalformedError for an unclosed link at the end of an entry', () => {
+      const value = `
+        <?xml version="1.0"?>
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <title>Example</title>
+          <entry>
+            <title>First entry</title>
+            <link href="https://example.com/first">
+          </entry>
+          <entry>
+            <title>Second entry</title>
+          </entry>
+        </feed>
+      `
+      const throwing = () => parse(value)
+
+      expect(throwing).toThrowError(MalformedError)
+      expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
+    })
+
+    it('should accept a closed link that holds Atom elements', () => {
+      const value = `
+        <?xml version="1.0"?>
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <title>Example</title>
+          <entry>
+            <link href="https://example.com/photo.jpg" rel="enclosure">
+              <rights>Example Agency</rights>
+            </link>
+            <title>First entry</title>
+          </entry>
+        </feed>
+      `
+      const expected = {
+        title: { value: 'Example' },
+        entries: [
+          {
+            links: [{ href: 'https://example.com/photo.jpg', rel: 'enclosure' }],
+            title: { value: 'First entry' },
+          },
+        ],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
     it('should throw ParseError for valid XML with invalid structure', () => {
       const value = '<feed xmlns="http://www.w3.org/2005/Atom"></feed>'
       const throwing = () => parse(value)

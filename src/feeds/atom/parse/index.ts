@@ -7,7 +7,7 @@ import locales from '../../../locales.json' with { type: 'json' }
 import type { AtomFeed } from '../common/types.js'
 import { detect as detectAtomFeed } from '../detect/index.js'
 import { stopNodes } from './config.js'
-import { retrieveFeed } from './utils.js'
+import { hasUnclosedLink, retrieveFeed } from './utils.js'
 
 const createNamespaceOptions = createNamespaceResolver({
   namespaceUris,
@@ -43,6 +43,10 @@ export const parse = <TDate = string>(
     normalized = parser.parse(value)
   } catch (error) {
     throw new MalformedError(locales.errors.invalidFeedFormat, { cause: error })
+  }
+
+  if (hasUnclosedLink(normalized)) {
+    throw new MalformedError(locales.errors.invalidFeedFormat)
   }
 
   const parsed = retrieveFeed(normalized, options)

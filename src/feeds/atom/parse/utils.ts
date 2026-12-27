@@ -1,11 +1,12 @@
 import { XMLParser } from 'fast-xml-parser'
-import { isNonEmptyString, isPlainObject, isString, parseUrl, trimObject } from 'trousse'
+import { isNonEmptyString, isPlainObject, isPresent, isString, parseUrl, trimObject } from 'trousse'
 import type { DateAny, Unreliable } from '../../../common/types.js'
 import {
   detectNamespaces,
   parseArrayOf,
   parseDate,
   parseNumber,
+  parseSingular,
   parseSingularOf,
   parseString,
   parseVerbatimString,
@@ -604,6 +605,18 @@ export const parseFeed: ParseUtilPartial<AtomFeed.Feed<DateAny>> = (value, optio
   }
 
   return trimObject(feed)
+}
+
+// The parser pairs tags by order alone, so after a link that is never closed the next entry ends up
+// inside that link or inside the entry holding it.
+export const hasUnclosedLink = (value: Unreliable): boolean => {
+  const feed = parseSingular(value?.feed)
+  const links = parseArrayOf(feed?.link, (link) => link) ?? []
+  const entries = parseArrayOf(feed?.entry, (entry) => entry) ?? []
+
+  return [...links, ...entries].some((element) => {
+    return isPresent(element.entry) || isPresent(parseSingular(element.link)?.entry)
+  })
 }
 
 export const retrieveFeed: ParseUtilPartial<AtomFeed.Feed<DateAny>> = (value, options) => {
