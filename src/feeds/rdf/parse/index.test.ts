@@ -2620,6 +2620,71 @@ describe('parse', () => {
         expect(parse(value)).toEqual(expected)
       })
 
+      it('should parse image inside the channel', () => {
+        const value = `
+          <?xml version="1.0" encoding="UTF-8"?>
+          <rdf:RDF xmlns="http://purl.org/rss/1.0/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+            <channel rdf:about="https://example.com/">
+              <title>Test Channel</title>
+              <image rdf:about="https://example.com/logo.png">
+                <url>https://example.com/logo.png</url>
+              </image>
+            </channel>
+          </rdf:RDF>
+        `
+        const expected = {
+          title: 'Test Channel',
+          image: {
+            url: 'https://example.com/logo.png',
+            rdf: { about: 'https://example.com/logo.png' },
+          },
+          rdf: { about: 'https://example.com/' },
+        }
+
+        expect(parse(value)).toEqual(expected)
+      })
+
+      it('should keep entities in CDATA of an image inside the channel', () => {
+        const value = `
+          <?xml version="1.0" encoding="UTF-8"?>
+          <rdf:RDF xmlns="http://purl.org/rss/1.0/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+            <channel>
+              <title>Test Channel</title>
+              <image>
+                <title><![CDATA[Fish &amp; Chips]]></title>
+                <link><![CDATA[https://example.com/?a=1&amp;b=2]]></link>
+                <url><![CDATA[https://example.com/logo.png?a=1&amp;b=2]]></url>
+              </image>
+            </channel>
+          </rdf:RDF>
+        `
+        const expected = {
+          title: 'Test Channel',
+          image: {
+            title: 'Fish &amp; Chips',
+            link: 'https://example.com/?a=1&amp;b=2',
+            url: 'https://example.com/logo.png?a=1&amp;b=2',
+          },
+        }
+
+        expect(parse(value)).toEqual(expected)
+      })
+
+      it('should give no image for a channel reference without a root image', () => {
+        const value = `
+          <?xml version="1.0" encoding="UTF-8"?>
+          <rdf:RDF xmlns="http://purl.org/rss/1.0/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+            <channel>
+              <title>Test Channel</title>
+              <image rdf:resource="https://example.com/logo.png"/>
+            </channel>
+          </rdf:RDF>
+        `
+        const expected = { title: 'Test Channel' }
+
+        expect(parse(value)).toEqual(expected)
+      })
+
       it('should parse items as top-level siblings outside channel (RW-X15)', () => {
         const value = `
           <?xml version="1.0" encoding="UTF-8"?>

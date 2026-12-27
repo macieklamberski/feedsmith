@@ -294,6 +294,70 @@ describe('retrieveImage', () => {
     expect(retrieveImage(value)).toEqual(expected)
   })
 
+  it('should fall back to the image inside the channel when the root has none', () => {
+    const value = {
+      channel: {
+        title: 'Test Feed',
+        image: {
+          '@about': 'https://example.com/logo.png',
+          url: 'https://example.com/logo.png',
+        },
+      },
+    }
+    const expected = {
+      url: 'https://example.com/logo.png',
+      rdf: { about: 'https://example.com/logo.png' },
+    }
+
+    expect(retrieveImage(value)).toEqual(expected)
+  })
+
+  it('should prioritize the root image over the one inside the channel', () => {
+    const value = {
+      channel: {
+        title: 'Test Feed',
+        image: { url: 'https://example.com/channel.png' },
+      },
+      image: { url: 'https://example.com/root.png' },
+    }
+    const expected = { url: 'https://example.com/root.png' }
+
+    expect(retrieveImage(value)).toEqual(expected)
+  })
+
+  it('should return undefined when the channel image is only a reference', () => {
+    const value = {
+      channel: {
+        title: 'Test Feed',
+        image: { '@resource': 'https://example.com/logo.png' },
+      },
+    }
+
+    expect(retrieveImage(value)).toBeUndefined()
+  })
+
+  it('should return undefined when the channel image carries only rdf:about', () => {
+    const value = {
+      channel: {
+        title: 'Test Feed',
+        image: { '@about': 'https://example.com/logo.png' },
+      },
+    }
+
+    expect(retrieveImage(value)).toBeUndefined()
+  })
+
+  it('should return undefined when the channel image has an empty url', () => {
+    const value = {
+      channel: {
+        title: 'Test Feed',
+        image: { url: '' },
+      },
+    }
+
+    expect(retrieveImage(value)).toBeUndefined()
+  })
+
   it('should return undefined for non-object inputs', () => {
     expect(retrieveImage('string')).toBeUndefined()
     expect(retrieveImage(123)).toBeUndefined()
