@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test'
-import { locales } from '../../../common/config.js'
 import { GenerateError } from '../../../common/errors.js'
 import type { DateLike } from '../../../common/types.js'
+import locales from '../../../locales.json' with { type: 'json' }
 import type { AtomFeed } from '../common/types.js'
 import { generate } from './index.js'
 
@@ -315,7 +315,7 @@ describe('generate', () => {
       const throwing = () => generate(value)
 
       expect(throwing).toThrow(GenerateError)
-      expect(throwing).toThrow(locales.invalidInputAtom)
+      expect(throwing).toThrow(locales.errors.invalidInputAtom)
     })
   })
 
@@ -644,7 +644,7 @@ describe('generate', () => {
       ],
     }
     const expected = `<?xml version="1.0" encoding="utf-8"?>
-<feed xmlns="http://www.w3.org/2005/Atom" xmlns:googleplay="https://www.google.com/schemas/play-podcasts/1.0/">
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:googleplay="http://www.google.com/schemas/play-podcasts/1.0">
   <id>https://example.com/feed</id>
   <title>Feed with GooglePlay namespace</title>
   <updated>2023-03-15T12:00:00.000Z</updated>

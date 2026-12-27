@@ -103,6 +103,7 @@ Feedsmith aims to fully support all major feed formats and namespaces in complet
 | [GeoRSS Simple](/reference/namespaces/georss) | `<georss:*>` | RSS, Atom, RDF | ✅ | ✅ |
 | [LiveJournal](/reference/namespaces/livejournal) | `<lj:*>` | RSS, Atom | ✅ | ✅ |
 | [RDF](/reference/namespaces/rdf) | `<rdf:*>` | RDF | ✅ | ✅ |
+| [XML](/reference/namespaces/xml) | `<xml:*>` | RSS, Atom, RDF | ✅ | ✅ |
 
 ## Why Feedsmith?
 
