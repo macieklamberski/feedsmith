@@ -1,9 +1,10 @@
-import { isPlainObject, trimObject } from 'trousse'
+import { coerceArray, isPlainObject, trimObject } from 'trousse'
 import type {
   DateAny,
   ParseMainOptions,
   ParseUtilExact,
   ParseUtilPartial,
+  Unreliable,
 } from '../../../common/types.js'
 import {
   parseArrayOf,
@@ -260,10 +261,14 @@ export const parseImages: ParseUtilPartial<Array<PodcastNs.Image>> = (value) => 
 }
 
 export const retrieveImages: ParseUtilPartial<Array<PodcastNs.Image>> = (value) => {
-  return (
-    parseArrayOf(value['podcast:image'], parseImage) ??
-    parseSingularOf(value['podcast:images'], parseImages)
-  )
+  const images = parseArrayOf(value['podcast:image'], parseImage)
+
+  // An image without an `href` never hides the images and sizes that a srcset lists.
+  if (coerceArray(value['podcast:image'])?.some((image: Unreliable) => image?.['@href'])) {
+    return images
+  }
+
+  return parseSingularOf(value['podcast:images'], parseImages) ?? images
 }
 
 export const parseLiveItem: ParseUtilPartial<

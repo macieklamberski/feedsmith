@@ -2342,6 +2342,36 @@ describe('retrieveImages', () => {
     expect(retrieveImages(value)).toEqual(expected)
   })
 
+  it('should prefer legacy podcast:images over a podcast:image written as text', () => {
+    const value = {
+      'podcast:image': 'https://example.com/image.jpg',
+      'podcast:images': {
+        '@srcset': 'https://example.com/image-300.jpg 300w',
+      },
+    }
+    const expected = [
+      {
+        href: 'https://example.com/image-300.jpg',
+        width: 300,
+      },
+    ]
+
+    expect(retrieveImages(value)).toEqual(expected)
+  })
+
+  it('should parse a podcast:image written as text', () => {
+    const value = {
+      'podcast:image': 'https://example.com/image.jpg',
+    }
+    const expected = [
+      {
+        href: 'https://example.com/image.jpg',
+      },
+    ]
+
+    expect(retrieveImages(value)).toEqual(expected)
+  })
+
   it('should return undefined when neither format is present', () => {
     const value = {
       'podcast:other': 'value',
