@@ -1600,6 +1600,16 @@ describe('parseSingular', () => {
     expect(parseSingular(value)).toBe(expected)
   })
 
+  it('should skip an empty copy after one that declares its own namespace', () => {
+    const value = [{ '#text': '1:00', '@xmlns': 'itunes' }, '']
+    const expected = {
+      '#text': '1:00',
+      '@xmlns': 'itunes',
+    }
+
+    expect(parseSingular<unknown>(value)).toEqual(expected)
+  })
+
   it('should return the first value when every copy declares its own namespace', () => {
     const value = [
       { '#text': '1:00', '@xmlns': 'itunes' },

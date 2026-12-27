@@ -136,6 +136,14 @@ describe('parseExplicit', () => {
     expect(parseExplicit('  Clean  ')).toBe('clean')
   })
 
+  it('should return undefined for an element that holds only attributes', () => {
+    const value = {
+      '@xmlns': 'http://www.google.com/schemas/play-podcasts/1.0',
+    }
+
+    expect(parseExplicit(value)).toBeUndefined()
+  })
+
   it('should parse clean from #text property', () => {
     const value = {
       '#text': 'clean',

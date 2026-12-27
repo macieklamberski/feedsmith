@@ -180,7 +180,7 @@ export const namespacePrefixes = Object.entries(namespaceUris).reduce<Record<str
 
 // Free text that can hold markup or entities. Such an element that declares its own namespace is
 // matched by its plain name, since the parser matches stop nodes before it is renamed. Add no name
-// that holds child elements in any namespace, such as `content` or `owner`.
+// that holds child elements in any namespace, such as `content` or `publisher`.
 const ownNamespaceStopNodes = [
   'abstract',
   'copyright',
@@ -189,7 +189,6 @@ const ownNamespaceStopNodes = [
   'description',
   'encoded',
   'keywords',
-  'publisher',
   'rights',
   'subject',
   'subtitle',

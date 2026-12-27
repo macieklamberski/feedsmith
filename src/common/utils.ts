@@ -40,6 +40,7 @@ type NamespaceScope = {
   name: string
   depth: number
   prefix: string
+  parent?: NamespaceScope
 }
 
 type NamespaceHooksFactory = (document?: string) => NamespaceHooks
@@ -371,12 +372,14 @@ export const limitArray = <T>(array: Array<T>, limit: number | undefined): Array
 }
 
 export const parseSingular = <T>(value: T | Array<T>): T | undefined => {
-  // An element that declares its own namespace never hides the copy the feed prefixes.
-  const prefixed = Array.isArray(value)
-    ? value.find((item: Unreliable) => !item?.['@xmlns'])
-    : undefined
+  const first: Unreliable = coerceSingular(value)
 
-  return prefixed ?? coerceSingular(value)
+  if (!Array.isArray(value) || !first?.['@xmlns']) {
+    return first
+  }
+
+  // An element that declares its own namespace never hides a filled copy the feed prefixes.
+  return value.find((item: Unreliable) => item && !item['@xmlns']) ?? first
 }
 
 export const parseSingularOf = <R>(value: Unreliable, parse: ParseUtilExact<R>): R | undefined => {
@@ -774,13 +777,14 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
     return foldedPrefixes[folded]
   }
 
+  const namespaceKeys = Object.keys(namespaceUris).map((key) => key.toLowerCase())
+
   // Canonical prefix for a default namespace declared below the root, or an empty string when its
   // elements keep their plain names: a primary or an unknown namespace, and RSS itself, which no
   // format reads by prefix. Some feeds write a prefix as the URI, as `<thumbnail xmlns="media">`.
   const resolveOwnPrefix = (uri: string): string => {
     const lowercased = uri.trim().toLowerCase()
-    const canonical =
-      resolveUri(uri) ?? (Object.hasOwn(namespaceUris, lowercased) ? lowercased : '')
+    const canonical = resolveUri(uri) ?? (namespaceKeys.includes(lowercased) ? lowercased : '')
     const isPlain = plainNamespaces.includes(canonical) || primaryNamespaces?.includes(canonical)
 
     return isPlain ? '' : canonical
@@ -827,8 +831,8 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
     // work at a single boolean check for the overwhelming majority of feeds.
     let hasRemapping = false
     let tagsSeen = 0
-    // Default namespaces declared below the root around the current element, innermost last.
-    const scopes: Array<NamespaceScope> = []
+    // The innermost default namespace declared below the root around the current element.
+    let scope: NamespaceScope | undefined
     let ownScope: NamespaceScope | undefined
     let parserPath: Unreliable
     let tagAsWritten = ''
@@ -968,11 +972,8 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
       tagsSeen++
       tagAsWritten = name
 
-      let scope = scopes.at(-1)
-
       while (scope && scope.depth > parserPath.getDepth()) {
-        scopes.pop()
-        scope = scopes.at(-1)
+        scope = scope.parent
       }
 
       if (scope && !name.includes(':')) {
@@ -997,23 +998,23 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
     // allocating.
     const updateTag = (tagName: string, _path: unknown, attributes: Unreliable) => {
       if (ownScope) {
-        const scope = ownScope
+        const own = ownScope
         ownScope = undefined
 
         // An RSS item's author is read from its plain name, whichever namespace it declares. A link
         // with its address as text is the RSS one: an Atom link holds it in `href`.
         const isRssElement =
-          scope.name === 'author' ||
-          (scope.name === 'link' && scope.prefix === 'atom' && !attributes['@href'])
+          own.name === 'author' ||
+          (own.name === 'link' && own.prefix === 'atom' && !attributes['@href'])
 
         if (isRssElement) {
-          return scope.name
+          return own.name
         }
 
-        scopes.push(scope)
+        scope = { ...own, parent: scope }
 
-        if (!scope.name.includes(':')) {
-          return prefixName(scope.name, scope.prefix)
+        if (!own.name.includes(':')) {
+          return prefixName(own.name, own.prefix)
         }
       }
 

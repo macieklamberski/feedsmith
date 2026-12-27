@@ -1155,6 +1155,57 @@ describe('parse', () => {
       expect(parse(value)).toEqual(expected)
     })
 
+    it('should read an element that names a prefix with capitals as its namespace', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>News</title>
+            <item>
+              <title>Post</title>
+              <license xmlns="creativeCommons">https://creativecommons.org/licenses/by/4.0/</license>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'News',
+        items: [
+          {
+            title: 'Post',
+            creativeCommons: { licenses: ['https://creativecommons.org/licenses/by/4.0/'] },
+          },
+        ],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should read the remote item of a podcast publisher that declares its own namespace', () => {
+      const value = `
+        <rss version="2.0">
+          <channel>
+            <title>Show</title>
+            <publisher xmlns="https://podcastindex.org/namespace/1.0">
+              <remoteItem feedGuid="917393e3-1b1e-5cef-ace4-edaa54e1f810" medium="publisher"/>
+            </publisher>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Show',
+        podcast: {
+          publisher: {
+            remoteItem: {
+              feedGuid: '917393e3-1b1e-5cef-ace4-edaa54e1f810',
+              medium: 'publisher',
+            },
+          },
+        },
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
     it('should keep markup inside a creator that declares its own namespace', () => {
       const value = `
         <rss version="2.0">
