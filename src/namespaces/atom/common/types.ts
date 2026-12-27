@@ -19,6 +19,7 @@ type NsKeys =
   | 'opensearch'
   | 'pingback'
   | 'psc'
+  | 'shopify'
   | 'slash'
   | 'sy'
   | 'thr'

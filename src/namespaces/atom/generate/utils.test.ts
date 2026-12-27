@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'bun:test'
+import type { DateLike } from '../../../common/types.js'
+import type { AtomNs } from '../common/types.js'
 import { generateEntry, generateFeed } from './utils.js'
 
 describe('generateEntry', () => {
@@ -50,6 +52,19 @@ describe('generateEntry', () => {
         'atom:author': [{ 'atom:name': 'John Doe' }],
         'atom:id': 'https://example.com/feed',
       },
+    }
+
+    expect(generateEntry(value)).toEqual(expected)
+  })
+
+  it('should not accept the shopify namespace', () => {
+    const value: AtomNs.Entry<DateLike> = {
+      id: 'https://example.com/products/1',
+      // @ts-expect-error: This is for testing purposes.
+      shopify: { vendor: 'Example Shoes' },
+    }
+    const expected = {
+      'atom:id': 'https://example.com/products/1',
     }
 
     expect(generateEntry(value)).toEqual(expected)
