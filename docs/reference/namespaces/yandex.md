@@ -17,8 +17,10 @@ The Yandex News namespace carries the full text, genre and topic tags that publi
       <td>
         <a href="https://yandex.com/support/webmaster/en/search-appearance/fresh-content" target="_blank">Yandex Webmaster: Latest and most important news</a> (unofficial, vendor documentation)<br>
         <a href="https://web.archive.org/web/20220613165932/https://yandex.ru/support/news/export-content/export.html" target="_blank">Yandex News: Export requirements, 2022</a> (Web Archive)<br>
+        <a href="https://web.archive.org/web/20220702013716/https://yandex.ru/support/news/export-content/theme.html" target="_blank">Yandex News: Topics, 2022</a> (Web Archive)<br>
         <a href="https://web.archive.org/web/20171010200407/https://yandex.ru/support/news/feed.html" target="_blank">Yandex News: Technical requirements, 2017</a> (Web Archive)<br>
-        <a href="https://web.archive.org/web/20180110191243/https://yandex.ru/support/webmaster/turbo/rss-elements.html" target="_blank">Yandex Webmaster: Turbo pages RSS elements, 2018</a> (Web Archive)
+        <a href="https://web.archive.org/web/20180110191243/https://yandex.ru/support/webmaster/turbo/rss-elements.html" target="_blank">Yandex Webmaster: Turbo pages RSS elements, 2018</a> (Web Archive)<br>
+        <a href="https://web.archive.org/web/20160305175255/http://partner.news.yandex.ru/tech.pdf" target="_blank">Yandex News: Technical requirements, 2016</a> (Web Archive)
       </td>
     </tr>
     <tr>
@@ -35,13 +37,6 @@ The Yandex News namespace carries the full text, genre and topic tags that publi
     </tr>
   </tbody>
 </table>
-
-## Unofficial Parts
-
-These parts are not read from the Yandex documentation:
-
-- `yandex:logo`, read on the channel as `yandex.logos`. No version of the documentation defines it, so its text value and its `type` attribute come from the feeds that write it.
-- `yandex:theme_tags` as a list. The documentation shows one value per item, while feeds repeat the element within an item.
 
 ## Types
 
