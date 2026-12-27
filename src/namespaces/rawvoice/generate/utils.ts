@@ -1,4 +1,4 @@
-import { isPlainObject, trimObject } from 'trousse'
+import { isPlainObject, setKey, trimObject } from 'trousse'
 import type { DateLike, GenerateUtil } from '../../../common/types.js'
 import {
   generateCdataString,
@@ -77,7 +77,7 @@ export const generateSubscribe: GenerateUtil<RawVoiceNs.Subscribe> = (subscribe)
 
   // biome-ignore lint/suspicious/noForIn: Plain object; avoids per-call Object.keys allocation.
   for (const key in subscribe) {
-    value[`@${key}`] = generatePlainString(subscribe[key])
+    setKey(value, `@${key}`, generatePlainString(subscribe[key]))
   }
 
   return trimObject(value)
