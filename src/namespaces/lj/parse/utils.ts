@@ -49,6 +49,15 @@ export const retrieveReplyCount: ParseUtilPartial<number> = (value) => {
   )
 }
 
+export const parseMood: ParseUtilPartial<LjNs.Mood> = (value) => {
+  const mood = {
+    value: parseString(retrieveText(value)),
+    id: parseNumber(value?.['@id']),
+  }
+
+  return trimObject(mood)
+}
+
 export const retrieveFeed: ParseUtilPartial<LjNs.Feed> = (value) => {
   if (!isPlainObject(value)) {
     return
@@ -70,7 +79,7 @@ export const retrieveItem: ParseUtilPartial<LjNs.Item> = (value) => {
 
   const item = {
     music: parseSingularOf(value['lj:music'], (value) => parseString(retrieveText(value))),
-    mood: parseSingularOf(value['lj:mood'], (value) => parseString(retrieveText(value))),
+    mood: parseSingularOf(value['lj:mood'], parseMood),
     security: parseSingularOf(value['lj:security'], (value) => parseString(retrieveText(value))),
     poster: retrievePoster(value),
     posterId: retrievePosterId(value),

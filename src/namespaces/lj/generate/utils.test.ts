@@ -1,5 +1,91 @@
 import { describe, expect, it } from 'bun:test'
-import { generateAtomEntry, generateAtomFeed, generateRssFeed, generateRssItem } from './utils.js'
+import {
+  generateAtomEntry,
+  generateAtomFeed,
+  generateMood,
+  generateRssFeed,
+  generateRssItem,
+} from './utils.js'
+
+describe('generateMood', () => {
+  it('should generate mood with all properties', () => {
+    const value = {
+      value: 'happy',
+      id: 12,
+    }
+    const expected = {
+      '#text': 'happy',
+      '@id': 12,
+    }
+
+    expect(generateMood(value)).toEqual(expected)
+  })
+
+  it('should generate mood with only value', () => {
+    const value = {
+      value: 'happy',
+    }
+    const expected = {
+      '#text': 'happy',
+    }
+
+    expect(generateMood(value)).toEqual(expected)
+  })
+
+  it('should generate mood with only id', () => {
+    const value = {
+      id: 12,
+    }
+    const expected = {
+      '@id': 12,
+    }
+
+    expect(generateMood(value)).toEqual(expected)
+  })
+
+  it('should wrap a value with special characters in CDATA', () => {
+    const value = {
+      value: 'very <b>happy</b> now',
+    }
+    const expected = {
+      '#cdata': 'very <b>happy</b> now',
+    }
+
+    expect(generateMood(value)).toEqual(expected)
+  })
+
+  it('should handle empty strings', () => {
+    const value = {
+      value: '',
+    }
+
+    expect(generateMood(value)).toBeUndefined()
+  })
+
+  it('should handle whitespace-only strings', () => {
+    const value = {
+      value: '   ',
+    }
+
+    expect(generateMood(value)).toBeUndefined()
+  })
+
+  it('should handle empty object', () => {
+    const value = {}
+
+    expect(generateMood(value)).toBeUndefined()
+  })
+
+  it('should handle non-object inputs', () => {
+    // @ts-expect-error: This is for testing purposes.
+    expect(generateMood('happy')).toBeUndefined()
+    expect(generateMood(undefined)).toBeUndefined()
+    // @ts-expect-error: This is for testing purposes.
+    expect(generateMood(null)).toBeUndefined()
+    // @ts-expect-error: This is for testing purposes.
+    expect(generateMood([])).toBeUndefined()
+  })
+})
 
 describe('generateRssFeed', () => {
   it('should generate valid feed object with all properties', () => {
@@ -53,7 +139,7 @@ describe('generateRssItem', () => {
   it('should generate valid item object with all properties', () => {
     const value = {
       music: 'The Beatles - Hey Jude',
-      mood: 'cheerful',
+      mood: { value: 'cheerful', id: 12 },
       security: 'public',
       poster: 'johndoe',
       posterId: '12345',
@@ -63,7 +149,7 @@ describe('generateRssItem', () => {
     }
     const expected = {
       'lj:music': 'The Beatles - Hey Jude',
-      'lj:mood': 'cheerful',
+      'lj:mood': { '#text': 'cheerful', '@id': 12 },
       'lj:security': 'public',
       'lj:poster': 'johndoe',
       'lj:posterid': '12345',
@@ -77,10 +163,10 @@ describe('generateRssItem', () => {
 
   it('should generate item with minimal properties', () => {
     const value = {
-      mood: 'sleepy',
+      mood: { value: 'sleepy' },
     }
     const expected = {
-      'lj:mood': 'sleepy',
+      'lj:mood': { '#text': 'sleepy' },
     }
 
     expect(generateRssItem(value)).toEqual(expected)
@@ -179,7 +265,7 @@ describe('generateAtomEntry', () => {
   it('should generate poster attributes and text elements with all properties', () => {
     const value = {
       music: 'The Beatles - Hey Jude',
-      mood: 'cheerful',
+      mood: { value: 'cheerful', id: 12 },
       security: 'public',
       poster: 'johndoe',
       posterId: '12345',
@@ -193,7 +279,7 @@ describe('generateAtomEntry', () => {
         '@userid': '12345',
       },
       'lj:music': 'The Beatles - Hey Jude',
-      'lj:mood': 'cheerful',
+      'lj:mood': { '#text': 'cheerful', '@id': 12 },
       'lj:security': 'public',
       'lj:posterurl': 'https://johndoe.example.com',
       'lj:posteruserpic': 'https://userpic.example.com/12345',
@@ -218,10 +304,10 @@ describe('generateAtomEntry', () => {
 
   it('should omit lj:poster when neither poster field is set', () => {
     const value = {
-      mood: 'sleepy',
+      mood: { value: 'sleepy' },
     }
     const expected = {
-      'lj:mood': 'sleepy',
+      'lj:mood': { '#text': 'sleepy' },
     }
 
     expect(generateAtomEntry(value)).toEqual(expected)

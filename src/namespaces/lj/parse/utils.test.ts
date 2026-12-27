@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'bun:test'
 import {
+  parseMood,
   retrieveFeed,
   retrieveItem,
   retrieveJournal,
@@ -279,6 +280,100 @@ describe('retrievePosterId', () => {
   })
 })
 
+describe('parseMood', () => {
+  it('should parse mood with all properties', () => {
+    const value = {
+      '#text': 'happy',
+      '@id': '12',
+    }
+    const expected = {
+      value: 'happy',
+      id: 12,
+    }
+
+    expect(parseMood(value)).toEqual(expected)
+  })
+
+  it('should parse mood without attributes', () => {
+    const value = 'happy'
+    const expected = {
+      value: 'happy',
+    }
+
+    expect(parseMood(value)).toEqual(expected)
+  })
+
+  it('should parse mood with only id', () => {
+    const value = {
+      '@id': '12',
+    }
+    const expected = {
+      id: 12,
+    }
+
+    expect(parseMood(value)).toEqual(expected)
+  })
+
+  it('should keep the value when id is not a number', () => {
+    const value = {
+      '#text': 'happy',
+      '@id': 'twelve',
+    }
+    const expected = {
+      value: 'happy',
+    }
+
+    expect(parseMood(value)).toEqual(expected)
+  })
+
+  it('should handle HTML entities', () => {
+    const value = {
+      '#text': 'happy &amp; calm',
+    }
+    const expected = {
+      value: 'happy & calm',
+    }
+
+    expect(parseMood(value)).toEqual(expected)
+  })
+
+  it('should handle CDATA sections', () => {
+    const value = {
+      '#text': '<![CDATA[happy]]>',
+    }
+    const expected = {
+      value: 'happy',
+    }
+
+    expect(parseMood(value)).toEqual(expected)
+  })
+
+  it('should handle empty strings', () => {
+    const value = {
+      '#text': '',
+      '@id': '',
+    }
+
+    expect(parseMood(value)).toBeUndefined()
+  })
+
+  it('should handle whitespace-only strings', () => {
+    const value = {
+      '#text': '   ',
+      '@id': '\t\n',
+    }
+
+    expect(parseMood(value)).toBeUndefined()
+  })
+
+  it('should return undefined for input without a value', () => {
+    expect(parseMood(undefined)).toBeUndefined()
+    expect(parseMood(null)).toBeUndefined()
+    expect(parseMood([])).toBeUndefined()
+    expect(parseMood({})).toBeUndefined()
+  })
+})
+
 describe('retrieveFeed', () => {
   const expectedFull = {
     journal: 'example_community',
@@ -375,7 +470,7 @@ describe('retrieveFeed', () => {
 describe('retrieveItem', () => {
   const expectedFull = {
     music: 'The Beatles - Hey Jude',
-    mood: 'cheerful',
+    mood: { value: 'cheerful', id: 12 },
     security: 'public',
     poster: 'johndoe',
     posterId: '12345',
@@ -387,7 +482,7 @@ describe('retrieveItem', () => {
   it('should parse complete lj item (with #text)', () => {
     const value = {
       'lj:music': { '#text': 'The Beatles - Hey Jude' },
-      'lj:mood': { '#text': 'cheerful' },
+      'lj:mood': { '#text': 'cheerful', '@id': '12' },
       'lj:security': { '#text': 'public' },
       'lj:poster': { '#text': 'johndoe' },
       'lj:posterid': { '#text': '12345' },
@@ -402,7 +497,7 @@ describe('retrieveItem', () => {
   it('should parse complete lj item (without #text)', () => {
     const value = {
       'lj:music': 'The Beatles - Hey Jude',
-      'lj:mood': 'cheerful',
+      'lj:mood': { '#text': 'cheerful', '@id': '12' },
       'lj:security': 'public',
       'lj:poster': 'johndoe',
       'lj:posterid': '12345',
@@ -417,7 +512,7 @@ describe('retrieveItem', () => {
   it('should parse complete lj item (with array of values)', () => {
     const value = {
       'lj:music': ['The Beatles - Hey Jude', 'Queen - Bohemian Rhapsody'],
-      'lj:mood': ['cheerful', 'excited'],
+      'lj:mood': [{ '#text': 'cheerful', '@id': '12' }, 'excited'],
       'lj:security': ['public', 'private'],
       'lj:poster': ['johndoe', 'janedoe'],
       'lj:posterid': ['12345', '54321'],
@@ -460,7 +555,7 @@ describe('retrieveItem', () => {
       'lj:mood': { '#text': 'contemplative' },
     }
     const expected = {
-      mood: 'contemplative',
+      mood: { value: 'contemplative' },
     }
 
     expect(retrieveItem(value)).toEqual(expected)
@@ -494,7 +589,7 @@ describe('retrieveItem', () => {
       'lj:replycount': { '#text': 'not-a-number' },
     }
     const expected = {
-      mood: '123',
+      mood: { value: '123' },
     }
 
     expect(retrieveItem(value)).toEqual(expected)

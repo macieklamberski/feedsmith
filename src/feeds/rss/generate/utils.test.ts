@@ -2128,7 +2128,7 @@ describe('generateFeed', () => {
           title: 'Journal entry',
           lj: {
             music: 'The Beatles - Hey Jude',
-            mood: 'cheerful',
+            mood: { value: 'cheerful', id: 12 },
             security: 'public',
             poster: 'johndoe',
             replyCount: 42,
@@ -2148,7 +2148,7 @@ describe('generateFeed', () => {
             {
               title: 'Journal entry',
               'lj:music': 'The Beatles - Hey Jude',
-              'lj:mood': 'cheerful',
+              'lj:mood': { '#text': 'cheerful', '@id': 12 },
               'lj:security': 'public',
               'lj:poster': 'johndoe',
               'lj:replycount': 42,

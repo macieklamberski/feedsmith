@@ -1159,7 +1159,7 @@ describe('generate', () => {
           title: 'Journal entry',
           lj: {
             music: 'The Beatles - Hey Jude',
-            mood: 'cheerful',
+            mood: { value: 'cheerful', id: 12 },
             security: 'public',
             poster: 'johndoe',
             replyCount: 42,
@@ -1176,7 +1176,7 @@ describe('generate', () => {
     <item>
       <title>Journal entry</title>
       <lj:music>The Beatles - Hey Jude</lj:music>
-      <lj:mood>cheerful</lj:mood>
+      <lj:mood id="12">cheerful</lj:mood>
       <lj:security>public</lj:security>
       <lj:poster>johndoe</lj:poster>
       <lj:replycount>42</lj:replycount>

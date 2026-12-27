@@ -758,7 +758,7 @@
       },
       "lj": {
         "music": "The Beatles - Hey Jude",
-        "mood": "cheerful",
+        "mood": { "value": "cheerful", "id": 12 },
         "security": "public",
         "poster": "johndoe",
         "posterId": "12345",

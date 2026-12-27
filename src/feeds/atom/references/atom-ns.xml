@@ -827,7 +827,7 @@
     <!-- LiveJournal Namespace: Entry Level Tags -->
     <lj:poster user="johndoe" userid="12345"/>
     <lj:music>The Beatles - Hey Jude</lj:music>
-    <lj:mood>cheerful</lj:mood>
+    <lj:mood id="12">cheerful</lj:mood>
     <lj:security>public</lj:security>
     <lj:posterurl>https://johndoe.example.com</lj:posterurl>
     <lj:posteruserpic>https://userpic.example.com/12345</lj:posteruserpic>

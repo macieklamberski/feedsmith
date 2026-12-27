@@ -6,9 +6,14 @@ export namespace LjNs {
     journalType?: string
   }
 
+  export type Mood = {
+    value?: string
+    id?: number
+  }
+
   export type Item = {
     music?: string
-    mood?: string
+    mood?: Mood
     security?: string
     poster?: string
     posterId?: string

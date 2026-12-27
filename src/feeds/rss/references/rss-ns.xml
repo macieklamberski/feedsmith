@@ -991,7 +991,7 @@
 
       <!-- LiveJournal Namespace: Item Level Tags -->
       <lj:music>The Beatles - Hey Jude</lj:music>
-      <lj:mood>cheerful</lj:mood>
+      <lj:mood id="12">cheerful</lj:mood>
       <lj:security>public</lj:security>
       <lj:poster>johndoe</lj:poster>
       <lj:posterid>12345</lj:posterid>
