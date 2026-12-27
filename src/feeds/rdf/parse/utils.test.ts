@@ -1210,6 +1210,22 @@ describe('retrieveItems', () => {
     expect(retrieveItems(value)).toEqual(expected)
   })
 
+  it('should keep every item when a long ToC references none of them', () => {
+    const count = 50000
+    const value = {
+      channel: {
+        items: {
+          seq: {
+            li: Array.from({ length: count }, (_, index) => ({ '@resource': `toc-${index}` })),
+          },
+        },
+      },
+      item: Array.from({ length: count }, (_, index) => ({ '@about': `item-${index}` })),
+    }
+
+    expect(retrieveItems(value)).toHaveLength(count)
+  })
+
   it('should prefer items at the root over items nested inside the channel', () => {
     const value = {
       channel: {
