@@ -2359,6 +2359,45 @@ describe('retrieveImages', () => {
     expect(retrieveImages(value)).toEqual(expected)
   })
 
+  it('should prefer legacy podcast:images over a podcast:image with a blank address', () => {
+    const value = {
+      'podcast:image': {
+        '@href': ' ',
+      },
+      'podcast:images': {
+        '@srcset': 'https://example.com/image-300.jpg 300w',
+      },
+    }
+    const expected = [
+      {
+        href: 'https://example.com/image-300.jpg',
+        width: 300,
+      },
+    ]
+
+    expect(retrieveImages(value)).toEqual(expected)
+  })
+
+  it('should prefer a podcast:image written as text with attributes over podcast:images', () => {
+    const value = {
+      'podcast:image': {
+        '#text': 'https://example.com/image.jpg',
+        '@width': '3000',
+      },
+      'podcast:images': {
+        '@srcset': 'https://example.com/image-300.jpg 300w',
+      },
+    }
+    const expected = [
+      {
+        href: 'https://example.com/image.jpg',
+        width: 3000,
+      },
+    ]
+
+    expect(retrieveImages(value)).toEqual(expected)
+  })
+
   it('should parse a podcast:image written as text', () => {
     const value = {
       'podcast:image': 'https://example.com/image.jpg',

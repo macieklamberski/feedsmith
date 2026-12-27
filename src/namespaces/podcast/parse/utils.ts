@@ -262,12 +262,15 @@ export const parseImages: ParseUtilPartial<Array<PodcastNs.Image>> = (value) => 
 
 export const retrieveImages: ParseUtilPartial<Array<PodcastNs.Image>> = (value) => {
   const images = parseArrayOf(value['podcast:image'], parseImage)
+  const hasAttributes = coerceArray(value['podcast:image'])?.some((image: Unreliable) => {
+    return isPlainObject(image) && parseImage({ ...image, '#text': undefined })
+  })
 
-  // An image without an `href` never hides the images and sizes that a srcset lists.
-  if (coerceArray(value['podcast:image'])?.some((image: Unreliable) => image?.['@href'])) {
+  if (hasAttributes) {
     return images
   }
 
+  // An address written as text comes last, so it never hides the images a srcset lists.
   return parseSingularOf(value['podcast:images'], parseImages) ?? images
 }
 
