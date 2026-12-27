@@ -1637,6 +1637,38 @@ describe('parse', () => {
     expect(parse(value)).toEqual(expected)
   })
 
+  it('should keep entities inside CDATA in annotate:reference', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <rdf:RDF
+        xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+        xmlns="http://purl.org/rss/1.0/"
+        xmlns:annotate="http://purl.org/rss/1.0/modules/annotate/"
+      >
+        <channel rdf:about="http://example.com/discuss/">
+          <title>Discussion Group</title>
+        </channel>
+        <item rdf:about="http://example.com/discuss/2">
+          <title>Re: Hello, World!</title>
+          <annotate:reference><![CDATA[http://example.com/discuss?a=1&amp;b=2]]></annotate:reference>
+        </item>
+      </rdf:RDF>
+    `
+    const expected = {
+      title: 'Discussion Group',
+      rdf: { about: 'http://example.com/discuss/' },
+      items: [
+        {
+          title: 'Re: Hello, World!',
+          annotate: { reference: 'http://example.com/discuss?a=1&amp;b=2' },
+          rdf: { about: 'http://example.com/discuss/2' },
+        },
+      ],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   it('should parse RDF with wfw namespace', () => {
     const value = `
       <?xml version="1.0" encoding="UTF-8"?>
