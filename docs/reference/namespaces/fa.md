@@ -4,7 +4,7 @@ title: "Reference: Atom Metadata Expiration Namespace"
 
 # Atom Metadata Expiration Namespace Reference
 
-Extends Atom feeds with an expiry time or a maximum age for the content of a feed or an entry.
+Extends Atom feeds with an expiry time or a maximum age for the content of a feed, an entry or an entry's source. `maxAge` is in milliseconds.
 
 <table>
   <tbody>
