@@ -148,7 +148,7 @@ export namespace RssFeed {
       podcast?: PodcastNs.Item<TStrict>
       psc?: PscNs.Item<TStrict>
       media?: MediaNs.ItemOrFeed<TStrict>
-      photo?: PhotoNs.Item
+      photo?: PhotoNs.Item<TStrict>
       googleplay?: GooglePlayNs.Item<TStrict>
       spotify?: SpotifyNs.Item<TStrict>
       acast?: AcastNs.Item

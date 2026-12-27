@@ -1604,6 +1604,36 @@ describe('generate', () => {
       expect(generate(value, { strict: true })).toEqual(expected)
     })
 
+    it('should require photo thumbnail in strict mode', () => {
+      const value = {
+        title: 'Test',
+        link: 'https://example.com',
+        description: 'Desc',
+        items: [
+          {
+            title: 'Item',
+            photo: { imgsrc: 'https://example.com/photo.jpg' },
+          },
+        ],
+      }
+      const expected = `<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:photo="http://www.pheed.com/pheed/">
+  <channel>
+    <title>Test</title>
+    <link>https://example.com</link>
+    <description>Desc</description>
+    <item>
+      <title>Item</title>
+      <photo:imgsrc>https://example.com/photo.jpg</photo:imgsrc>
+    </item>
+  </channel>
+</rss>
+`
+
+      // @ts-expect-error: This is for testing purposes.
+      expect(generate(value, { strict: true })).toEqual(expected)
+    })
+
     it('should accept item with only title in strict mode', () => {
       const value = {
         title: 'Test',
