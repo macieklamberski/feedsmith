@@ -1024,6 +1024,100 @@ describe('parse', () => {
       expect(parse(value)).toEqual(expected)
     })
 
+    it('should keep entities inside CDATA in every Yandex text element', () => {
+      const value = `
+        <?xml version="1.0" encoding="UTF-8"?>
+        <rss version="2.0" xmlns:yandex="http://news.yandex.ru">
+          <channel>
+            <title>Feed with Yandex CDATA</title>
+            <yandex:logo><![CDATA[https://example.com/logo?a=1&amp;b=2]]></yandex:logo>
+            <yandex:adNetwork type="Yandex"><![CDATA[<div data-text="1 &lt; 2"></div>]]></yandex:adNetwork>
+            <item>
+              <title>First</title>
+              <yandex:genre><![CDATA[Q&amp;A]]></yandex:genre>
+              <yandex:theme_tags><![CDATA[oil&amp;gas]]></yandex:theme_tags>
+              <yandex:related>
+                <link url="https://example.com/news/1"><![CDATA[&quot;Orion&quot; opens a plant]]></link>
+              </yandex:related>
+              <yandex:online><![CDATA[Q&amp;A live]]></yandex:online>
+              <yandex:tags><![CDATA[R&amp;D]]></yandex:tags>
+              <yandex:official-comment>
+                <yandex:comment-text origin="https://example.com/press"><![CDATA[Profit &gt; plan]]></yandex:comment-text>
+                <yandex:bind-to><![CDATA[https://example.com/news?a=1&amp;b=2]]></yandex:bind-to>
+              </yandex:official-comment>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Feed with Yandex CDATA',
+        yandex: {
+          logos: [{ value: 'https://example.com/logo?a=1&amp;b=2' }],
+          adNetworks: [{ type: 'Yandex', value: '<div data-text="1 &lt; 2"></div>' }],
+        },
+        items: [
+          {
+            title: 'First',
+            yandex: {
+              genre: 'Q&amp;A',
+              themeTags: ['oil&amp;gas'],
+              related: {
+                links: [
+                  { url: 'https://example.com/news/1', value: '&quot;Orion&quot; opens a plant' },
+                ],
+              },
+              online: 'Q&amp;A live',
+              tags: ['R&amp;D'],
+              officialComment: {
+                commentText: { origin: 'https://example.com/press', value: 'Profit &gt; plan' },
+                bindTos: ['https://example.com/news?a=1&amp;b=2'],
+              },
+            },
+          },
+        ],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should keep raw HTML in a yandex:related link without losing later items', () => {
+      const value = `
+        <?xml version="1.0" encoding="UTF-8"?>
+        <rss version="2.0" xmlns:yandex="http://news.yandex.ru">
+          <channel>
+            <title>Feed with a raw Yandex related link</title>
+            <item>
+              <title>First</title>
+              <yandex:related>
+                <link url="https://example.com/news/1">Budget<br>approved</link>
+              </yandex:related>
+            </item>
+            <item>
+              <title>Second</title>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Feed with a raw Yandex related link',
+        items: [
+          {
+            title: 'First',
+            yandex: {
+              related: {
+                links: [{ url: 'https://example.com/news/1', value: 'Budget<br>approved' }],
+              },
+            },
+          },
+          {
+            title: 'Second',
+          },
+        ],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
     describe('author', () => {
       it('should parse item author in RFC 2822 format (RW-M03)', () => {
         const value = `
