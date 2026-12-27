@@ -1861,6 +1861,46 @@ describe('parse', () => {
     expect(parse(value)).toEqual(expected)
   })
 
+  it('should parse RDF with lj namespace', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <rdf:RDF
+        xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+        xmlns="http://purl.org/rss/1.0/"
+        xmlns:lj="http://www.livejournal.org/rss/lj/1.0/"
+      >
+        <channel rdf:about="http://example.com">
+          <title>Feed with LiveJournal namespace</title>
+          <link>http://example.com</link>
+          <description>Test feed with LiveJournal namespace</description>
+          <lj:journal>example_community</lj:journal>
+        </channel>
+        <item rdf:about="http://example.com/item1">
+          <title>Journal entry</title>
+          <link>http://example.com/item1</link>
+          <lj:mood id="12">happy</lj:mood>
+        </item>
+      </rdf:RDF>
+    `
+    const expected = {
+      title: 'Feed with LiveJournal namespace',
+      link: 'http://example.com',
+      description: 'Test feed with LiveJournal namespace',
+      lj: { journal: 'example_community' },
+      rdf: { about: 'http://example.com' },
+      items: [
+        {
+          title: 'Journal entry',
+          link: 'http://example.com/item1',
+          lj: { mood: { value: 'happy', id: 12 } },
+          rdf: { about: 'http://example.com/item1' },
+        },
+      ],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   it('should handle alternating case items', () => {
     const value = `
       <?xml version="1.0" encoding="UTF-8"?>

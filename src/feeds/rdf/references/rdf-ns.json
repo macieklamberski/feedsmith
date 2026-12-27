@@ -555,6 +555,16 @@
         "floor": 4,
         "radius": 50000
       },
+      "lj": {
+        "music": "The Beatles - Hey Jude",
+        "mood": { "value": "cheerful", "id": 12 },
+        "security": "public",
+        "poster": "johndoe",
+        "posterId": "12345",
+        "posterUrl": "https://johndoe.example.com",
+        "posterUserpic": "https://userpic.example.com/12345",
+        "replyCount": 42
+      },
       "rdf": {
         "about": "http://example.org/item/1"
       },
@@ -1166,6 +1176,11 @@
     "elev": 360,
     "floor": 4,
     "radius": 50000
+  },
+  "lj": {
+    "journal": "example_community",
+    "journalId": "67890",
+    "journalType": "community"
   },
   "rdf": {
     "about": "http://example.org/rss"

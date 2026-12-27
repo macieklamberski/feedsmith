@@ -29,7 +29,8 @@ LiveJournal's Atom feeds declare a different URI and write the journal and the p
       <th>Available in</th>
       <td>
         <a href="/reference/feeds/rss">RSS</a>,
-        <a href="/reference/feeds/atom">Atom</a>
+        <a href="/reference/feeds/atom">Atom</a>,
+        <a href="/reference/feeds/rdf">RDF</a>
       </td>
     </tr>
     <tr>
