@@ -11,7 +11,8 @@ import type { WikiNs } from '../common/types.js'
 
 // Text and quoted attribute values match first, so a wiki:host inside them is skipped. One group
 // repeated over a whole tag would overflow the regex stack of V8 on a tag of 8 MB.
-const hostRegex = /^[^<]*|>[^<]*|"[^"<]*"|'[^'<]*'|\swiki:host\s*=\s*(["'])(.*?)\1/gi
+const hostRegex =
+  /^[^<]+|<wiki:host\s*>([^<]*)|>[^<]*|"[^"<]*"|'[^'<]*'|\swiki:host\s*=\s*(["'])(.*?)\2/gi
 
 // The spec writes the InterWiki moniker either as plain text or as an rdf:Description whose
 // rdf:value holds the moniker and whose link attribute holds the InterWiki prefix url. RDF feeds
@@ -35,8 +36,8 @@ export const parseInterwiki: ParseUtilPartial<WikiNs.Interwiki> = (value) => {
   return trimObject(interwiki)
 }
 
-// The spec places wiki:host on the rdf:Description inside dc:contributor. That element is a Dublin
-// Core stop node, so the rdf:Description arrives as raw markup.
+// The spec places wiki:host inside dc:contributor, as an element or as an attribute of its
+// rdf:Description. That element is a Dublin Core stop node, so it arrives as raw markup.
 export const parseHost: ParseUtilPartial<string> = (value) => {
   const text = retrieveText(value)
 
@@ -45,7 +46,7 @@ export const parseHost: ParseUtilPartial<string> = (value) => {
   }
 
   for (const match of text.matchAll(hostRegex)) {
-    const host = parseString(match[2])
+    const host = parseString(match[1] ?? match[3])
 
     if (host) {
       return host

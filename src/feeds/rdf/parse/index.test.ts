@@ -1478,6 +1478,39 @@ describe('parse', () => {
     expect(parse(value)).toEqual(expected)
   })
 
+  it('should read the wiki host written as an element', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <rdf:RDF
+        xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+        xmlns="http://purl.org/rss/1.0/"
+        xmlns:dc="http://purl.org/dc/elements/1.1/"
+        xmlns:wiki="http://purl.org/rss/1.0/modules/wiki/"
+      >
+        <channel rdf:about="https://example.com/">
+          <title>Example Wiki</title>
+        </channel>
+        <item rdf:about="https://example.com/SandBox">
+          <title>SandBox</title>
+          <dc:contributor>
+            <rdf:Description>
+              <wiki:host>192.168.1.10</wiki:host>
+              <rdf:value>Mary McConnell</rdf:value>
+            </rdf:Description>
+          </dc:contributor>
+          <wiki:version>v23</wiki:version>
+        </item>
+      </rdf:RDF>
+    `
+    const expected = {
+      host: '192.168.1.10',
+      version: 'v23',
+    }
+    const item = parse(value).items?.[0]
+
+    expect(item?.wiki).toEqual(expected)
+  })
+
   it('should keep inline markup raw inside wiki elements', () => {
     const value = `
       <?xml version="1.0" encoding="UTF-8"?>

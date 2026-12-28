@@ -153,6 +153,43 @@ describe('parseHost', () => {
     expect(parseHost(value)).toBe('192.0.2.10')
   })
 
+  it('should read host written as an element', () => {
+    const value = `
+      <rdf:Description link="http://openwiki.com/?MaryMcConnell">
+        <wiki:host>192.168.1.10</wiki:host>
+        <rdf:value>Mary McConnell</rdf:value>
+      </rdf:Description>
+    `
+
+    expect(parseHost(value)).toBe('192.168.1.10')
+  })
+
+  it('should read a host element without rdf:Description', () => {
+    const value = '<wiki:host>192.0.2.10</wiki:host>Mary McConnell'
+
+    expect(parseHost(value)).toBe('192.0.2.10')
+  })
+
+  it('should not read host from an element whose name starts with host', () => {
+    const value =
+      '<rdf:Description><wiki:hostname>192.0.2.10</wiki:hostname><rdf:value>Mary</rdf:value></rdf:Description>'
+
+    expect(parseHost(value)).toBeUndefined()
+  })
+
+  it('should return undefined for an empty host element', () => {
+    const value =
+      '<rdf:Description><wiki:host></wiki:host><rdf:value>Mary</rdf:value></rdf:Description>'
+
+    expect(parseHost(value)).toBeUndefined()
+  })
+
+  it('should return undefined for a long run of host elements that never close', () => {
+    const value = '<wiki:host '.repeat(150_000)
+
+    expect(parseHost(value)).toBeUndefined()
+  })
+
   it('should not read host from text content', () => {
     const value =
       '<rdf:Description><rdf:value>see wiki:host="192.0.2.10"</rdf:value></rdf:Description>'

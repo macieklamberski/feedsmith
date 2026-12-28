@@ -41,7 +41,7 @@ The Wiki namespace carries the metadata of a wiki's RecentChanges page: the Inte
 
 <<< @/../src/namespaces/wiki/common/types.ts#reference
 
-The `host` property is read from the `wiki:host` attribute of the `rdf:Description` inside `dc:contributor`, where the specification places it. It is parsed but not generated.
+The `host` property is read from inside `dc:contributor`, where the specification places it: from a `wiki:host` attribute of the `rdf:Description`, or from a `<wiki:host>` element. It is parsed but not generated.
 
 ## Related
 
