@@ -1028,7 +1028,7 @@ describe('parse', () => {
         expect(parse(value)).toEqual(expected)
       })
 
-      it('should work with the GeoRSS 1.1 URI and custom prefix', () => {
+      it('should work with the GeoRSS URI ending in /11 and custom prefix', () => {
         const value = `
           <?xml version="1.0" encoding="UTF-8"?>
           <feed xmlns="http://www.w3.org/2005/Atom" xmlns:ns0="http://www.georss.org/georss/11">
