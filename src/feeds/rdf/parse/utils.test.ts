@@ -336,15 +336,16 @@ describe('retrieveImage', () => {
     expect(retrieveImage(value)).toBeUndefined()
   })
 
-  it('should return undefined when the channel image carries only rdf:about', () => {
+  it('should return the rdf:about of a channel image that carries nothing else', () => {
     const value = {
       channel: {
         title: 'Test Feed',
         image: { '@about': 'https://example.com/logo.png' },
       },
     }
+    const expected = { rdf: { about: 'https://example.com/logo.png' } }
 
-    expect(retrieveImage(value)).toBeUndefined()
+    expect(retrieveImage(value)).toEqual(expected)
   })
 
   it('should return undefined when the channel image has an empty url', () => {

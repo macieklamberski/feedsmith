@@ -76,23 +76,14 @@ export const parseImage: ParseUtilPartial<RdfFeed.Image<DateAny>> = (value, opti
   return trimObject(image)
 }
 
-// Some generators write the whole image inside the channel, as RSS 2.0 does. An image there with
-// nothing but its rdf:about is a reference to the root one.
-const parseChannelImage: ParseUtilPartial<RdfFeed.Image<DateAny>> = (value, options) => {
-  const image = parseImage(value, options)
-
-  if (image?.title || image?.link || image?.url) {
-    return image
-  }
-}
-
+// Some generators write the whole image inside the channel, as RSS 2.0 does.
 export const retrieveImage: ParseUtilPartial<RdfFeed.Image<DateAny>> = (value, options) => {
   const channel = parseSingular(value?.channel)
 
   return (
     parseImage(findByTocReference(value, 'image'), options) ??
     parseSingularOf(value?.image, (value) => parseImage(value, options)) ??
-    parseSingularOf(channel?.image, (value) => parseChannelImage(value, options))
+    parseSingularOf(channel?.image, (value) => parseImage(value, options))
   )
 }
 
