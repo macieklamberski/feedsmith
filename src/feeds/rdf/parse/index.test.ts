@@ -979,6 +979,33 @@ describe('parse', () => {
         expect(parse(value)).toEqual(expected)
       })
 
+      it('should work with the Syndication URI without a version and custom prefix', () => {
+        const value = `
+          <?xml version="1.0" encoding="UTF-8"?>
+          <rdf:RDF
+            xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+            xmlns="http://purl.org/rss/1.0/"
+            xmlns:syn="http://purl.org/rss/modules/syndication/"
+          >
+            <channel rdf:about="http://example.com">
+              <title>Test</title>
+              <link>http://example.com</link>
+              <description>Test</description>
+              <syn:updatePeriod>daily</syn:updatePeriod>
+            </channel>
+          </rdf:RDF>
+        `
+        const expected = {
+          title: 'Test',
+          link: 'http://example.com',
+          description: 'Test',
+          rdf: { about: 'http://example.com' },
+          sy: { updatePeriod: 'daily' },
+        }
+
+        expect(parse(value)).toEqual(expected)
+      })
+
       it('should work with uppercase HTTPS URI and custom prefix', () => {
         const value = `
           <?xml version="1.0" encoding="UTF-8"?>
