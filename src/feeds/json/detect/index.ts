@@ -30,6 +30,10 @@ export const detect = (value: unknown): value is object => {
 
   const items = get('items')
 
-  // Without a version, a title and a list of items also describe a catalog or an API response.
-  return isNonEmptyString(get('title')) && Array.isArray(items) && items.some(isPost)
+  if (!isNonEmptyString(get('title')) || !Array.isArray(items)) {
+    return false
+  }
+
+  // A title and a list of items also describe a catalog. An empty list is a feed with no posts yet.
+  return items.length === 0 || items.some(isPost)
 }

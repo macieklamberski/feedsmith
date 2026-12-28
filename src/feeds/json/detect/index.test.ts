@@ -83,6 +83,15 @@ describe('detect', () => {
     expect(detect(value)).toBe(false)
   })
 
+  it('should return false without version when items have only a title and a link', () => {
+    const value = {
+      title: 'Example Feed',
+      items: [{ title: 'Post', link: 'https://example.org/1' }],
+    }
+
+    expect(detect(value)).toBe(false)
+  })
+
   it('should return false without version when the item fields are empty', () => {
     const value = {
       title: 'Shop',
@@ -92,14 +101,13 @@ describe('detect', () => {
     expect(detect(value)).toBe(false)
   })
 
-  it('should return false without version when the list of items is empty', () => {
+  it('should detect JSON Feed without version when the list of items is empty', () => {
     const value = {
       title: 'Example Feed',
-      home_page_url: 'https://example.org/',
       items: [],
     }
 
-    expect(detect(value)).toBe(false)
+    expect(detect(value)).toBe(true)
   })
 
   it('should return false without version when there are no items', () => {
@@ -186,7 +194,7 @@ describe('detect', () => {
     const json = JSON.stringify({
       title: 'Example Feed',
       home_page_url: 'https://example.org/',
-      items: [{ id: '1' }],
+      items: [],
     })
 
     expect(detect(json)).toBe(true)
@@ -206,7 +214,7 @@ describe('detect', () => {
     const jsonFeed = {
       version: '',
       title: 'Example Feed',
-      items: [{ id: '1' }],
+      items: [],
     }
 
     expect(detect(jsonFeed)).toBe(true)
