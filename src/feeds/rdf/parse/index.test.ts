@@ -2164,6 +2164,38 @@ describe('parse', () => {
     })
 
     describe('namespace edge cases', () => {
+      it('should parse atom:copyright (Atom 0.3) as rights', () => {
+        const value = `
+          <?xml version="1.0" encoding="UTF-8"?>
+          <rdf:RDF
+            xmlns="http://purl.org/rss/1.0/"
+            xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+            xmlns:atom="http://purl.org/atom/ns#"
+          >
+            <channel>
+              <title>Test</title>
+              <atom:copyright>Copyright &lt;b>2026&lt;/b></atom:copyright>
+            </channel>
+            <item>
+              <title>Post</title>
+              <atom:copyright><![CDATA[Fish &amp; Chips]]></atom:copyright>
+            </item>
+          </rdf:RDF>
+        `
+        const expected = {
+          title: 'Test',
+          atom: { rights: { value: 'Copyright <b>2026</b>' } },
+          items: [
+            {
+              title: 'Post',
+              atom: { rights: { value: 'Fish &amp; Chips' } },
+            },
+          ],
+        }
+
+        expect(parse(value)).toEqual(expected)
+      })
+
       it('should handle non-standard prefix for dc namespace (RW-NS01)', () => {
         const value = `
           <?xml version="1.0" encoding="UTF-8"?>
