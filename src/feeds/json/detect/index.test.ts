@@ -65,6 +65,15 @@ describe('detect', () => {
     expect(detect(value)).toBe(true)
   })
 
+  it('should detect JSON Feed without version whose item keys are in another case', () => {
+    const value = {
+      title: 'Example Feed',
+      items: [{ ID: '1' }],
+    }
+
+    expect(detect(value)).toBe(true)
+  })
+
   it('should detect JSON Feed without version when only a later item looks like a post', () => {
     const value = {
       title: 'Example Feed',
