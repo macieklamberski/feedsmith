@@ -76,10 +76,14 @@ export const parseImage: ParseUtilPartial<RdfFeed.Image<DateAny>> = (value, opti
   return trimObject(image)
 }
 
+// Some generators write the whole image inside the channel, as RSS 2.0 does.
 export const retrieveImage: ParseUtilPartial<RdfFeed.Image<DateAny>> = (value, options) => {
+  const channel = parseSingular(value?.channel)
+
   return (
     parseImage(findByTocReference(value, 'image'), options) ??
-    parseSingularOf(value?.image, (value) => parseImage(value, options))
+    parseSingularOf(value?.image, (value) => parseImage(value, options)) ??
+    parseSingularOf(channel?.image, (value) => parseImage(value, options))
   )
 }
 
@@ -101,10 +105,14 @@ export const parseTextInput: ParseUtilPartial<RdfFeed.TextInput<DateAny>> = (val
   return trimObject(textInput)
 }
 
+// Read inside the channel too, as the image is.
 export const retrieveTextInput: ParseUtilPartial<RdfFeed.TextInput<DateAny>> = (value, options) => {
+  const channel = parseSingular(value?.channel)
+
   return (
     parseTextInput(findByTocReference(value, 'textinput'), options) ??
-    parseSingularOf(value?.textinput, (value) => parseTextInput(value, options))
+    parseSingularOf(value?.textinput, (value) => parseTextInput(value, options)) ??
+    parseSingularOf(channel?.textinput, (value) => parseTextInput(value, options))
   )
 }
 

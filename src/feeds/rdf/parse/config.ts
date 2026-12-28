@@ -1,5 +1,17 @@
 import { namespaceStopNodes } from '../../../common/config.js'
 
+// These elements can appear both beside <channel> and inside it, so stop nodes are generated for
+// both paths.
+const sharedStopNodes = [
+  'image.title',
+  'image.link',
+  'image.url',
+  'textinput.title',
+  'textinput.description',
+  'textinput.name',
+  'textinput.link',
+]
+
 // The pre-parse seed canonicalizes the root's primary prefix before matching, so the root spells as
 // `rdf`. A document that never declares the prefix keeps `rdf:rdf` as its key and fails retrieval
 // regardless, so only the canonical form is matched.
@@ -8,14 +20,9 @@ export const stopNodes = [
   'rdf.channel.title',
   'rdf.channel.link',
   'rdf.channel.description',
-  'rdf.image.title',
-  'rdf.image.link',
-  'rdf.image.url',
   'rdf.item.title',
   'rdf.item.link',
   'rdf.item.description',
-  'rdf.textinput.title',
-  'rdf.textinput.description',
-  'rdf.textinput.name',
-  'rdf.textinput.link',
+  ...sharedStopNodes.map((node) => `rdf.channel.${node}`),
+  ...sharedStopNodes.map((node) => `rdf.${node}`),
 ]

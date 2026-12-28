@@ -450,7 +450,7 @@ export const parseSource: ParseUtilPartial<AtomFeed.Source<DateAny>> = (value, o
     id: parseSingularOf(get('id'), (value) => parseString(retrieveText(value))),
     links: parseArrayOf(get('link'), (value) => parseLink(value, options)),
     logo: parseSingularOf(get('logo'), (value) => parseString(retrieveText(value))),
-    rights: parseSingularOf(get('rights'), parseText),
+    rights: retrieveRights(value, options),
     subtitle: parseSingularOf(get('subtitle'), parseText),
     title: parseSingularOf(get('title'), parseText),
     updated: retrieveUpdated(value, options),
@@ -511,6 +511,18 @@ export const retrieveSubtitle: ParseUtilPartial<AtomFeed.Text> = (value, options
   return subtitle ?? tagline
 }
 
+export const retrieveRights: ParseUtilPartial<AtomFeed.Text> = (value, options) => {
+  if (!isPlainObject(value)) {
+    return
+  }
+
+  const get = createNamespaceGetter(value, options?.prefix)
+  const rights = parseSingularOf(get('rights'), parseText) // Atom 1.0
+  const copyright = parseSingularOf(get('copyright'), parseText) // Atom 0.3
+
+  return rights ?? copyright
+}
+
 export const parseEntry: ParseUtilPartial<AtomFeed.Entry<DateAny>> = (value, options) => {
   if (!isPlainObject(value)) {
     return
@@ -526,7 +538,7 @@ export const parseEntry: ParseUtilPartial<AtomFeed.Entry<DateAny>> = (value, opt
     id: parseSingularOf(get('id'), (value) => parseString(retrieveText(value))),
     links: parseArrayOf(get('link'), (value) => parseLink(value, options)),
     published: retrievePublished(value, options),
-    rights: parseSingularOf(get('rights'), parseText),
+    rights: retrieveRights(value, options),
     source: parseSingularOf(get('source'), (value) => parseSource(value, options)),
     summary: parseSingularOf(get('summary'), parseText),
     title: parseSingularOf(get('title'), parseText),
@@ -575,7 +587,7 @@ export const parseFeed: ParseUtilPartial<AtomFeed.Feed<DateAny>> = (value, optio
     id: parseSingularOf(get('id'), (value) => parseString(retrieveText(value))),
     links: parseArrayOf(get('link'), (value) => parseLink(value, options)),
     logo: parseSingularOf(get('logo'), (value) => parseString(retrieveText(value))),
-    rights: parseSingularOf(get('rights'), parseText),
+    rights: retrieveRights(value, options),
     subtitle: retrieveSubtitle(value, options),
     title: parseSingularOf(get('title'), parseText),
     updated: retrieveUpdated(value, options),
