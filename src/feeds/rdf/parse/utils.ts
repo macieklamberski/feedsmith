@@ -145,9 +145,11 @@ export const retrieveItems: ParseUtilPartial<Array<RdfFeed.Item<DateAny>>> = (va
   }
 
   const channel = parseSingular(value.channel as Unreliable)
-  // Some generators nest the items inside the channel and some split the ToC into several Seq.
-  const itemElements = value.item ?? channel?.item
   const tocItems = parseSingular(channel?.items)
+  // Some generators nest the items inside the channel or its ToC and some split the ToC into
+  // several Seq.
+  const tocItemElements = parseArrayOf(tocItems?.seq, (seq) => seq?.item)?.flat()
+  const itemElements = value.item ?? channel?.item ?? tocItemElements
   const tocLis = parseArrayOf(tocItems?.seq, (seq) => seq?.li)?.flat()
   const itemUris = parseArrayOf(tocLis, (li) => parseString(li?.['@resource']), options?.maxItems)
   // Some generators give several items the same rdf:about.
