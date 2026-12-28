@@ -190,6 +190,10 @@ export namespace MediaNs {
     start?: string
     end?: string
     georss?: Pick<GeoRssNs.ItemOrFeed, 'where'>
+    /** @deprecated Not defined by Media RSS. Use `georss.where` instead. Will be removed in v4. */
+    lat?: number
+    /** @deprecated Not defined by Media RSS. Use `georss.where` instead. Will be removed in v4. */
+    lng?: number
   }
 
   /** @internal Shared elements available across Content, Group, ItemOrFeed types. */

@@ -1085,6 +1085,21 @@ describe('generateLocation', () => {
     expect(generateLocation(value)).toEqual(expected)
   })
 
+  it('should generate location with the deprecated lat and lng', () => {
+    const value = {
+      description: 'New York City',
+      lat: 40.7128,
+      lng: -74.006,
+    }
+    const expected = {
+      '@description': 'New York City',
+      '@lat': 40.7128,
+      '@lng': -74.006,
+    }
+
+    expect(generateLocation(value)).toEqual(expected)
+  })
+
   it('should generate location with a GML geometry in georss:where', () => {
     const value = {
       description: 'My house',
