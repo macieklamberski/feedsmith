@@ -4,7 +4,7 @@ import { textConstructs } from '../../../namespaces/atom/common/config.js'
 
 export const builder = new XMLBuilder({
   ...builderConfig,
-  // Atom text constructs embedded via the atom namespace hold raw xhtml markup when their type is
-  // xhtml, exactly like in Atom feeds (see src/feeds/atom/generate/config.ts).
+  // An `atom:` text construct with `type="xhtml"` holds its value as raw markup, so the builder must
+  // not entity-encode it.
   stopNodes: textConstructs.map((element) => `..atom:${element}[type=xhtml]`),
 })

@@ -261,7 +261,7 @@ describe('parsePerson', () => {
   })
 
   describe('bracket decomposition', () => {
-    describe('email (name) — RSS spec format', () => {
+    describe('email (name), RSS spec format', () => {
       it('should parse standard format', () => {
         const value = 'john@example.com (John Doe)'
         const expected = {
@@ -303,7 +303,7 @@ describe('parsePerson', () => {
       })
     })
 
-    describe('name (email) — common format', () => {
+    describe('name (email), common format', () => {
       it('should parse parentheses', () => {
         const value = 'John Doe (john@example.com)'
         const expected = {

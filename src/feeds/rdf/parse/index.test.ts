@@ -718,9 +718,6 @@ describe('parse', () => {
       expect(parse(value)).toEqual(expected)
     })
 
-    // The channel stop nodes are spelled `rdf.*`, so this pins that they still fire after
-    // the root's prefix canonicalizes away: entities inside CDATA stay raw, which only a
-    // captured stop node preserves.
     it('should capture stop-node content under a prefixed root', () => {
       const value = `
         <?xml version="1.0" encoding="UTF-8"?>
@@ -2057,7 +2054,6 @@ describe('parse', () => {
     })
   })
 
-  // Edge cases and quirks observed in feeds found in the wild.
   describe('real world feeds', () => {
     describe('character encoding', () => {
       it('should decode HTML numeric character references (RW-E01)', () => {

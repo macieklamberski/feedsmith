@@ -81,7 +81,6 @@ export const generatePerson: GenerateUtil<RssFeed.Person> = (person) => {
 
   const name = generatePlainString(person.name)
   const email = generatePlainString(person.email)
-  // person.link is intentionally not generated (no RSS spec support).
 
   if (email && name) {
     return generateCdataString(`${email} (${name})`)
