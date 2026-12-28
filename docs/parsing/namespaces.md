@@ -88,7 +88,7 @@ All of these variations are automatically recognized and normalized, so you can 
 
 ## Alternative URI Variants
 
-Some feeds declare a namespace with a URI that differs from the official one by more than the variations above, such as an older address or a typo. Feedsmith recognizes the ones found in real feeds. Each namespace lists them as `uris` in its `common/config.ts` file, in the [namespaces folder](https://github.com/macieklamberski/feedsmith/tree/main/src/namespaces). A spelling covered by the tolerance above is not repeated there.
+Some feeds declare a namespace with a URI that differs from the official one by more than the variations above, such as an older address or a typo. Feedsmith recognizes many of them. Each namespace lists them as `uris` in its `common/config.ts` file, in the [namespaces folder](https://github.com/macieklamberski/feedsmith/tree/main/src/namespaces). A spelling covered by the tolerance above is not repeated there.
 
 ## Supported Namespaces
 
