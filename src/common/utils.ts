@@ -124,6 +124,17 @@ export const trimArray = <T, R = T>(
   return result
 }
 
+// The `xml:` attributes sit on the root of any XML document, so alone they do not make a feed.
+export const trimFeed = <T extends { xml?: unknown }>(feed: T): Partial<T> | undefined => {
+  const trimmed = trimObject(feed)
+
+  if (!trimmed || !Object.keys(trimmed).some((key) => key !== 'xml')) {
+    return
+  }
+
+  return trimmed
+}
+
 const cdataStartTag = '<![CDATA['
 const cdataEndTag = ']]>'
 const commentStartTag = '<!--'

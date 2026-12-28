@@ -10,6 +10,7 @@ import {
   parseString,
   parseVerbatimString,
   retrieveText,
+  trimFeed,
 } from '../../../common/utils.js'
 import { retrieveFeed as retrieveAdminFeed } from '../../../namespaces/admin/parse/utils.js'
 import { retrieveEntry as retrieveAppEntry } from '../../../namespaces/app/parse/utils.js'
@@ -613,7 +614,7 @@ export const parseFeed: ParseUtilPartial<AtomFeed.Feed<DateAny>> = (value, optio
     xml: options?.asNamespace ? undefined : retrieveXmlItemOrFeed(value),
   }
 
-  return trimObject(feed)
+  return trimFeed(feed)
 }
 
 export const retrieveFeed: ParseUtilPartial<AtomFeed.Feed<DateAny>> = (value, options) => {

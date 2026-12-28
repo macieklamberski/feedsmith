@@ -135,6 +135,27 @@ describe('parse', () => {
     expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
   })
 
+  it('should parse feed with root xml attributes and no items', () => {
+    const value = `
+      <rdf:RDF
+        xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+        xmlns="http://purl.org/rss/1.0/"
+        xml:lang="en"
+      >
+        <channel rdf:about="https://example.com/feed.rdf">
+          <title>Example Feed</title>
+        </channel>
+      </rdf:RDF>
+    `
+    const expected = {
+      title: 'Example Feed',
+      rdf: { about: 'https://example.com/feed.rdf' },
+      xml: { lang: 'en' },
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   describe('error types', () => {
     it('should throw DetectError for non-feed input', () => {
       const throwing = () => parse('not a feed')
@@ -158,6 +179,23 @@ describe('parse', () => {
 
       expect(throwing).toThrowError(MalformedError)
       expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
+    })
+
+    it('should throw ParseError for RDF document with root xml attributes and no channel', () => {
+      const value = `
+        <rdf:RDF
+          xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+          xmlns="http://usefulinc.com/ns/doap#"
+          xml:lang="en"
+        >
+          <Project rdf:about="https://example.com/project">
+            <name>Example Project</name>
+          </Project>
+        </rdf:RDF>
+      `
+      const throwing = () => parse(value)
+
+      expect(throwing).toThrowError(ParseError)
     })
 
     it('should throw ParseError for valid XML with invalid structure', () => {
