@@ -1210,6 +1210,19 @@ describe('retrieveItems', () => {
     expect(retrieveItems(value)).toEqual(expected)
   })
 
+  it('should prefer items at the root over items nested inside the channel', () => {
+    const value = {
+      channel: {
+        title: 'Test Feed',
+        item: { '@about': 'http://example.com/nested', title: 'Nested' },
+      },
+      item: { '@about': 'http://example.com/root', title: 'Root' },
+    }
+    const expected = [{ title: 'Root', rdf: { about: 'http://example.com/root' } }]
+
+    expect(retrieveItems(value)).toEqual(expected)
+  })
+
   it('should retrieve items written inside the ToC', () => {
     const value = {
       channel: {
@@ -1241,19 +1254,6 @@ describe('retrieveItems', () => {
       channel: {
         title: 'Test Feed',
         items: { seq: { item: { '@about': 'http://example.com/listed', title: 'Listed' } } },
-      },
-      item: { '@about': 'http://example.com/root', title: 'Root' },
-    }
-    const expected = [{ title: 'Root', rdf: { about: 'http://example.com/root' } }]
-
-    expect(retrieveItems(value)).toEqual(expected)
-  })
-
-  it('should prefer items at the root over items nested inside the channel', () => {
-    const value = {
-      channel: {
-        title: 'Test Feed',
-        item: { '@about': 'http://example.com/nested', title: 'Nested' },
       },
       item: { '@about': 'http://example.com/root', title: 'Root' },
     }
