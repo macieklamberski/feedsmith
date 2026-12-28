@@ -75,7 +75,10 @@ Feedsmith accepts namespace URIs even when they don't exactly match the official
 <rss xmlns:dc="HTTP://PURL.ORG/DC/ELEMENTS/1.1/">
 
 <!-- With or without trailing slash -->
-<rss xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd/">
+<rss xmlns:dc="http://purl.org/dc/elements/1.1">
+
+<!-- With or without www. -->
+<rss xmlns:dc="http://www.purl.org/dc/elements/1.1/">
 
 <!-- Whitespace around URI -->
 <rss xmlns:dc="  http://purl.org/dc/elements/1.1/  ">
@@ -85,7 +88,7 @@ All of these variations are automatically recognized and normalized, so you can 
 
 ## Alternative URI Variants
 
-Real-world feeds often use unofficial namespace URI variants. These include HTTPS instead of HTTP, trailing slashes added or removed, or alternative domain paths. Feedsmith recognizes these variations to ensure broad compatibility. See the [complete list of recognized URI variants](https://github.com/macieklamberski/feedsmith/blob/main/src/common/config.ts#L37).
+Some feeds declare a namespace with a URI that differs from the official one by more than the variations above, such as an older address or a typo. Feedsmith recognizes many of them. Each namespace lists them as `uris` in its `common/config.ts` file, in the [namespaces folder](https://github.com/macieklamberski/feedsmith/tree/main/src/namespaces). A spelling covered by the tolerance above is not repeated there.
 
 ## Supported Namespaces
 

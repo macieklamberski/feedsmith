@@ -99,6 +99,43 @@ describe('generate', () => {
     expect(generate(value)).toEqual(expected)
   })
 
+  it('should leave out prism on the atom namespace of a feed and an item', () => {
+    const value: RssFeed.Feed<DateLike> = {
+      title: 'Feed with Atom namespace',
+      description: 'Test feed with PRISM on Atom data',
+      atom: {
+        id: 'https://example.com/',
+        // @ts-expect-error: Atom inside RSS carries no PRISM.
+        prism: { doi: '10.1234/feed' },
+      },
+      items: [
+        {
+          title: 'First item',
+          atom: {
+            id: 'https://example.com/entry/1',
+            // @ts-expect-error: Atom inside RSS carries no PRISM.
+            prism: { doi: '10.1234/item' },
+          },
+        },
+      ],
+    }
+    const expected = `<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Feed with Atom namespace</title>
+    <description>Test feed with PRISM on Atom data</description>
+    <atom:id>https://example.com/</atom:id>
+    <item>
+      <title>First item</title>
+      <atom:id>https://example.com/entry/1</atom:id>
+    </item>
+  </channel>
+</rss>
+`
+
+    expect(generate(value)).toEqual(expected)
+  })
+
   it('should generate RSS with dc namespace', () => {
     const value = {
       title: 'Feed with dc namespace',
@@ -1713,6 +1750,29 @@ describe('generate', () => {
       <title>Item</title>
       <image:item rdf:about="https://example.com/image.png"/>
     </item>
+  </channel>
+</rss>
+`
+
+      expect(generate(value, { strict: true })).toEqual(expected)
+    })
+
+    it('should accept podcast update frequency without display in strict mode', () => {
+      const value = {
+        title: 'Test',
+        link: 'https://example.com',
+        description: 'Desc',
+        podcast: {
+          updateFrequency: { rrule: 'FREQ=WEEKLY' },
+        },
+      }
+      const expected = `<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:podcast="https://podcastindex.org/namespace/1.0">
+  <channel>
+    <title>Test</title>
+    <link>https://example.com</link>
+    <description>Desc</description>
+    <podcast:updateFrequency rrule="FREQ=WEEKLY"/>
   </channel>
 </rss>
 `
