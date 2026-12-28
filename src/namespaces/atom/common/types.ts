@@ -19,6 +19,7 @@ type NsKeys =
   | 'opds'
   | 'opensearch'
   | 'pingback'
+  | 'prism'
   | 'psc'
   | 'slash'
   | 'sy'
