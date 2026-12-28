@@ -317,6 +317,13 @@ describe('generate', () => {
       expect(throwing).toThrow(GenerateError)
       expect(throwing).toThrow(locales.errors.invalidInputAtom)
     })
+
+    it('should throw GenerateError for feed whose only content is xml attributes', () => {
+      const value = { xml: { lang: 'en' } }
+      const throwing = () => generate(value)
+
+      expect(throwing).toThrow(GenerateError)
+    })
   })
 
   it('should properly encode special characters in text content', () => {

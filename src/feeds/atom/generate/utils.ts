@@ -393,7 +393,6 @@ export const generateFeed: GenerateUtil<AtomFeed.Feed<DateLike>> = (feed, option
     ...generateYtFeed(feed.yt),
     ...generateGeoItemOrFeed(feed.geo),
     ...generateGeoRssItemOrFeed(feed.georss),
-    ...generateXmlItemOrFeed(feed.xml),
     ...valueEntries,
   })
 
@@ -405,6 +404,7 @@ export const generateFeed: GenerateUtil<AtomFeed.Feed<DateLike>> = (feed, option
     feed: {
       '@xmlns': 'http://www.w3.org/2005/Atom',
       ...generateNamespaceAttrs({ value: fullValue }, namespaceUris),
+      ...generateXmlItemOrFeed(feed.xml),
       ...fullValue,
     },
   }
