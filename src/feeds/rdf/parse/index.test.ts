@@ -1634,6 +1634,71 @@ describe('parse', () => {
     expect(parse(value)).toEqual(expected)
   })
 
+  it('should keep the items after a root cc:License with an unclosed child', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <rdf:RDF
+        xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+        xmlns="http://purl.org/rss/1.0/"
+        xmlns:cc="http://web.resource.org/cc/"
+      >
+        <channel>
+          <title>Feed with an unclosed cc:requires before its items</title>
+        </channel>
+        <cc:License rdf:about="http://creativecommons.org/licenses/example2">
+          <cc:requires rdf:resource="http://web.resource.org/cc/Copyleft">
+        </cc:License>
+        <item>
+          <title>Item title</title>
+        </item>
+      </rdf:RDF>
+    `
+    const expected = {
+      title: 'Feed with an unclosed cc:requires before its items',
+      items: [{ title: 'Item title' }],
+      cc: {
+        licenses: [
+          {
+            about: 'http://creativecommons.org/licenses/example2',
+            requires: ['http://web.resource.org/cc/Copyleft'],
+          },
+        ],
+      },
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
+  it('should keep the items after a root cc:License with a tag that never ends', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <rdf:RDF
+        xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+        xmlns="http://purl.org/rss/1.0/"
+        xmlns:cc="http://web.resource.org/cc/"
+      >
+        <channel>
+          <title>Feed with a cut cc:permits tag</title>
+        </channel>
+        <cc:License rdf:about="http://creativecommons.org/licenses/example2">
+          <cc:permits rdf:resource="http://web.resource.org/cc/Reproduction
+        </cc:License>
+        <item>
+          <title>Item title</title>
+        </item>
+      </rdf:RDF>
+    `
+    const expected = {
+      title: 'Feed with a cut cc:permits tag',
+      items: [{ title: 'Item title' }],
+      cc: {
+        licenses: [{ about: 'http://creativecommons.org/licenses/example2' }],
+      },
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   it('should throw ParseError for an RDF license with no feed', () => {
     const value = `
       <?xml version="1.0" encoding="UTF-8"?>
