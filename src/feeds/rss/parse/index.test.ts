@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'bun:test'
+import { namespaceUris } from '../../../common/config.js'
 import { DetectError, MalformedError, ParseError } from '../../../common/errors.js'
 import locales from '../../../locales.json' with { type: 'json' }
 import type { RssFeed } from '../common/types.js'
 import { parse } from './index.js'
+
+const knownUris = Object.values(namespaceUris).flat()
 
 describe('parse', () => {
   const versions = [
@@ -2980,10 +2983,10 @@ describe('parse', () => {
         expect(parse(value)).toEqual(expected)
       })
 
-      it('should read the channel and items when the root default is the Atom namespace', () => {
+      it.each(knownUris)('should read the channel and items when the root default is %s', (uri) => {
         const value = `
           <?xml version="1.0" encoding="UTF-8"?>
-          <rss xmlns="http://www.w3.org/2005/Atom" version="2.0">
+          <rss xmlns="${uri}" version="2.0">
             <channel>
               <title>Test</title>
               <item>
