@@ -1249,6 +1249,48 @@ describe('retrieveItems', () => {
     expect(retrieveItems(value)).toEqual(expected)
   })
 
+  it('should retrieve every item written inside the ToC when a reference names one of them', () => {
+    const value = {
+      channel: {
+        title: 'Test Feed',
+        items: {
+          seq: {
+            li: { '@resource': 'http://example.com/item1' },
+            item: [
+              { '@about': 'http://example.com/item1', title: 'Item 1' },
+              { '@about': 'http://example.com/item2', title: 'Item 2' },
+            ],
+          },
+        },
+      },
+    }
+    const expected = [
+      { title: 'Item 1', rdf: { about: 'http://example.com/item1' } },
+      { title: 'Item 2', rdf: { about: 'http://example.com/item2' } },
+    ]
+
+    expect(retrieveItems(value)).toEqual(expected)
+  })
+
+  it('should limit items written inside the ToC to maxItems', () => {
+    const value = {
+      channel: {
+        title: 'Test Feed',
+        items: {
+          seq: {
+            item: [
+              { '@about': 'http://example.com/item1', title: 'Item 1' },
+              { '@about': 'http://example.com/item2', title: 'Item 2' },
+            ],
+          },
+        },
+      },
+    }
+    const expected = [{ title: 'Item 1', rdf: { about: 'http://example.com/item1' } }]
+
+    expect(retrieveItems(value, { maxItems: 1 })).toEqual(expected)
+  })
+
   it('should prefer items at the root over items written inside the ToC', () => {
     const value = {
       channel: {
