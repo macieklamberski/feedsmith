@@ -158,15 +158,33 @@ export const retrieveItems: ParseUtilPartial<Array<RdfFeed.Item<DateAny>>> = (va
   const tocItems = parseSingular(channel?.items)
   const tocLis = parseArrayOf(tocItems?.seq, (seq) => seq?.li)?.flat()
   const itemUris = parseArrayOf(tocLis, (li) => parseString(li?.['@resource']), options?.maxItems)
-  // Some generators give several items the same rdf:about.
-  const unclaimedElements = parseArrayOf(itemElements, (element) => element) ?? []
   const tocElements: Array<unknown> = []
 
-  for (const uri of itemUris ?? []) {
-    const index = unclaimedElements.findIndex((element) => parseString(element?.['@about']) === uri)
+  if (itemUris?.length) {
+    // Some generators give several items the same rdf:about.
+    const elementsByUri = new Map<unknown, Array<unknown>>()
 
-    if (index !== -1) {
-      tocElements.push(...unclaimedElements.splice(index, 1))
+    for (const element of parseArrayOf(itemElements, (element) => element) ?? []) {
+      const uri = parseString(element?.['@about'])
+      const elements = elementsByUri.get(uri)
+
+      if (elements) {
+        elements.push(element)
+      } else {
+        elementsByUri.set(uri, [element])
+      }
+    }
+
+    for (const elements of elementsByUri.values()) {
+      elements.reverse()
+    }
+
+    for (const uri of itemUris) {
+      const element = elementsByUri.get(uri)?.pop()
+
+      if (element) {
+        tocElements.push(element)
+      }
     }
   }
 
