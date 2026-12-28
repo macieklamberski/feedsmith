@@ -1,6 +1,5 @@
 export const uris = [
   'http://source.scripting.com/', // Official URI
-  'http://microblog.reallysimple.org/',
 ]
 
 export const stopNodes = [

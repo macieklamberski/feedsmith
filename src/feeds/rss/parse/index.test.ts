@@ -895,40 +895,6 @@ describe('parse', () => {
         expect(parse(value)).toEqual(expected)
       })
 
-      it('should work with the microblog URI of the Source namespace', () => {
-        const value = `
-          <?xml version="1.0" encoding="UTF-8"?>
-          <rss version="2.0" xmlns:microblog="http://microblog.reallysimple.org/">
-            <channel>
-              <title>Test</title>
-              <link>http://example.com</link>
-              <description>Test</description>
-              <microblog:archive>
-                <microblog:url>http://example.com/archive/</microblog:url>
-                <microblog:filename>microblog.xml</microblog:filename>
-                <microblog:startDay>2011-10-04</microblog:startDay>
-                <microblog:endDay>2012-03-23</microblog:endDay>
-              </microblog:archive>
-            </channel>
-          </rss>
-        `
-        const expected = {
-          title: 'Test',
-          link: 'http://example.com',
-          description: 'Test',
-          sourceNs: {
-            archive: {
-              url: 'http://example.com/archive/',
-              filename: 'microblog.xml',
-              startDay: '2011-10-04',
-              endDay: '2012-03-23',
-            },
-          },
-        }
-
-        expect(parse(value)).toEqual(expected)
-      })
-
       it('should work with uppercase HTTPS URI and custom prefix', () => {
         const value = `
           <?xml version="1.0" encoding="UTF-8"?>
