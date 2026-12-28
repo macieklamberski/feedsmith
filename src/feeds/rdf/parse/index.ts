@@ -37,8 +37,8 @@ const parser = new XMLParser({ ...parserOptions, stopNodes })
 const licenseParser = new XMLParser(parserOptions)
 
 // Tag names are lowercased, so the `*.cc:license` stop node leaves the root cc:License as raw text.
-// Its children are parsed apart from the feed: the module's own example leaves cc:requires unclosed,
-// which would otherwise swallow the items after it.
+// Its children are parsed apart from the feed, since the module's own example leaves cc:requires
+// unclosed, which would otherwise swallow the items after it.
 const parseLicenseChildren = (license: Unreliable): Unreliable => {
   const attributes = isPlainObject(license) ? license : {}
 
