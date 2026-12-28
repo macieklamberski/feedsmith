@@ -1028,6 +1028,43 @@ describe('parse', () => {
         expect(parse(value)).toEqual(expected)
       })
 
+      it('should work with the GeoRSS 1.1 URI and custom prefix', () => {
+        const value = `
+          <?xml version="1.0" encoding="UTF-8"?>
+          <feed xmlns="http://www.w3.org/2005/Atom" xmlns:ns0="http://www.georss.org/georss/11">
+            <title>Test</title>
+            <id>urn:uuid:feed</id>
+            <updated>2024-01-01T00:00:00Z</updated>
+            <entry>
+              <title>Entry</title>
+              <id>urn:uuid:entry</id>
+              <updated>2024-01-01T00:00:00Z</updated>
+              <ns0:box>52.3 8.32 70.44 37.5</ns0:box>
+            </entry>
+          </feed>
+        `
+        const expected = {
+          title: { value: 'Test' },
+          id: 'urn:uuid:feed',
+          updated: '2024-01-01T00:00:00Z',
+          entries: [
+            {
+              title: { value: 'Entry' },
+              id: 'urn:uuid:entry',
+              updated: '2024-01-01T00:00:00Z',
+              georss: {
+                box: {
+                  lowerCorner: { lat: 52.3, lng: 8.32 },
+                  upperCorner: { lat: 70.44, lng: 37.5 },
+                },
+              },
+            },
+          ],
+        }
+
+        expect(parse(value)).toEqual(expected)
+      })
+
       it('should work with uppercase HTTPS URI and custom prefix', () => {
         const value = `
           <?xml version="1.0" encoding="UTF-8"?>
