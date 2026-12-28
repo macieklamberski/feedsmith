@@ -2685,6 +2685,49 @@ describe('parse', () => {
         expect(parse(value)).toEqual(expected)
       })
 
+      it('should keep entities in CDATA of a textinput inside the channel', () => {
+        const value = `
+          <?xml version="1.0" encoding="UTF-8"?>
+          <rdf:RDF xmlns="http://purl.org/rss/1.0/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+            <channel>
+              <title>Test Channel</title>
+              <textinput>
+                <title><![CDATA[Fish &amp; Chips]]></title>
+                <description><![CDATA[Find &lt;food&gt;]]></description>
+                <name><![CDATA[q&amp;a]]></name>
+                <link><![CDATA[https://example.com/?a=1&amp;b=2]]></link>
+              </textinput>
+            </channel>
+          </rdf:RDF>
+        `
+        const expected = {
+          title: 'Test Channel',
+          textInput: {
+            title: 'Fish &amp; Chips',
+            description: 'Find &lt;food&gt;',
+            name: 'q&amp;a',
+            link: 'https://example.com/?a=1&amp;b=2',
+          },
+        }
+
+        expect(parse(value)).toEqual(expected)
+      })
+
+      it('should give no textInput for a channel reference without a root textinput', () => {
+        const value = `
+          <?xml version="1.0" encoding="UTF-8"?>
+          <rdf:RDF xmlns="http://purl.org/rss/1.0/" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+            <channel>
+              <title>Test Channel</title>
+              <textinput rdf:resource="https://example.com/search"> </textinput>
+            </channel>
+          </rdf:RDF>
+        `
+        const expected = { title: 'Test Channel' }
+
+        expect(parse(value)).toEqual(expected)
+      })
+
       it('should parse items as top-level siblings outside channel (RW-X15)', () => {
         const value = `
           <?xml version="1.0" encoding="UTF-8"?>

@@ -105,10 +105,14 @@ export const parseTextInput: ParseUtilPartial<RdfFeed.TextInput<DateAny>> = (val
   return trimObject(textInput)
 }
 
+// Read inside the channel too, as the image is.
 export const retrieveTextInput: ParseUtilPartial<RdfFeed.TextInput<DateAny>> = (value, options) => {
+  const channel = parseSingular(value?.channel)
+
   return (
     parseTextInput(findByTocReference(value, 'textinput'), options) ??
-    parseSingularOf(value?.textinput, (value) => parseTextInput(value, options))
+    parseSingularOf(value?.textinput, (value) => parseTextInput(value, options)) ??
+    parseSingularOf(channel?.textinput, (value) => parseTextInput(value, options))
   )
 }
 

@@ -561,6 +561,54 @@ describe('retrieveTextInput', () => {
     expect(retrieveTextInput(value)).toEqual(expected)
   })
 
+  it('should fall back to the textInput inside the channel when the root has none', () => {
+    const value = {
+      channel: {
+        title: 'Test Feed',
+        textinput: {
+          '@about': 'https://example.com/search',
+          title: 'Search',
+          description: 'Search the site',
+          name: 'q',
+          link: 'https://example.com/search',
+        },
+      },
+    }
+    const expected = {
+      title: 'Search',
+      description: 'Search the site',
+      name: 'q',
+      link: 'https://example.com/search',
+      rdf: { about: 'https://example.com/search' },
+    }
+
+    expect(retrieveTextInput(value)).toEqual(expected)
+  })
+
+  it('should prioritize the root textInput over the one inside the channel', () => {
+    const value = {
+      channel: {
+        title: 'Test Feed',
+        textinput: { name: 'channel' },
+      },
+      textinput: { name: 'root' },
+    }
+    const expected = { name: 'root' }
+
+    expect(retrieveTextInput(value)).toEqual(expected)
+  })
+
+  it('should return undefined when the channel textInput is only a reference', () => {
+    const value = {
+      channel: {
+        title: 'Test Feed',
+        textinput: { '@resource': 'https://example.com/search' },
+      },
+    }
+
+    expect(retrieveTextInput(value)).toBeUndefined()
+  })
+
   it('should retrieve correct textInput when multiple exist', () => {
     const value = {
       channel: {
