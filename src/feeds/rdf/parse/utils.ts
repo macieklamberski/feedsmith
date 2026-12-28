@@ -148,14 +148,21 @@ export const retrieveItems: ParseUtilPartial<Array<RdfFeed.Item<DateAny>>> = (va
   const tocItems = parseSingular(channel?.items)
   // Some generators nest the items inside the channel or its ToC and some split the ToC into
   // several Seq.
-  const tocItemElements = parseArrayOf(tocItems?.seq, (seq) => seq?.item)?.flat()
   const itemElements = value.item ?? channel?.item
+  const tocLis = parseArrayOf(tocItems?.seq, (seq) => seq?.li)?.flat()
 
   if (!itemElements) {
+    const tocItemElements = trimArray(
+      [
+        tocItems?.item,
+        parseArrayOf(tocItems?.seq, (seq) => seq?.item),
+        parseArrayOf(tocLis, (li) => li?.item),
+      ].flat(2),
+    )
+
     return parseArrayOf(tocItemElements, (value) => parseItem(value, options), options?.maxItems)
   }
 
-  const tocLis = parseArrayOf(tocItems?.seq, (seq) => seq?.li)?.flat()
   const itemUris = parseArrayOf(tocLis, (li) => parseString(li?.['@resource']), options?.maxItems)
   // Some generators give several items the same rdf:about.
   const unclaimedElements = parseArrayOf(itemElements, (element) => element) ?? []

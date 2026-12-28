@@ -1249,6 +1249,48 @@ describe('retrieveItems', () => {
     expect(retrieveItems(value)).toEqual(expected)
   })
 
+  it('should retrieve items written directly inside the ToC', () => {
+    const value = {
+      channel: {
+        title: 'Test Feed',
+        items: {
+          item: [
+            { '@about': 'http://example.com/item1', title: 'Item 1' },
+            { '@about': 'http://example.com/item2', title: 'Item 2' },
+          ],
+        },
+      },
+    }
+    const expected = [
+      { title: 'Item 1', rdf: { about: 'http://example.com/item1' } },
+      { title: 'Item 2', rdf: { about: 'http://example.com/item2' } },
+    ]
+
+    expect(retrieveItems(value)).toEqual(expected)
+  })
+
+  it('should retrieve items written inside the rdf:li elements of the ToC', () => {
+    const value = {
+      channel: {
+        title: 'Test Feed',
+        items: {
+          seq: {
+            li: [
+              { item: { '@about': 'http://example.com/item1', title: 'Item 1' } },
+              { item: { '@about': 'http://example.com/item2', title: 'Item 2' } },
+            ],
+          },
+        },
+      },
+    }
+    const expected = [
+      { title: 'Item 1', rdf: { about: 'http://example.com/item1' } },
+      { title: 'Item 2', rdf: { about: 'http://example.com/item2' } },
+    ]
+
+    expect(retrieveItems(value)).toEqual(expected)
+  })
+
   it('should retrieve every item written inside the ToC when a reference names one of them', () => {
     const value = {
       channel: {

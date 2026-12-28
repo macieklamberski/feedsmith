@@ -2542,6 +2542,74 @@ describe('parse', () => {
 
         expect(parse(value)).toEqual(expected)
       })
+
+      it('should keep the text of items written inside a Collection', () => {
+        const value = `
+          <?xml version="1.0" encoding="UTF-8"?>
+          <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns="http://purl.org/rss/1.0/">
+            <channel rdf:about="https://example.com/">
+              <title>Example Feed</title>
+              <items rdf:parseType="Collection">
+                <item rdf:about="https://example.com/1">
+                  <title>First <em>post</em></title>
+                  <link><![CDATA[https://example.com/?a=1&amp;b=2]]></link>
+                  <description>About <b>this</b></description>
+                </item>
+              </items>
+            </channel>
+          </rdf:RDF>
+        `
+        const expected = {
+          title: 'Example Feed',
+          rdf: { about: 'https://example.com/' },
+          items: [
+            {
+              title: 'First <em>post</em>',
+              link: 'https://example.com/?a=1&amp;b=2',
+              description: 'About <b>this</b>',
+              rdf: { about: 'https://example.com/1' },
+            },
+          ],
+        }
+
+        expect(parse(value)).toEqual(expected)
+      })
+
+      it('should keep the text of items written inside an rdf:li', () => {
+        const value = `
+          <?xml version="1.0" encoding="UTF-8"?>
+          <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns="http://purl.org/rss/1.0/">
+            <channel rdf:about="https://example.com/">
+              <title>Example Feed</title>
+              <items>
+                <rdf:Seq>
+                  <rdf:li>
+                    <item rdf:about="https://example.com/1">
+                      <title>First <em>post</em></title>
+                      <link><![CDATA[https://example.com/?a=1&amp;b=2]]></link>
+                      <description>About <b>this</b></description>
+                    </item>
+                  </rdf:li>
+                </rdf:Seq>
+              </items>
+            </channel>
+          </rdf:RDF>
+        `
+        const expected = {
+          title: 'Example Feed',
+          rdf: { about: 'https://example.com/' },
+          items: [
+            {
+              title: 'First <em>post</em>',
+              link: 'https://example.com/?a=1&amp;b=2',
+              description: 'About <b>this</b>',
+              rdf: { about: 'https://example.com/1' },
+            },
+          ],
+        }
+
+        expect(parse(value)).toEqual(expected)
+      })
     })
 
     describe('multiple items and rdf:about', () => {
