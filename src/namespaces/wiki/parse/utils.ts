@@ -12,7 +12,7 @@ import type { WikiNs } from '../common/types.js'
 // Text and quoted attribute values match first, so a wiki:host inside them is skipped. One group
 // repeated over a whole tag would overflow the regex stack of V8 on a tag of 8 MB.
 const hostRegex =
-  /^[^<]+|<wiki:host\s*>([^<]*)|>[^<]*|"[^"<]*"|'[^'<]*'|\swiki:host\s*=\s*(["'])(.*?)\2/gi
+  /^[^<]+|<wiki:host\s*>((?:<!\[CDATA\[)?[^<]*)|>[^<]*|"[^"<]*"|'[^'<]*'|\swiki:host\s*=\s*(["'])(.*?)\2/gi
 
 // The spec writes the InterWiki moniker either as plain text or as an rdf:Description whose
 // rdf:value holds the moniker and whose link attribute holds the InterWiki prefix url. RDF feeds

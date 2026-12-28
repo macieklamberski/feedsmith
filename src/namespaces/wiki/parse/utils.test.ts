@@ -164,6 +164,12 @@ describe('parseHost', () => {
     expect(parseHost(value)).toBe('192.168.1.10')
   })
 
+  it('should read a host element with CDATA', () => {
+    const value = '<wiki:host><![CDATA[192.0.2.10]]></wiki:host>'
+
+    expect(parseHost(value)).toBe('192.0.2.10')
+  })
+
   it('should read a host element without rdf:Description', () => {
     const value = '<wiki:host>192.0.2.10</wiki:host>Mary McConnell'
 
