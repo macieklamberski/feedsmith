@@ -2668,12 +2668,12 @@ describe('parseLocation', () => {
     expect(parseLocation(value)).toEqual(expected)
   })
 
-  it('should keep a bare < in a text location', () => {
+  it('should keep a text location that ends inside a tag', () => {
     const value = {
-      '#text': 'Rooms <3',
+      '#text': 'Main Hall <a title="Map',
     }
     const expected = {
-      description: 'Rooms <3',
+      description: 'Main Hall <a title="Map',
     }
 
     expect(parseLocation(value)).toEqual(expected)
