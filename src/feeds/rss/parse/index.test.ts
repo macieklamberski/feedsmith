@@ -997,6 +997,42 @@ describe('parse', () => {
 
   // Edge cases and quirks observed in feeds found in the wild.
   describe('real world feeds', () => {
+    it('should keep entities inside CDATA in every webfeeds text element', () => {
+      const value = `
+        <?xml version="1.0" encoding="UTF-8"?>
+        <rss version="2.0" xmlns:webfeeds="http://webfeeds.org/rss/1.0">
+          <channel>
+            <title>Feed with webfeeds CDATA</title>
+            <webfeeds:icon><![CDATA[https://example.com/icon?w=32&amp;h=32]]></webfeeds:icon>
+            <webfeeds:logo><![CDATA[https://example.com/logo?w=300&amp;h=80]]></webfeeds:logo>
+            <webfeeds:accentColor><![CDATA[&#35;FF6600]]></webfeeds:accentColor>
+            <webfeeds:wordmark><![CDATA[https://example.com/wordmark?w=300&amp;h=80]]></webfeeds:wordmark>
+            <item>
+              <title>First</title>
+              <webfeeds:featuredVisual><![CDATA[https://example.com/cover?w=800&amp;h=450]]></webfeeds:featuredVisual>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Feed with webfeeds CDATA',
+        webfeeds: {
+          icon: 'https://example.com/icon?w=32&amp;h=32',
+          logo: 'https://example.com/logo?w=300&amp;h=80',
+          accentColor: '&#35;FF6600',
+          wordmark: 'https://example.com/wordmark?w=300&amp;h=80',
+        },
+        items: [
+          {
+            title: 'First',
+            webfeeds: { featuredVisual: 'https://example.com/cover?w=800&amp;h=450' },
+          },
+        ],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
     it('should preserve HTML entities inside CDATA in content:encoded (RW-C01)', () => {
       const value = `
         <?xml version="1.0" encoding="UTF-8"?>
