@@ -45,6 +45,19 @@ describe('generateItem', () => {
     expect(generateItem(value)).toEqual(expected)
   })
 
+  it('should keep a date without a time as a date', () => {
+    const value = {
+      startDate: '2026-09-11',
+      endDate: '2026-09-12',
+    }
+    const expected = {
+      'ev:startdate': '2026-09-11',
+      'ev:enddate': '2026-09-12',
+    }
+
+    expect(generateItem(value)).toEqual(expected)
+  })
+
   it('should keep unparsable date strings as given', () => {
     const value = {
       startDate: 'Saturday evening',
