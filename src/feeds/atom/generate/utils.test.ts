@@ -117,13 +117,50 @@ describe('generateXhtmlValue', () => {
     expect(generateXhtmlValue(value)).toEqual(expected)
   })
 
-  it('should keep a bare ampersand in the markup of a comment and a CDATA section', () => {
-    const value = '<!-- <a href="?a=1&b=2"> --><p><![CDATA[<a href="?a=1&b=2">]]></p>'
+  it('should keep a tag with a bare ampersand inside a comment', () => {
+    const value = '<!-- <a href="?a=1&b=2"> --><p>Text</p>'
     const expected = {
       '#text': `<div xmlns="http://www.w3.org/1999/xhtml">${value}</div>\n`,
     }
 
     expect(generateXhtmlValue(value)).toEqual(expected)
+  })
+
+  it('should keep a tag with a bare ampersand inside a CDATA section', () => {
+    const value = '<p><![CDATA[<a href="?a=1&b=2">]]></p>'
+    const expected = {
+      '#text': `<div xmlns="http://www.w3.org/1999/xhtml">${value}</div>\n`,
+    }
+
+    expect(generateXhtmlValue(value)).toEqual(expected)
+  })
+
+  it('should keep a tag with a bare ampersand inside a processing instruction', () => {
+    const value = '<?php <a href="?a=1&b=2"> ?><p>Text</p>'
+    const expected = {
+      '#text': `<div xmlns="http://www.w3.org/1999/xhtml">${value}</div>\n`,
+    }
+
+    expect(generateXhtmlValue(value)).toEqual(expected)
+  })
+
+  it('should keep a character reference in an attribute', () => {
+    const value = '<a title="a&#13;b">Link</a>'
+    const expected = {
+      '#text': `<div xmlns="http://www.w3.org/1999/xhtml">${value}</div>\n`,
+    }
+
+    expect(generateXhtmlValue(value)).toEqual(expected)
+  })
+
+  it('should return undefined for a DOCTYPE', () => {
+    expect(generateXhtmlValue('<!DOCTYPE html><p>Text</p>')).toBeUndefined()
+  })
+
+  it('should return undefined for sections opened many times inside a DOCTYPE', () => {
+    const value = `<!DOCTYPE ${'<![CDATA['.repeat(100_000)}${'>'.repeat(100_000)}>`
+
+    expect(generateXhtmlValue(value)).toBeUndefined()
   })
 
   it('should return undefined for entity names XML cannot resolve', () => {

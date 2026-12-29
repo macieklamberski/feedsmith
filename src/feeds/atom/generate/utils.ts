@@ -79,22 +79,61 @@ export const createNamespaceSetter = (prefix: string | undefined): NamespaceSett
 const nonXmlEntityRegex = /&(?!(?:amp|lt|gt|quot|apos);|#\d+;|#x[0-9a-fA-F]+;)[^;\s&<]+;/
 const carriageReturnRegex = /\r/g
 
-// A comment, a CDATA section, a processing instruction or a tag. The first three are matched so
-// that a tag written inside one is not read as a tag.
-const markupRegex =
-  /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<\?[\s\S]*?\?>|<[^<>"'!?][^<>"']*(?:(?:"[^"]*"|'[^']*')[^<>"']*)*>/g
+// A bare `<` or `&` in these is text, so a tag written inside one is not read as a tag.
+const literalSections = [
+  { start: '<!--', end: '-->' },
+  { start: '<![CDATA[', end: ']]>' },
+  { start: '<?', end: '?>' },
+]
+const tagDelimiterRegex = /["'<>]/g
 const bareCharacterRegex = /<|&(?!(?:amp|lt|gt|quot|apos);|#\d+;|#x[0-9a-fA-F]+;)/
 
-// XMLValidator accepts a bare `&` or `<` in an attribute value, and an XML parser does not.
-const hasBareCharacterInTag = (value: string): boolean => {
-  for (const [markup] of value.matchAll(markupRegex)) {
-    if (markup.startsWith('<!') || markup.startsWith('<?')) {
-      continue
+// The index of the `>` that ends a tag, or -1 when the tag holds a bare character or never ends.
+const findTagEnd = (value: string, start: number): number => {
+  tagDelimiterRegex.lastIndex = start
+
+  let delimiter = tagDelimiterRegex.exec(value)
+
+  while (delimiter && delimiter[0] !== '<') {
+    if (delimiter[0] === '>') {
+      return delimiter.index
     }
 
-    if (bareCharacterRegex.test(markup.slice(1))) {
+    const quoteEnd = value.indexOf(delimiter[0], delimiter.index + 1)
+
+    if (quoteEnd === -1 || bareCharacterRegex.test(value.slice(delimiter.index + 1, quoteEnd))) {
+      return -1
+    }
+
+    tagDelimiterRegex.lastIndex = quoteEnd + 1
+    delimiter = tagDelimiterRegex.exec(value)
+  }
+
+  return -1
+}
+
+// XMLValidator accepts a bare `&` or `<` in an attribute value and a DOCTYPE inside an element, and
+// an XML parser accepts neither.
+const hasMalformedMarkup = (value: string): boolean => {
+  let position = value.indexOf('<')
+
+  while (position !== -1) {
+    const start = position
+    const section = literalSections.find((section) => value.startsWith(section.start, start))
+
+    if (!section && value.startsWith('<!', start)) {
       return true
     }
+
+    const end = section
+      ? value.indexOf(section.end, start + section.start.length)
+      : findTagEnd(value, start + 1)
+
+    if (end === -1) {
+      return true
+    }
+
+    position = value.indexOf('<', end)
   }
 
   return false
@@ -116,7 +155,7 @@ export const generateXhtmlValue: GenerateUtil<string> = (value) => {
     return
   }
 
-  if (hasBareCharacterInTag(wrapped)) {
+  if (hasMalformedMarkup(wrapped)) {
     return
   }
 
