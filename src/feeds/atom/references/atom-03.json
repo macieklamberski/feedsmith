@@ -25,6 +25,10 @@
     { "href": "/feed.atom?page=1", "rel": "prev", "type": "application/atom+xml" },
     { "href": "/feed.atom?page=3", "rel": "next", "type": "application/atom+xml" }
   ],
+  "rights": {
+    "value": "<p>Copyright 2004, Mark Pilgrim</p><",
+    "type": "text/html"
+  },
   "subtitle": {
     "value": "For documentation <em>only</em>",
     "type": "text/html"
@@ -82,12 +86,19 @@
         { "href": "/related/3", "rel": "related", "type": "text/html" }
       ],
       "published": "2004-04-20T00:23:47Z",
+      "rights": {
+        "value": "Copyright 2004, Entry Copyright Holder",
+        "type": "text/plain"
+      },
       "source": {
         "authors": [{ "name": "Original Author" }],
         "id": "tag:example.org,2004:original-feed",
         "links": [
           { "href": "http://original-source.example.org/", "rel": "alternate", "type": "text/html" }
         ],
+        "rights": {
+          "value": "Copyright 2004, Original Copyright Holder"
+        },
         "title": {
           "value": "Original Feed Title"
         },
