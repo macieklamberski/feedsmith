@@ -273,7 +273,7 @@ export namespace PodcastNs {
 
   export type UpdateFrequency<TDate, TStrict extends boolean = false> = Strict<
     {
-      display: Requirable<string> // Required in spec
+      display?: string
       complete?: boolean
       dtstart?: TDate
       rrule?: string
