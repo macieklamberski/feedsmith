@@ -3,8 +3,9 @@ export const uris = [
   'http://purl.org/atom/ns#', // Official URI (Atom 0.3)
 ]
 
-// The elements that can carry a type="xhtml" value with inline markup. Atom 0.3's tagline is left
-// out: generated feeds are normalized to 1.0, so its stop node would never match.
+// The elements that can carry a type="xhtml" value with inline markup. Atom 0.3's tagline and
+// copyright are left out: generated feeds are normalized to 1.0, so their stop nodes would never
+// match.
 export const textConstructs = ['title', 'subtitle', 'rights', 'summary', 'content']
 
 // Leaf paths the parser reads, relative to the feed and to the entry. Text constructs can hold
@@ -27,6 +28,7 @@ export const feedPaths = [
   'link',
   'logo',
   'rights',
+  'copyright', // Atom 0.3
   'subtitle',
   'tagline', // Atom 0.3
   'title',
@@ -45,6 +47,7 @@ export const entryPaths = [
   'issued', // Atom 0.3
   'created', // Atom 0.3
   'rights',
+  'copyright', // Atom 0.3
   ...personPaths('source.author'),
   'source.category',
   ...personPaths('source.contributor'),
@@ -54,6 +57,7 @@ export const entryPaths = [
   'source.link',
   'source.logo',
   'source.rights',
+  'source.copyright', // Atom 0.3
   'source.subtitle',
   'source.title',
   'source.updated',

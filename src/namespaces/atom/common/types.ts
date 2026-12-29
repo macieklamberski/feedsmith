@@ -19,6 +19,7 @@ type NsKeys =
   | 'media'
   | 'opensearch'
   | 'pingback'
+  | 'prism'
   | 'psc'
   | 'slash'
   | 'sy'

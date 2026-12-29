@@ -4,8 +4,8 @@ import {
   generateCdataString,
   generateNumber,
   generatePlainString,
-  generateRfc3339Date,
   generateTextOrCdataString,
+  generateW3cdtfDate,
   trimArray,
 } from '../../../common/utils.js'
 import type { PrismNs } from '../common/types.js'
@@ -41,7 +41,7 @@ export const generatePlatformDate: GenerateUtil<PrismNs.PlatformValue<DateLike>>
   }
 
   const value = {
-    '#text': generateRfc3339Date(platformValue.value),
+    '#text': generateW3cdtfDate(platformValue.value),
     '@platform': generatePlainString(platformValue.platform),
   }
 
@@ -81,16 +81,16 @@ export const generateItemOrFeed: GenerateUtil<PrismNs.ItemOrFeed<DateLike>> = (i
     'prism:edition': generateCdataString(itemOrFeed.edition),
     'prism:aggregateIssueNumber': generateNumber(itemOrFeed.aggregateIssueNumber),
     'prism:aggregationType': generateCdataString(itemOrFeed.aggregationType),
-    'prism:coverDate': generateRfc3339Date(itemOrFeed.coverDate),
+    'prism:coverDate': generateW3cdtfDate(itemOrFeed.coverDate),
     'prism:coverDisplayDate': generateCdataString(itemOrFeed.coverDisplayDate),
     'prism:publicationDate': trimArray(itemOrFeed.publicationDates, generatePlatformDate),
     'prism:publicationDisplayDate': trimArray(
       itemOrFeed.publicationDisplayDates,
       generatePlatformString,
     ),
-    'prism:creationDate': generateRfc3339Date(itemOrFeed.creationDate),
-    'prism:modificationDate': generateRfc3339Date(itemOrFeed.modificationDate),
-    'prism:dateReceived': generateRfc3339Date(itemOrFeed.dateReceived),
+    'prism:creationDate': generateW3cdtfDate(itemOrFeed.creationDate),
+    'prism:modificationDate': generateW3cdtfDate(itemOrFeed.modificationDate),
+    'prism:dateReceived': generateW3cdtfDate(itemOrFeed.dateReceived),
     'prism:onSaleDate': trimArray(itemOrFeed.onSaleDates, generatePlatformDate),
     'prism:onSaleDay': trimArray(itemOrFeed.onSaleDays, generatePlatformString),
     'prism:offSaleDate': trimArray(itemOrFeed.offSaleDates, generatePlatformDate),
@@ -160,9 +160,9 @@ export const generateItemOrFeed: GenerateUtil<PrismNs.ItemOrFeed<DateLike>> = (i
     'prism:supplementTitle': trimArray(itemOrFeed.supplementTitles, generateCdataString),
     'prism:supplementDisplayID': generateCdataString(itemOrFeed.supplementDisplayID),
     'prism:supplementStartingPage': generateCdataString(itemOrFeed.supplementStartingPage),
-    'prism:embargoDate': generateRfc3339Date(itemOrFeed.embargoDate),
+    'prism:embargoDate': generateW3cdtfDate(itemOrFeed.embargoDate),
     'prism:copyright': generateCdataString(itemOrFeed.copyright),
-    'prism:expirationDate': generateRfc3339Date(itemOrFeed.expirationDate),
+    'prism:expirationDate': generateW3cdtfDate(itemOrFeed.expirationDate),
     'prism:rightsAgent': generateCdataString(itemOrFeed.rightsAgent),
     'prism:category': generateCdataString(itemOrFeed.category),
     'prism:hasFormat': trimArray(itemOrFeed.hasFormats, generateCdataString),
@@ -174,7 +174,7 @@ export const generateItemOrFeed: GenerateUtil<PrismNs.ItemOrFeed<DateLike>> = (i
     'prism:isRequiredBy': generateCdataString(itemOrFeed.isRequiredBy),
     'prism:isVersionOf': generateCdataString(itemOrFeed.isVersionOf),
     'prism:objectTitle': trimArray(itemOrFeed.objectTitles, generateCdataString),
-    'prism:receptionDate': generateRfc3339Date(itemOrFeed.receptionDate),
+    'prism:receptionDate': generateW3cdtfDate(itemOrFeed.receptionDate),
     'prism:references': trimArray(itemOrFeed.references, generateCdataString),
     'prism:requires': generateCdataString(itemOrFeed.requires),
   }

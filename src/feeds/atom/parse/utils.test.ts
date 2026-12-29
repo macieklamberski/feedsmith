@@ -16,6 +16,7 @@ import {
   retrieveGeneratorUri,
   retrievePersonUri,
   retrievePublished,
+  retrieveRights,
   retrieveSubtitle,
   retrieveUpdated,
   unwrapXhtmlDiv,
@@ -1463,6 +1464,61 @@ describe('retrieveSubtitle', () => {
     expect(retrieveSubtitle(undefined)).toBeUndefined()
     expect(retrieveSubtitle(null)).toBeUndefined()
     expect(retrieveSubtitle([])).toBeUndefined()
+  })
+})
+
+describe('retrieveRights', () => {
+  it('should prioritize rights (Atom 1.0)', () => {
+    const value = {
+      rights: { '#text': 'Feed rights' },
+      copyright: { '#text': 'Feed copyright' },
+    }
+    const expected = { value: 'Feed rights' }
+
+    expect(retrieveRights(value)).toEqual(expected)
+  })
+
+  it('should fall back to copyright (Atom 0.3) if rights is missing', () => {
+    const value = {
+      copyright: { '#text': 'Feed copyright' },
+    }
+    const expected = { value: 'Feed copyright' }
+
+    expect(retrieveRights(value)).toEqual(expected)
+  })
+
+  it('should fall back to copyright (Atom 0.3) if rights is empty', () => {
+    const value = {
+      rights: '',
+      copyright: 'Feed copyright',
+    }
+    const expected = { value: 'Feed copyright' }
+
+    expect(retrieveRights(value)).toEqual(expected)
+  })
+
+  it('should return undefined if no rights fields exist', () => {
+    const value = {
+      title: { '#text': 'No rights here' },
+    }
+
+    expect(retrieveRights(value)).toBeUndefined()
+  })
+
+  it('should handle coercible values', () => {
+    const value = {
+      copyright: { '#text': 123 },
+    }
+    const expected = { value: '123' }
+
+    expect(retrieveRights(value)).toEqual(expected)
+  })
+
+  it('should return undefined for non-object input', () => {
+    expect(retrieveRights('not an object')).toBeUndefined()
+    expect(retrieveRights(undefined)).toBeUndefined()
+    expect(retrieveRights(null)).toBeUndefined()
+    expect(retrieveRights([])).toBeUndefined()
   })
 })
 
