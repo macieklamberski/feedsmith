@@ -5,8 +5,8 @@ import {
   generateCdataString,
   generateNumber,
   generatePlainString,
-  generateRfc3339Date,
   generateTextOrCdataString,
+  generateW3cdtfDate,
   trimArray,
 } from '../../../common/utils.js'
 import type { CbNs } from '../common/types.js'
@@ -174,7 +174,7 @@ export const generateEvent: GenerateUtil<CbNs.Event<DateLike>> = (event) => {
 
   const value = {
     'cb:simpleTitle': generateCdataString(event.simpleTitle),
-    'cb:occurrenceDate': generateRfc3339Date(event.occurrenceDate),
+    'cb:occurrenceDate': generateW3cdtfDate(event.occurrenceDate),
     'cb:institutionAbbrev': generateCdataString(event.institutionAbbrev),
     'cb:audience': generateCdataString(event.audience),
     'cb:keyword': trimArray(event.keywords, generateCdataString),
@@ -185,7 +185,7 @@ export const generateEvent: GenerateUtil<CbNs.Event<DateLike>> = (event) => {
     'cb:locationCountry': generateCdataString(event.locationCountry),
     'cb:locationState': generateCdataString(event.locationState),
     'cb:locationCity': generateCdataString(event.locationCity),
-    'cb:eventDateEnd': generateRfc3339Date(event.eventDateEnd),
+    'cb:eventDateEnd': generateW3cdtfDate(event.eventDateEnd),
   }
 
   return trimObject(value)
@@ -198,7 +198,7 @@ export const generateNews: GenerateUtil<CbNs.News<DateLike>> = (news) => {
 
   const value = {
     'cb:simpleTitle': generateCdataString(news.simpleTitle),
-    'cb:occurrenceDate': generateRfc3339Date(news.occurrenceDate),
+    'cb:occurrenceDate': generateW3cdtfDate(news.occurrenceDate),
     'cb:institutionAbbrev': generateCdataString(news.institutionAbbrev),
     'cb:keyword': trimArray(news.keywords, generateCdataString),
     'cb:resource': trimArray(news.resources, generateResource),
@@ -215,7 +215,7 @@ export const generatePaper: GenerateUtil<CbNs.Paper<DateLike>> = (paper) => {
 
   const value = {
     'cb:simpleTitle': generateCdataString(paper.simpleTitle),
-    'cb:occurrenceDate': generateRfc3339Date(paper.occurrenceDate),
+    'cb:occurrenceDate': generateW3cdtfDate(paper.occurrenceDate),
     'cb:institutionAbbrev': generateCdataString(paper.institutionAbbrev),
     'cb:keyword': trimArray(paper.keywords, generateCdataString),
     'cb:resource': trimArray(paper.resources, generateResource),
@@ -237,7 +237,7 @@ export const generateSpeech: GenerateUtil<CbNs.Speech<DateLike>> = (speech) => {
 
   const value = {
     'cb:simpleTitle': generateCdataString(speech.simpleTitle),
-    'cb:occurrenceDate': generateRfc3339Date(speech.occurrenceDate),
+    'cb:occurrenceDate': generateW3cdtfDate(speech.occurrenceDate),
     'cb:institutionAbbrev': generateCdataString(speech.institutionAbbrev),
     'cb:audience': generateCdataString(speech.audience),
     'cb:keyword': trimArray(speech.keywords, generateCdataString),

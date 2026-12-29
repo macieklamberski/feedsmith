@@ -694,6 +694,21 @@ describe('generateItem', () => {
     expect(generateItem(value)).toEqual(expected)
   })
 
+  it('should keep a date without a time as a date in every structure', () => {
+    const value = {
+      event: { occurrenceDate: '2024-07-31', eventDateEnd: '2024-08-01' },
+      paper: { occurrenceDate: '2024-07-31' },
+      speech: { occurrenceDate: '2024-07-31' },
+    }
+    const expected = {
+      'cb:event': { 'cb:occurrenceDate': '2024-07-31', 'cb:eventDateEnd': '2024-08-01' },
+      'cb:paper': { 'cb:occurrenceDate': '2024-07-31' },
+      'cb:speech': { 'cb:occurrenceDate': '2024-07-31' },
+    }
+
+    expect(generateItem(value)).toEqual(expected)
+  })
+
   it('should generate item with only news', () => {
     const value = {
       news: { simpleTitle: 'Term PRA operation', occurrenceDate: '2009-12-31' },
@@ -701,7 +716,7 @@ describe('generateItem', () => {
     const expected = {
       'cb:news': {
         'cb:simpleTitle': 'Term PRA operation',
-        'cb:occurrenceDate': '2009-12-31T00:00:00.000Z',
+        'cb:occurrenceDate': '2009-12-31',
       },
     }
 

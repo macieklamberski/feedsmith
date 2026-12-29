@@ -979,7 +979,7 @@ describe('generateItem', () => {
       title: 'Item with cb namespace',
       'cb:news': {
         'cb:simpleTitle': 'Term PRA operation',
-        'cb:occurrenceDate': '2009-12-31T00:00:00.000Z',
+        'cb:occurrenceDate': '2009-12-31',
       },
     }
 
