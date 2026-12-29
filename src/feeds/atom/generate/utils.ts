@@ -125,7 +125,7 @@ const escapeStopNodeAttributes = <T extends Record<string, unknown>>(value: T): 
   return escaped as T
 }
 
-// A value that cannot be embedded as XML (unclosed HTML tags, a bare `&`, an HTML-only entity) is
+// A value that cannot be embedded as XML (unclosed HTML tags, an HTML-only entity) is
 // emitted as type="html" instead: an xhtml construct without its div is invalid, while escaped
 // markup under type="html" is the conformant spelling of the same value. The type is normalized
 // once and decides both the routing and the emitted attribute: a padded ` xhtml` would otherwise
