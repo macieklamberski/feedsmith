@@ -85,7 +85,7 @@ const markupRegex =
   /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<\?[\s\S]*?\?>|<[^<>"'!?][^<>"']*(?:(?:"[^"]*"|'[^']*')[^<>"']*)*>/g
 const bareCharacterRegex = /<|&(?!(?:amp|lt|gt|quot|apos);|#\d+;|#x[0-9a-fA-F]+;)/
 
-// XMLValidator checks no attribute value, and a bare `&` or `<` in one is not well-formed.
+// XMLValidator accepts a bare `&` or `<` in an attribute value, and an XML parser does not.
 const hasBareCharacterInTag = (value: string): boolean => {
   for (const [markup] of value.matchAll(markupRegex)) {
     if (markup.startsWith('<!') || markup.startsWith('<?')) {
