@@ -16,8 +16,10 @@ import {
   generateRfc822Date,
   generateRfc3339Date,
   generateTextOrCdataString,
+  generateW3cdtfDate,
   generateXml,
   generateXmlStylesheet,
+  generateXsdDate,
   generateYesNoBoolean,
   hasEntities,
   hasNamespaceDeclaration,
@@ -2426,6 +2428,40 @@ describe('generateXml', () => {
   })
 })
 
+const zonedDates = [
+  'Wed, 17 May 2023 17:02:07 +0200',
+  '2023-05-17T17:02:07+02:00',
+  '2023-05-17T17:02:07+0200',
+  '2023-05-17T17:02:07.000+02:00',
+  'May 17 2023 5:02:07 PM +0200',
+  'Wed, 17 May 2023 11:02:07 EDT',
+  'May 17 2023 3:02:07 PM GMT',
+  'Wed, 17 May 2023 15:02:07 UT',
+  'Wed, 17 May 2023 15:02:07 UTC',
+  'Wed, 17 May 2023 10:02:07 CDT',
+  'Wed, 17 May 2023 09:02:07 MDT',
+  'Wed, 17 May 2023 07:02:07 PST',
+  'Wed May 17 11:02:07 2023 -0400',
+  'May 17 15:02:07 2023 GMT',
+  'Wed May 17 11:02:07 2023 -4:00',
+  'Wed May 17 17:02:07 2023 +2',
+  '17 May 2023 11:02:07 (EDT)-0400',
+]
+
+const midnightDates = ['17 May 2023 0:0:0 GMT', 'Wed, 17 May 2023 GMT', 'Wed, 17 May 2023 Z']
+
+// Each of these is a different instant, or a different day, depending on the machine's time zone.
+const zonelessDates = [
+  '2023-05-17T15:02:07',
+  'Wed, 17 May 2023 15:02:07',
+  'May 17, 2023',
+  'May 17 2023 3:02 PM',
+  '2023-05-17T15:02:07 (UTC)',
+  '2023-05-17T15:02:07 (UTC+02:00)',
+]
+
+const partialDates = ['2023', '2023-05', '2023-05-17']
+
 describe('generateRfc822Date', () => {
   it('should format Date object to RFC822 string', () => {
     const value = new Date('2023-03-15T12:00:00Z')
@@ -2481,6 +2517,29 @@ describe('generateRfc822Date', () => {
     const expected = 'Thu, 31 Dec 2099 23:59:59 GMT'
 
     expect(generateRfc822Date(futureDate)).toBe(expected)
+  })
+
+  it.each(zonedDates)('should convert %s to UTC', (value) => {
+    const expected = 'Wed, 17 May 2023 15:02:07 GMT'
+
+    expect(generateRfc822Date(value)).toBe(expected)
+  })
+
+  it.each(midnightDates)('should convert %s to midnight UTC', (value) => {
+    const expected = 'Wed, 17 May 2023 00:00:00 GMT'
+
+    expect(generateRfc822Date(value)).toBe(expected)
+  })
+
+  it.each(zonelessDates)('should return %s, which names no time zone, as given', (value) => {
+    expect(generateRfc822Date(value)).toBe(value)
+  })
+
+  it('should read an ISO date with no time as midnight UTC', () => {
+    const value = '2023-05-17'
+    const expected = 'Wed, 17 May 2023 00:00:00 GMT'
+
+    expect(generateRfc822Date(value)).toBe(expected)
   })
 
   it('should return original string for invalid date string', () => {
@@ -2561,6 +2620,23 @@ describe('generateRfc3339Date', () => {
     expect(generateRfc3339Date(futureDate)).toBe(expected)
   })
 
+  it.each(zonedDates)('should convert %s to UTC', (value) => {
+    const expected = '2023-05-17T15:02:07.000Z'
+
+    expect(generateRfc3339Date(value)).toBe(expected)
+  })
+
+  it.each(zonelessDates)('should return %s, which names no time zone, as given', (value) => {
+    expect(generateRfc3339Date(value)).toBe(value)
+  })
+
+  it('should read an ISO date with no time as midnight UTC', () => {
+    const value = '2023-05-17'
+    const expected = '2023-05-17T00:00:00.000Z'
+
+    expect(generateRfc3339Date(value)).toBe(expected)
+  })
+
   it('should return original string for invalid date string', () => {
     expect(generateRfc3339Date('not a date')).toBe('not a date')
     expect(generateRfc3339Date('invalid date string')).toBe('invalid date string')
@@ -2579,6 +2655,62 @@ describe('generateRfc3339Date', () => {
 
   it('should return undefined for empty string', () => {
     expect(generateRfc3339Date('')).toBeUndefined()
+  })
+})
+
+describe('generateW3cdtfDate', () => {
+  it.each(partialDates)('should keep %s without adding a time', (value) => {
+    expect(generateW3cdtfDate(value)).toBe(value)
+  })
+
+  it('should convert a date with a time and a zone to UTC', () => {
+    const value = '2023-05-17T17:02:07+02:00'
+    const expected = '2023-05-17T15:02:07.000Z'
+
+    expect(generateW3cdtfDate(value)).toBe(expected)
+  })
+
+  it('should format a Date object', () => {
+    const value = new Date('2023-05-17T00:00:00Z')
+    const expected = '2023-05-17T00:00:00.000Z'
+
+    expect(generateW3cdtfDate(value)).toBe(expected)
+  })
+
+  it('should return undefined for undefined', () => {
+    expect(generateW3cdtfDate(undefined)).toBeUndefined()
+  })
+})
+
+describe('generateXsdDate', () => {
+  const wholeDays = ['2026-10-12', '2026-10-12Z', '2026-10-12+02:00', '2026-10-12-05:00']
+
+  it.each(wholeDays)('should keep the whole day %s without adding a time', (value) => {
+    expect(generateXsdDate(value)).toBe(value)
+  })
+
+  it('should convert a date with a time and a zone to UTC', () => {
+    const value = '2026-10-11T14:00:00-07:00'
+    const expected = '2026-10-11T21:00:00.000Z'
+
+    expect(generateXsdDate(value)).toBe(expected)
+  })
+
+  it('should keep a time that names no zone', () => {
+    const value = '2026-12-21T08:00:00'
+
+    expect(generateXsdDate(value)).toBe(value)
+  })
+
+  it('should format a Date object', () => {
+    const value = new Date('2026-10-12T00:00:00Z')
+    const expected = '2026-10-12T00:00:00.000Z'
+
+    expect(generateXsdDate(value)).toBe(expected)
+  })
+
+  it('should return undefined for undefined', () => {
+    expect(generateXsdDate(undefined)).toBeUndefined()
   })
 })
 

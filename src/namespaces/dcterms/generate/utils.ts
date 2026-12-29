@@ -1,6 +1,6 @@
 import { isPlainObject, trimObject } from 'trousse'
 import type { DateLike, GenerateUtil } from '../../../common/types.js'
-import { generateCdataString, generateRfc3339Date, trimArray } from '../../../common/utils.js'
+import { generateCdataString, generateW3cdtfDate, trimArray } from '../../../common/utils.js'
 import type { DcTermsNs } from '../common/types.js'
 
 export const generateItemOrFeed: GenerateUtil<DcTermsNs.ItemOrFeed<DateLike>> = (itemOrFeed) => {
@@ -16,7 +16,7 @@ export const generateItemOrFeed: GenerateUtil<DcTermsNs.ItemOrFeed<DateLike>> = 
     'dcterms:accrualPolicy': trimArray(itemOrFeed.accrualPolicies, generateCdataString),
     'dcterms:alternative': trimArray(itemOrFeed.alternatives, generateCdataString),
     'dcterms:audience': trimArray(itemOrFeed.audiences, generateCdataString),
-    'dcterms:available': trimArray(itemOrFeed.available, generateRfc3339Date),
+    'dcterms:available': trimArray(itemOrFeed.available, generateW3cdtfDate),
     'dcterms:bibliographicCitation': trimArray(
       itemOrFeed.bibliographicCitations,
       generateCdataString,
@@ -24,12 +24,12 @@ export const generateItemOrFeed: GenerateUtil<DcTermsNs.ItemOrFeed<DateLike>> = 
     'dcterms:conformsTo': trimArray(itemOrFeed.conformsTo, generateCdataString),
     'dcterms:contributor': trimArray(itemOrFeed.contributors, generateCdataString),
     'dcterms:coverage': trimArray(itemOrFeed.coverages, generateCdataString),
-    'dcterms:created': trimArray(itemOrFeed.created, generateRfc3339Date),
+    'dcterms:created': trimArray(itemOrFeed.created, generateW3cdtfDate),
     'dcterms:creator': trimArray(itemOrFeed.creators, generateCdataString),
-    'dcterms:dateAccepted': trimArray(itemOrFeed.dateAccepted, generateRfc3339Date),
-    'dcterms:dateCopyrighted': trimArray(itemOrFeed.dateCopyrighted, generateRfc3339Date),
-    'dcterms:date': trimArray(itemOrFeed.dates, generateRfc3339Date),
-    'dcterms:dateSubmitted': trimArray(itemOrFeed.dateSubmitted, generateRfc3339Date),
+    'dcterms:dateAccepted': trimArray(itemOrFeed.dateAccepted, generateW3cdtfDate),
+    'dcterms:dateCopyrighted': trimArray(itemOrFeed.dateCopyrighted, generateW3cdtfDate),
+    'dcterms:date': trimArray(itemOrFeed.dates, generateW3cdtfDate),
+    'dcterms:dateSubmitted': trimArray(itemOrFeed.dateSubmitted, generateW3cdtfDate),
     'dcterms:description': trimArray(itemOrFeed.descriptions, generateCdataString),
     'dcterms:educationLevel': trimArray(itemOrFeed.educationLevels, generateCdataString),
     'dcterms:extent': trimArray(itemOrFeed.extents, generateCdataString),
@@ -44,13 +44,13 @@ export const generateItemOrFeed: GenerateUtil<DcTermsNs.ItemOrFeed<DateLike>> = 
     'dcterms:isReferencedBy': trimArray(itemOrFeed.isReferencedBy, generateCdataString),
     'dcterms:isReplacedBy': trimArray(itemOrFeed.isReplacedBy, generateCdataString),
     'dcterms:isRequiredBy': trimArray(itemOrFeed.isRequiredBy, generateCdataString),
-    'dcterms:issued': trimArray(itemOrFeed.issued, generateRfc3339Date),
+    'dcterms:issued': trimArray(itemOrFeed.issued, generateW3cdtfDate),
     'dcterms:isVersionOf': trimArray(itemOrFeed.isVersionOf, generateCdataString),
     'dcterms:language': trimArray(itemOrFeed.languages, generateCdataString),
     'dcterms:license': trimArray(itemOrFeed.licenses, generateCdataString),
     'dcterms:mediator': trimArray(itemOrFeed.mediators, generateCdataString),
     'dcterms:medium': trimArray(itemOrFeed.mediums, generateCdataString),
-    'dcterms:modified': trimArray(itemOrFeed.modified, generateRfc3339Date),
+    'dcterms:modified': trimArray(itemOrFeed.modified, generateW3cdtfDate),
     'dcterms:provenance': trimArray(itemOrFeed.provenances, generateCdataString),
     'dcterms:publisher': trimArray(itemOrFeed.publishers, generateCdataString),
     'dcterms:references': trimArray(itemOrFeed.references, generateCdataString),
@@ -66,7 +66,7 @@ export const generateItemOrFeed: GenerateUtil<DcTermsNs.ItemOrFeed<DateLike>> = 
     'dcterms:temporal': trimArray(itemOrFeed.temporals, generateCdataString),
     'dcterms:title': trimArray(itemOrFeed.titles, generateCdataString),
     'dcterms:type': trimArray(itemOrFeed.types, generateCdataString),
-    'dcterms:valid': trimArray(itemOrFeed.valid, generateRfc3339Date),
+    'dcterms:valid': trimArray(itemOrFeed.valid, generateW3cdtfDate),
   }
 
   return trimObject(value)
