@@ -34,7 +34,7 @@ The Podcast Index namespace implements the Podcasting 2.0 specification, providi
 ## Types
 
 > [!INFO]
-> For details on type parameters (`TDate`, `TStrict`) and `Requirable<T>` markers, see [TypeScript Reference](/reference/typescript#tdate).
+> For details on type parameters (`TDate`, `TStrict`, `TItem`) and `Requirable<T>` markers, see [TypeScript Reference](/reference/typescript#tdate).
 
 <<< @/../src/namespaces/podcast/common/types.ts#reference
 

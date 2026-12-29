@@ -240,3 +240,9 @@ type Enclosure<TStrict> = Strict<{
 ```
 
 Look for `Requirable<...>` in reference documentation to identify which fields become required in strict mode.
+
+## The TItem Parameter {#titem}
+
+`PodcastNs.LiveItem` and `PodcastNs.Feed` take a third parameter, `TItem`, for the item fields of the host feed that a `podcast:liveItem` also carries. It defaults to `unknown`.
+
+`RssFeed.Feed` fills it with `RssFeed.Item` without its `podcast` key, so a parsed live item has `title`, `enclosures`, `itunes` and the rest beside its podcast children.
