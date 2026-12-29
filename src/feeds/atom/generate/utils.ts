@@ -71,73 +71,11 @@ export const createNamespaceSetter = (prefix: string | undefined): NamespaceSett
 // constructs raw (see the stop nodes in config.ts), which is only correct when the wrapped value is
 // well-formed XML.
 
-// XMLValidator accepts entity references it cannot resolve, but a document without a DTD can only
-// resolve the five predefined entities and numeric references; anything else, `&nbsp;` included,
-// leaves it not well-formed for strict parsers. Any other name-shaped reference is matched, since
-// flagging one too many only routes the value to the escaped fallback while missing one emits
-// markup that will not parse.
-const nonXmlEntityRegex = /&(?!(?:amp|lt|gt|quot|apos);|#\d+;|#x[0-9a-fA-F]+;)[^;\s&<]+;/
+// XMLValidator accepts an entity XML cannot resolve, such as `&nbsp;`, and a bare `&` in an
+// attribute, and an XML parser accepts neither. A `&` matched for no reason, such as one in a CDATA
+// section, only sends the value to the escaped fallback.
+const nonXmlEntityRegex = /&(?!(?:amp|lt|gt|quot|apos);|#\d+;|#x[0-9a-fA-F]+;)/
 const carriageReturnRegex = /\r/g
-
-// A bare `<` or `&` in these is text, so a tag written inside one is not read as a tag.
-const literalSections = [
-  { start: '<!--', end: '-->' },
-  { start: '<![CDATA[', end: ']]>' },
-  { start: '<?', end: '?>' },
-]
-const tagDelimiterRegex = /["'<>]/g
-const bareCharacterRegex = /<|&(?!(?:amp|lt|gt|quot|apos);|#\d+;|#x[0-9a-fA-F]+;)/
-
-// The index of the `>` that ends a tag, or -1 when the tag holds a bare character or never ends.
-const findTagEnd = (value: string, start: number): number => {
-  tagDelimiterRegex.lastIndex = start
-
-  let delimiter = tagDelimiterRegex.exec(value)
-
-  while (delimiter && delimiter[0] !== '<') {
-    if (delimiter[0] === '>') {
-      return delimiter.index
-    }
-
-    const quoteEnd = value.indexOf(delimiter[0], delimiter.index + 1)
-
-    if (quoteEnd === -1 || bareCharacterRegex.test(value.slice(delimiter.index + 1, quoteEnd))) {
-      return -1
-    }
-
-    tagDelimiterRegex.lastIndex = quoteEnd + 1
-    delimiter = tagDelimiterRegex.exec(value)
-  }
-
-  return -1
-}
-
-// XMLValidator accepts a bare `&` or `<` in an attribute value and a DOCTYPE inside an element, and
-// an XML parser accepts neither.
-const hasMalformedMarkup = (value: string): boolean => {
-  let position = value.indexOf('<')
-
-  while (position !== -1) {
-    const start = position
-    const section = literalSections.find((section) => value.startsWith(section.start, start))
-
-    if (!section && value.startsWith('<!', start)) {
-      return true
-    }
-
-    const end = section
-      ? value.indexOf(section.end, start + section.start.length)
-      : findTagEnd(value, start + 1)
-
-    if (end === -1) {
-      return true
-    }
-
-    position = value.indexOf('<', end)
-  }
-
-  return false
-}
 
 export const generateXhtmlValue: GenerateUtil<string> = (value) => {
   if (!isNonEmptyString(value)) {
@@ -152,10 +90,6 @@ export const generateXhtmlValue: GenerateUtil<string> = (value) => {
   const wrapped = `<div xmlns="http://www.w3.org/1999/xhtml">${inner}</div>`
 
   if (XMLValidator.validate(wrapped) !== true || nonXmlEntityRegex.test(wrapped)) {
-    return
-  }
-
-  if (hasMalformedMarkup(wrapped)) {
     return
   }
 
