@@ -2,6 +2,13 @@ import { describe, expect, it } from 'bun:test'
 import { generateItemOrFeed } from './utils.js'
 
 describe('generateItemOrFeed', () => {
+  it('should keep a date given without a time', () => {
+    const value = { issued: ['2023-05-17', '2023'] }
+    const expected = { 'dcterms:issued': ['2023-05-17', '2023'] }
+
+    expect(generateItemOrFeed(value)).toEqual(expected)
+  })
+
   it('should generate valid itemOrFeed object with all properties', () => {
     const value = {
       abstracts: ['Sample abstract content'],
