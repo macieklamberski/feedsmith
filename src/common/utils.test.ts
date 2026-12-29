@@ -9,6 +9,7 @@ import {
   generateBoolean,
   generateCdataString,
   generateCsvOf,
+  generateDateOrDateTime,
   generateNamespaceAttrs,
   generateNumber,
   generatePlainString,
@@ -2678,6 +2679,38 @@ describe('generateW3cdtfDate', () => {
 
   it('should return undefined for undefined', () => {
     expect(generateW3cdtfDate(undefined)).toBeUndefined()
+  })
+})
+
+describe('generateDateOrDateTime', () => {
+  const wholeDays = ['2026-10-12', '2026-10-12Z', '2026-10-12+02:00', '2026-10-12-05:00']
+
+  it.each(wholeDays)('should keep the whole day %s without adding a time', (value) => {
+    expect(generateDateOrDateTime(value)).toBe(value)
+  })
+
+  it('should convert a date with a time and a zone to UTC', () => {
+    const value = '2026-10-11T14:00:00-07:00'
+    const expected = '2026-10-11T21:00:00.000Z'
+
+    expect(generateDateOrDateTime(value)).toBe(expected)
+  })
+
+  it('should keep a time that names no zone', () => {
+    const value = '2026-12-21T08:00:00'
+
+    expect(generateDateOrDateTime(value)).toBe(value)
+  })
+
+  it('should format a Date object', () => {
+    const value = new Date('2026-10-12T00:00:00Z')
+    const expected = '2026-10-12T00:00:00.000Z'
+
+    expect(generateDateOrDateTime(value)).toBe(expected)
+  })
+
+  it('should return undefined for undefined', () => {
+    expect(generateDateOrDateTime(undefined)).toBeUndefined()
   })
 })
 
