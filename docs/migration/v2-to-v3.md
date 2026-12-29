@@ -287,7 +287,7 @@ const content = feed.entries?.[0]?.content?.value
 // '<p>a &lt; b</p>'
 ```
 
-Generating works in the other direction: a `type="xhtml"` value is emitted as markup inside a single `<div xmlns="http://www.w3.org/1999/xhtml">` wrapper instead of as escaped text or CDATA. A value that is not well-formed XML (unclosed tags like `<br>`, a bare `&`, an HTML-only entity like `&nbsp;`) is emitted as escaped text under `type="html"` instead.
+Generating works in the other direction: a `type="xhtml"` value is emitted as markup inside a single `<div xmlns="http://www.w3.org/1999/xhtml">` wrapper instead of as escaped text or CDATA. A bare `&` is escaped as `&amp;`. A value that is still not well-formed XML (unclosed tags like `<br>`, an HTML-only entity like `&nbsp;`) is emitted as escaped text under `type="html"` instead, and so is a value that holds both a CDATA section and a bare `&`.
 
 #### Migration Steps
 1. Drop any code that strips the wrapper `<div>` or the `xhtml:` prefix: the parser does it

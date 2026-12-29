@@ -71,12 +71,10 @@ export const createNamespaceSetter = (prefix: string | undefined): NamespaceSett
 // constructs raw (see the stop nodes in config.ts), which is only correct when the wrapped value is
 // well-formed XML.
 
-// XMLValidator accepts entity references it cannot resolve, but a document without a DTD can only
-// resolve the five predefined entities and numeric references; anything else, `&nbsp;` included,
-// leaves it not well-formed for strict parsers. Any other name-shaped reference is matched, since
-// flagging one too many only routes the value to the escaped fallback while missing one emits
-// markup that will not parse.
-const nonXmlEntityRegex = /&(?!(?:amp|lt|gt|quot|apos);|#\d+;|#x[0-9a-fA-F]+;)[^;\s&<]+;/
+// XMLValidator accepts an entity XML cannot resolve, such as `&nbsp;`, and a bare `&` in an
+// attribute, and an XML parser accepts neither.
+const nonXmlEntityRegex = /&(?!(?:amp|lt|gt|quot|apos);|#\d+;|#x[0-9a-fA-F]+;)/
+const bareAmpersandRegex = /&(?![^;\s&<]+;)/g
 const carriageReturnRegex = /\r/g
 
 export const generateXhtmlValue: GenerateUtil<string> = (value) => {
@@ -88,7 +86,10 @@ export const generateXhtmlValue: GenerateUtil<string> = (value) => {
   // character reference survives, so the value round-trips exactly.
   const trimmed = value.trim().replace(carriageReturnRegex, '&#13;')
   // The validator reads a form feed in a tag as whitespace, and an XML parser does not.
-  const inner = replaceForbiddenChars(trimmed)
+  const cleaned = replaceForbiddenChars(trimmed)
+  // Text in a CDATA section is literal, so an escaped `&` there would show as `&amp;`.
+  const hasCdata = cleaned.includes('<![CDATA[')
+  const inner = hasCdata ? cleaned : cleaned.replace(bareAmpersandRegex, '&amp;')
   const wrapped = `<div xmlns="http://www.w3.org/1999/xhtml">${inner}</div>`
 
   if (XMLValidator.validate(wrapped) !== true || nonXmlEntityRegex.test(wrapped)) {
@@ -124,7 +125,7 @@ const escapeStopNodeAttributes = <T extends Record<string, unknown>>(value: T): 
   return escaped as T
 }
 
-// A value that cannot be embedded as XML (unclosed HTML tags, a bare `&`, an HTML-only entity) is
+// A value that cannot be embedded as XML (unclosed HTML tags, an HTML-only entity) is
 // emitted as type="html" instead: an xhtml construct without its div is invalid, while escaped
 // markup under type="html" is the conformant spelling of the same value. The type is normalized
 // once and decides both the routing and the emitted attribute: a padded ` xhtml` would otherwise
