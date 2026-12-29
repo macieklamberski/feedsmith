@@ -153,6 +153,12 @@ describe('generateXhtmlValue', () => {
     expect(generateXhtmlValue(value)).toEqual(expected)
   })
 
+  it('should return undefined for a tag opened inside another tag', () => {
+    const value = '<?><a t="?><q <r>"/>'
+
+    expect(generateXhtmlValue(value)).toBeUndefined()
+  })
+
   it('should return undefined for a DOCTYPE', () => {
     expect(generateXhtmlValue('<!DOCTYPE html><p>Text</p>')).toBeUndefined()
   })
