@@ -1,5 +1,6 @@
 export const uris = [
   'http://www.georss.org/georss', // Official URI
+  'http://www.georss.org/georss/11',
 ]
 
 export const stopNodes = [

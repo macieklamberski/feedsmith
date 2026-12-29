@@ -14,7 +14,7 @@ The Podcast Index namespace implements the Podcasting 2.0 specification, providi
     </tr>
     <tr>
       <th>Specification</th>
-      <td><a href="https://github.com/Podcastindex-org/podcast-namespace" target="_blank">Podcast Namespace 2.0</a></td>
+      <td><a href="https://github.com/Podcastindex-org/podcast-namespace/blob/main/docs/1.0.md" target="_blank">Podcast Namespace 2.0</a></td>
     </tr>
     <tr>
       <th>Prefix</th>
