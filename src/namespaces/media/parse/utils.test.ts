@@ -2580,9 +2580,8 @@ describe('parseLocation', () => {
       '@description': 'My house',
       '@start': '00:01',
       '@end': '01:00',
-      'georss:where': {
-        'gml:point': { 'gml:pos': '35.669998 139.770004' },
-      },
+      '#text':
+        '<georss:where><gml:Point><gml:pos>35.669998 139.770004</gml:pos></gml:Point></georss:where>',
     }
     const expected = {
       description: 'My house',
@@ -2606,10 +2605,12 @@ describe('parseLocation', () => {
 
   it('should parse every georss:where', () => {
     const value = {
-      'georss:where': [
-        { 'gml:point': { 'gml:pos': '35.669998 139.770004' } },
-        { 'gml:point': { '@srsdimension': '3', 'gml:pos': '35.669998 139.770004 40' } },
-      ],
+      '#text': `
+        <georss:where><gml:Point><gml:pos>35.669998 139.770004</gml:pos></gml:Point></georss:where>
+        <georss:where>
+          <gml:Point srsDimension="3"><gml:pos>35.669998 139.770004 40</gml:pos></gml:Point>
+        </georss:where>
+      `,
     }
     const expected = {
       georss: {
@@ -2642,12 +2643,48 @@ describe('parseLocation', () => {
   it('should drop georss:where that holds no GML geometry', () => {
     const value = {
       '@description': 'My house',
-      'georss:where': {
-        'geo:point': { 'geo:pos': '35.669998 139.770004' },
-      },
+      '#text':
+        '<georss:where><geo:Point><geo:pos>35.669998 139.770004</geo:pos></geo:Point></georss:where>',
     }
     const expected = {
       description: 'My house',
+    }
+
+    expect(parseLocation(value)).toEqual(expected)
+  })
+
+  it('should read the place from text beside georss:where', () => {
+    const value = {
+      '#text':
+        'Tokyo<georss:where><gml:Point><gml:pos>35.67 139.77</gml:pos></gml:Point></georss:where>',
+    }
+    const expected = {
+      description: 'Tokyo',
+      georss: {
+        where: [{ gml: { point: { pos: { lat: 35.67, lng: 139.77 } } } }],
+      },
+    }
+
+    expect(parseLocation(value)).toEqual(expected)
+  })
+
+  it('should keep a bare < in a text location', () => {
+    const value = {
+      '#text': 'Rooms <3',
+    }
+    const expected = {
+      description: 'Rooms <3',
+    }
+
+    expect(parseLocation(value)).toEqual(expected)
+  })
+
+  it('should keep markup in a text location', () => {
+    const value = {
+      '#text': 'Main Hall<br>12 High St',
+    }
+    const expected = {
+      description: 'Main Hall<br>12 High St',
     }
 
     expect(parseLocation(value)).toEqual(expected)

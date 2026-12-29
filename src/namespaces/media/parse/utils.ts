@@ -1,5 +1,7 @@
-import { isPlainObject, trimObject } from 'trousse'
-import type { ParseUtilPartial } from '../../../common/types.js'
+import { XMLParser } from 'fast-xml-parser'
+import { isPlainObject, isString, trimObject } from 'trousse'
+import { parserConfig } from '../../../common/config.js'
+import type { ParseUtilPartial, Unreliable } from '../../../common/types.js'
 import {
   isNonEmptyStringOrNumber,
   parseArrayOf,
@@ -339,6 +341,24 @@ export const parseScenes: ParseUtilPartial<Array<MediaNs.Scene>> = (value) => {
   return parseArrayOf(value?.['media:scene'], parseScene)
 }
 
+const locationParser = new XMLParser(parserConfig)
+
+// The `*.media:location` stop node keeps an unclosed tag in a place name from swallowing the items
+// after it, so the georss:where inside is parsed apart from the feed.
+const parseLocationContent = (value: Unreliable): Unreliable => {
+  if (!isString(value) || !value.includes('<')) {
+    return value
+  }
+
+  try {
+    const { location } = locationParser.parse(`<location>${value}</location>`)
+
+    return location['georss:where'] ? location : value
+  } catch {
+    return value
+  }
+}
+
 // See: https://www.rssboard.org/media-rss#media-peerlink, the nearest anchor to media:location.
 export const parseLocation: ParseUtilPartial<MediaNs.Location> = (value) => {
   // Some feeds carry the place as element text, with no description attribute.
@@ -350,12 +370,13 @@ export const parseLocation: ParseUtilPartial<MediaNs.Location> = (value) => {
     return
   }
 
+  const content = parseLocationContent(retrieveText(value))
   const location = {
-    description: parseString(value['@description']) ?? parseString(retrieveText(value)),
+    description: parseString(value['@description']) ?? parseString(retrieveText(content)),
     start: parseString(value['@start']),
     end: parseString(value['@end']),
     georss: trimObject({
-      where: parseArrayOf(value['georss:where'], parseWhere),
+      where: parseArrayOf(content?.['georss:where'], parseWhere),
     }),
   }
 
