@@ -3,7 +3,6 @@ import { isPlainObject, isString, trimObject } from 'trousse'
 import { parserConfig } from '../../../common/config.js'
 import type { ParseUtilPartial, Unreliable } from '../../../common/types.js'
 import {
-  isNonEmptyStringOrNumber,
   parseArrayOf,
   parseBoolean,
   parseCsvOf,
@@ -361,20 +360,12 @@ const parseLocationContent = (value: Unreliable): Unreliable => {
 
 // See: https://www.rssboard.org/media-rss#media-peerlink, the nearest anchor to media:location.
 export const parseLocation: ParseUtilPartial<MediaNs.Location> = (value) => {
-  // Some feeds carry the place as element text, with no description attribute.
-  if (isNonEmptyStringOrNumber(value)) {
-    return trimObject({ description: parseString(value) })
-  }
-
-  if (!isPlainObject(value)) {
-    return
-  }
-
   const content = parseLocationContent(retrieveText(value))
   const location = {
-    description: parseString(value['@description']) ?? parseString(retrieveText(content)),
-    start: parseString(value['@start']),
-    end: parseString(value['@end']),
+    // Some feeds carry the place as element text, with no description attribute.
+    description: parseString(value?.['@description']) ?? parseString(retrieveText(content)),
+    start: parseString(value?.['@start']),
+    end: parseString(value?.['@end']),
     georss: trimObject({
       where: parseArrayOf(content?.['georss:where'], parseWhere),
     }),

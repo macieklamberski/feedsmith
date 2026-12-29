@@ -2654,10 +2654,8 @@ describe('parseLocation', () => {
   })
 
   it('should read the place from text beside georss:where', () => {
-    const value = {
-      '#text':
-        'Tokyo<georss:where><gml:Point><gml:pos>35.67 139.77</gml:pos></gml:Point></georss:where>',
-    }
+    const value =
+      'Tokyo<georss:where><gml:Point><gml:pos>35.67 139.77</gml:pos></gml:Point></georss:where>'
     const expected = {
       description: 'Tokyo',
       georss: {
