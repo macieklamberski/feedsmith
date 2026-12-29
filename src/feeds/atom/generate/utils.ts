@@ -79,6 +79,27 @@ export const createNamespaceSetter = (prefix: string | undefined): NamespaceSett
 const nonXmlEntityRegex = /&(?!(?:amp|lt|gt|quot|apos);|#\d+;|#x[0-9a-fA-F]+;)[^;\s&<]+;/
 const carriageReturnRegex = /\r/g
 
+// A comment, a CDATA section, a processing instruction or a tag. The first three are matched so
+// that a tag written inside one is not read as a tag.
+const markupRegex =
+  /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<\?[\s\S]*?\?>|<[^<>"'!?][^<>"']*(?:(?:"[^"]*"|'[^']*')[^<>"']*)*>/g
+const bareCharacterRegex = /<|&(?!(?:amp|lt|gt|quot|apos);|#\d+;|#x[0-9a-fA-F]+;)/
+
+// XMLValidator checks no attribute value, and a bare `&` or `<` in one is not well-formed.
+const hasBareCharacterInTag = (value: string): boolean => {
+  for (const [markup] of value.matchAll(markupRegex)) {
+    if (markup.startsWith('<!') || markup.startsWith('<?')) {
+      continue
+    }
+
+    if (bareCharacterRegex.test(markup.slice(1))) {
+      return true
+    }
+  }
+
+  return false
+}
+
 export const generateXhtmlValue: GenerateUtil<string> = (value) => {
   if (!isNonEmptyString(value)) {
     return
@@ -92,6 +113,10 @@ export const generateXhtmlValue: GenerateUtil<string> = (value) => {
   const wrapped = `<div xmlns="http://www.w3.org/1999/xhtml">${inner}</div>`
 
   if (XMLValidator.validate(wrapped) !== true || nonXmlEntityRegex.test(wrapped)) {
+    return
+  }
+
+  if (hasBareCharacterInTag(wrapped)) {
     return
   }
 

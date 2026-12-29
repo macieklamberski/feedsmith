@@ -96,6 +96,36 @@ describe('generateXhtmlValue', () => {
     expect(generateXhtmlValue('<p>a&nbsp;b</p>')).toBeUndefined()
   })
 
+  it('should return undefined for a bare ampersand in an attribute', () => {
+    const value = '<a href="https://example.com/?a=1&b=2">Link</a>'
+
+    expect(generateXhtmlValue(value)).toBeUndefined()
+  })
+
+  it('should return undefined for a bare less-than sign in an attribute', () => {
+    const value = `<a title='<b>Bold</b>'>Link</a>`
+
+    expect(generateXhtmlValue(value)).toBeUndefined()
+  })
+
+  it('should keep escaped characters in an attribute', () => {
+    const value = '<a href="https://example.com/?a=1&amp;b=2" title="1 &lt; 2 > 1">Link</a>'
+    const expected = {
+      '#text': `<div xmlns="http://www.w3.org/1999/xhtml">${value}</div>\n`,
+    }
+
+    expect(generateXhtmlValue(value)).toEqual(expected)
+  })
+
+  it('should keep a bare ampersand in the markup of a comment and a CDATA section', () => {
+    const value = '<!-- <a href="?a=1&b=2"> --><p><![CDATA[<a href="?a=1&b=2">]]></p>'
+    const expected = {
+      '#text': `<div xmlns="http://www.w3.org/1999/xhtml">${value}</div>\n`,
+    }
+
+    expect(generateXhtmlValue(value)).toEqual(expected)
+  })
+
   it('should return undefined for entity names XML cannot resolve', () => {
     expect(generateXhtmlValue('<p>a&_foo;b</p>')).toBeUndefined()
     expect(generateXhtmlValue('<p>a&my-entity;b</p>')).toBeUndefined()
