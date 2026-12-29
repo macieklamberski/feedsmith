@@ -776,6 +776,19 @@ describe('generateWhen', () => {
     expect(generateWhen(value)).toEqual(expected)
   })
 
+  it('should keep date-only times with a zone as dates', () => {
+    const value = {
+      startTime: '2026-10-12Z',
+      endTime: '2026-10-13Z',
+    }
+    const expected = {
+      '@startTime': '2026-10-12Z',
+      '@endTime': '2026-10-13Z',
+    }
+
+    expect(generateWhen(value)).toEqual(expected)
+  })
+
   it('should handle empty object', () => {
     expect(generateWhen({})).toBeUndefined()
   })

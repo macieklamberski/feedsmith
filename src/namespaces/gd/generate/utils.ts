@@ -1,5 +1,5 @@
 import { XMLValidator } from 'fast-xml-parser'
-import { escapeHtml, isNonEmptyString, isPlainObject, isString, trimObject } from 'trousse'
+import { escapeHtml, isNonEmptyString, isPlainObject, trimObject } from 'trousse'
 import type { DateLike, GenerateUtil } from '../../../common/types.js'
 import {
   generateBoolean,
@@ -8,6 +8,7 @@ import {
   generatePlainString,
   generateRfc3339Date,
   generateTextOrCdataString,
+  generateXsdDate,
   trimArray,
 } from '../../../common/utils.js'
 import {
@@ -16,7 +17,6 @@ import {
 } from '../../../feeds/atom/generate/utils.js'
 import type { GdNs } from '../common/types.js'
 
-const dateOnlyRegex = /^\d{4}-\d{2}-\d{2}$/
 const attributeWhitespaceRegex = /[\t\n\r]/g
 const lineBreakRegex = /\r\n/g
 const carriageReturnRegex = /\r/g
@@ -46,16 +46,6 @@ const xmlTokenRegex = new RegExp(
   ].join('|'),
   'y',
 )
-
-// A date-only startTime or endTime marks an all-day event, and a full timestamp would turn it into
-// an instant at midnight UTC.
-const generateDateOrDateTime: GenerateUtil<DateLike> = (value) => {
-  if (isString(value) && dateOnlyRegex.test(value.trim())) {
-    return value.trim()
-  }
-
-  return generateRfc3339Date(value)
-}
 
 // The Atom builder emits gd:extendedProperty raw, attributes included, so they are escaped here. A
 // literal line break or tab in an attribute is read as a space (XML §3.3.3).
@@ -357,8 +347,8 @@ export const generateWhen: GenerateUtil<GdNs.When<DateLike>> = (when) => {
   }
 
   const value = {
-    '@startTime': generateDateOrDateTime(when.startTime),
-    '@endTime': generateDateOrDateTime(when.endTime),
+    '@startTime': generateXsdDate(when.startTime),
+    '@endTime': generateXsdDate(when.endTime),
     '@valueString': generatePlainString(when.valueString),
     'gd:reminder': trimArray(when.reminders, generateReminder),
   }
