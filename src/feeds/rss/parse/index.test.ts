@@ -2298,6 +2298,48 @@ describe('parse', () => {
         expect(parse(value)).toEqual(expected)
       })
 
+      it('should read image:item under the web.resource.org URI', () => {
+        const value = `
+          <rss
+            version="2.0"
+            xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+            xmlns:img="http://web.resource.org/rss/1.0/modules/image/"
+          >
+            <channel>
+              <title>News</title>
+              <item>
+                <title>Coworking</title>
+                <img:item
+                  rdf:about="https://example.com/media/caffe-hub-10.png"
+                  rdf:resource="https://example.com/news/coworking"
+                >
+                  <img:width>1018</img:width>
+                  <img:height>677</img:height>
+                </img:item>
+              </item>
+            </channel>
+          </rss>
+        `
+        const expected = {
+          title: 'News',
+          items: [
+            {
+              title: 'Coworking',
+              imageNs: {
+                item: {
+                  about: 'https://example.com/media/caffe-hub-10.png',
+                  resource: 'https://example.com/news/coworking',
+                  width: 1018,
+                  height: 677,
+                },
+              },
+            },
+          ],
+        }
+
+        expect(parse(value)).toEqual(expected)
+      })
+
       it('should handle namespace URI without trailing slash variant (RW-NS03)', () => {
         const value = `
           <?xml version="1.0" encoding="UTF-8"?>
