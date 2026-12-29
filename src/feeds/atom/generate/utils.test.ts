@@ -96,8 +96,27 @@ describe('generateXhtmlValue', () => {
     expect(generateXhtmlValue('<p>a&nbsp;b</p>')).toBeUndefined()
   })
 
-  it('should return undefined for a bare ampersand in an attribute', () => {
+  it('should escape a bare ampersand in an attribute', () => {
     const value = '<a href="https://example.com/?a=1&b=2">Link</a>'
+    const expected = {
+      '#text':
+        '<div xmlns="http://www.w3.org/1999/xhtml"><a href="https://example.com/?a=1&amp;b=2">Link</a></div>\n',
+    }
+
+    expect(generateXhtmlValue(value)).toEqual(expected)
+  })
+
+  it('should escape a bare ampersand in text', () => {
+    const value = '<p>Salt & pepper</p>'
+    const expected = {
+      '#text': '<div xmlns="http://www.w3.org/1999/xhtml"><p>Salt &amp; pepper</p></div>\n',
+    }
+
+    expect(generateXhtmlValue(value)).toEqual(expected)
+  })
+
+  it('should return undefined for a bare ampersand in a value with a CDATA section', () => {
+    const value = '<p><![CDATA[Salt & pepper]]></p>'
 
     expect(generateXhtmlValue(value)).toBeUndefined()
   })
