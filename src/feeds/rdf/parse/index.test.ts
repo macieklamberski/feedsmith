@@ -1624,6 +1624,195 @@ describe('parse', () => {
     expect(parse(value)).toEqual(expected)
   })
 
+  it('should parse a root cc:License with an unclosed child', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <rdf:RDF
+        xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+        xmlns="http://purl.org/rss/1.0/"
+        xmlns:cc="http://web.resource.org/cc/"
+      >
+        <channel>
+          <title>Feed with an unclosed cc:requires</title>
+        </channel>
+        <item>
+          <title>Item title</title>
+        </item>
+        <cc:License rdf:about="http://creativecommons.org/licenses/example2">
+          <cc:permits rdf:resource="http://web.resource.org/cc/Reproduction" />
+          <cc:requires rdf:resource="http://web.resource.org/cc/Copyleft">
+        </cc:License>
+      </rdf:RDF>
+    `
+    const expected = {
+      title: 'Feed with an unclosed cc:requires',
+      items: [{ title: 'Item title' }],
+      cc: {
+        licenses: [
+          {
+            about: 'http://creativecommons.org/licenses/example2',
+            permits: ['http://web.resource.org/cc/Reproduction'],
+            requires: ['http://web.resource.org/cc/Copyleft'],
+          },
+        ],
+      },
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
+  it('should keep the items after a root cc:License with an unclosed child', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <rdf:RDF
+        xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+        xmlns="http://purl.org/rss/1.0/"
+        xmlns:cc="http://web.resource.org/cc/"
+      >
+        <channel>
+          <title>Feed with an unclosed cc:requires before its items</title>
+        </channel>
+        <cc:License rdf:about="http://creativecommons.org/licenses/example2">
+          <cc:requires rdf:resource="http://web.resource.org/cc/Copyleft">
+        </cc:License>
+        <item>
+          <title>Item title</title>
+        </item>
+      </rdf:RDF>
+    `
+    const expected = {
+      title: 'Feed with an unclosed cc:requires before its items',
+      items: [{ title: 'Item title' }],
+      cc: {
+        licenses: [
+          {
+            about: 'http://creativecommons.org/licenses/example2',
+            requires: ['http://web.resource.org/cc/Copyleft'],
+          },
+        ],
+      },
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
+  it('should keep the items after a root cc:License with a tag that never ends', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <rdf:RDF
+        xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+        xmlns="http://purl.org/rss/1.0/"
+        xmlns:cc="http://web.resource.org/cc/"
+      >
+        <channel>
+          <title>Feed with a cut cc:permits tag</title>
+        </channel>
+        <cc:License rdf:about="http://creativecommons.org/licenses/example2">
+          <cc:permits rdf:resource="http://web.resource.org/cc/Reproduction
+        </cc:License>
+        <item>
+          <title>Item title</title>
+        </item>
+      </rdf:RDF>
+    `
+    const expected = {
+      title: 'Feed with a cut cc:permits tag',
+      items: [{ title: 'Item title' }],
+      cc: {
+        licenses: [{ about: 'http://creativecommons.org/licenses/example2' }],
+      },
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
+  it('should throw ParseError for an RDF license with no feed', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <rdf:RDF
+        xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+        xmlns:cc="http://creativecommons.org/ns#"
+      >
+        <cc:License rdf:about="http://creativecommons.org/licenses/by/4.0/">
+          <cc:permits rdf:resource="http://creativecommons.org/ns#Reproduction" />
+        </cc:License>
+      </rdf:RDF>
+    `
+    const throwing = () => parse(value)
+
+    expect(throwing).toThrowError(ParseError)
+  })
+
+  it('should keep markup in cc:license on the channel, image and items', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <rdf:RDF
+        xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+        xmlns="http://purl.org/rss/1.0/"
+        xmlns:cc="http://web.resource.org/cc/"
+      >
+        <channel>
+          <title>Feed with markup in cc:license</title>
+          <cc:license>Channel <b>license</b></cc:license>
+        </channel>
+        <image>
+          <title>Image title</title>
+          <cc:license>Image <b>license</b></cc:license>
+        </image>
+        <item>
+          <title>Item title</title>
+          <cc:license>Item <b>license</b></cc:license>
+        </item>
+      </rdf:RDF>
+    `
+    const expected = {
+      title: 'Feed with markup in cc:license',
+      cc: { license: 'Channel <b>license</b>' },
+      image: {
+        title: 'Image title',
+        cc: { license: 'Image <b>license</b>' },
+      },
+      items: [
+        {
+          title: 'Item title',
+          cc: { license: 'Item <b>license</b>' },
+        },
+      ],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
+  it('should keep markup in cc:license on items nested in the channel', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <rdf:RDF
+        xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+        xmlns="http://purl.org/rss/1.0/"
+        xmlns:cc="http://web.resource.org/cc/"
+      >
+        <channel>
+          <title>Feed with nested items</title>
+          <item>
+            <title>Item title</title>
+            <cc:license>Item <b>license</b></cc:license>
+          </item>
+        </channel>
+      </rdf:RDF>
+    `
+    const expected = {
+      title: 'Feed with nested items',
+      items: [
+        {
+          title: 'Item title',
+          cc: { license: 'Item <b>license</b>' },
+        },
+      ],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   it('should parse RDF with wfw namespace', () => {
     const value = `
       <?xml version="1.0" encoding="UTF-8"?>

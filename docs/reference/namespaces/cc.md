@@ -14,7 +14,7 @@ The Creative Commons Rights Expression Language (ccREL) enables RSS, Atom and RD
     </tr>
     <tr>
       <th>Specification</th>
-      <td><a href="https://creativecommons.org/ns" target="_blank">Creative Commons Rights Expression Language (ccREL)</a></td>
+      <td><a href="https://creativecommons.org/ns" target="_blank">Creative Commons Rights Expression Language (ccREL)</a><br><a href="https://web.resource.org/rss/1.0/modules/cc/" target="_blank">RDF Site Summary 1.0 Modules: mod_cc</a></td>
     </tr>
     <tr>
       <th>Prefix</th>
