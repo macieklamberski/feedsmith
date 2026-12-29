@@ -471,7 +471,7 @@ export const generateXml = (
 const zoneRegex =
   /[\d\s](?:z|utc?|gmt|[ecmp][sd]t)(?![a-z])|:\d{1,2}(?:\.\d+)?\s*(?:[ap]m\s*)?[+-]\d|[\s)][+-]\d{1,2}(?::?\d{2})?(?![\d-])/i
 const isoDateRegex = /^\d{4}(?:-\d{2}(?:-\d{2})?)?$/
-const xsDateRegex = /^\d{4}-\d{2}-\d{2}(?:Z|[+-]\d{2}:\d{2})?$/
+const xsdDateRegex = /^\d{4}-\d{2}-\d{2}(?:Z|[+-]\d{2}:\d{2})?$/
 
 // Date reads a string that names no zone in the zone of the machine it runs on, except an ISO date
 // with no time, which it reads as UTC.
@@ -552,8 +552,8 @@ export const generateW3cdtfDate: GenerateUtil<DateLike> = (value) => {
 // For a field typed xs:date or xs:dateTime. An xs:date may name a zone, and it stands for the whole
 // day, so a time added to it would turn it into one instant.
 // See: https://www.w3.org/TR/xmlschema-2/#date.
-export const generateDateOrDateTime: GenerateUtil<DateLike> = (value) => {
-  if (isString(value) && xsDateRegex.test(value)) {
+export const generateXsdDate: GenerateUtil<DateLike> = (value) => {
+  if (isString(value) && xsdDateRegex.test(value)) {
     return value
   }
 
