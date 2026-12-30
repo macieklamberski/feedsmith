@@ -493,7 +493,7 @@ Returns:
 > [!NOTE]
 > Extra attributes are case-insensitive when parsing. The attribute `customIcon` will match `customicon`, `CustomIcon`, or any other case variation in the XML.
 
-## Limiting items with maxItems
+## Limiting items with `maxItems`
 
 The `maxItems` option allows you to control how many items/entries/outlines are parsed. This is particularly useful when you only need feed metadata or want to process large feeds more efficiently.
 
