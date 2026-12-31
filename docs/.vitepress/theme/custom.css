@@ -20,3 +20,8 @@
   height: 24px;
   margin-right: 10px;
 }
+
+/* The outline fills the window height, so the wheel over it has to reach the page. */
+:root .VPDoc .aside-container {
+  overscroll-behavior: auto;
+}
