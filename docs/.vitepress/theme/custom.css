@@ -21,7 +21,16 @@
   margin-right: 10px;
 }
 
-/* The outline fills the window height, so the wheel over it has to reach the page. */
+/* A scroll timeline runs only when the outline overflows, so a short one lets the page scroll. */
 :root .VPDoc .aside-container {
   overscroll-behavior: auto;
+  animation: contain-overscroll linear;
+  animation-timeline: scroll(self);
+}
+
+@keyframes contain-overscroll {
+  from,
+  to {
+    overscroll-behavior: contain;
+  }
 }
