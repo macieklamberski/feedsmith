@@ -294,6 +294,71 @@ describe('retrieveImage', () => {
     expect(retrieveImage(value)).toEqual(expected)
   })
 
+  it('should fall back to the image inside the channel when the root has none', () => {
+    const value = {
+      channel: {
+        title: 'Test Feed',
+        image: {
+          '@about': 'https://example.com/logo.png',
+          url: 'https://example.com/logo.png',
+        },
+      },
+    }
+    const expected = {
+      url: 'https://example.com/logo.png',
+      rdf: { about: 'https://example.com/logo.png' },
+    }
+
+    expect(retrieveImage(value)).toEqual(expected)
+  })
+
+  it('should prioritize the root image over the one inside the channel', () => {
+    const value = {
+      channel: {
+        title: 'Test Feed',
+        image: { url: 'https://example.com/channel.png' },
+      },
+      image: { url: 'https://example.com/root.png' },
+    }
+    const expected = { url: 'https://example.com/root.png' }
+
+    expect(retrieveImage(value)).toEqual(expected)
+  })
+
+  it('should return undefined when the channel image is only a reference', () => {
+    const value = {
+      channel: {
+        title: 'Test Feed',
+        image: { '@resource': 'https://example.com/logo.png' },
+      },
+    }
+
+    expect(retrieveImage(value)).toBeUndefined()
+  })
+
+  it('should return the rdf:about of a channel image that carries nothing else', () => {
+    const value = {
+      channel: {
+        title: 'Test Feed',
+        image: { '@about': 'https://example.com/logo.png' },
+      },
+    }
+    const expected = { rdf: { about: 'https://example.com/logo.png' } }
+
+    expect(retrieveImage(value)).toEqual(expected)
+  })
+
+  it('should return undefined when the channel image has an empty url', () => {
+    const value = {
+      channel: {
+        title: 'Test Feed',
+        image: { url: '' },
+      },
+    }
+
+    expect(retrieveImage(value)).toBeUndefined()
+  })
+
   it('should return undefined for non-object inputs', () => {
     expect(retrieveImage('string')).toBeUndefined()
     expect(retrieveImage(123)).toBeUndefined()
@@ -494,6 +559,54 @@ describe('retrieveTextInput', () => {
     }
 
     expect(retrieveTextInput(value)).toEqual(expected)
+  })
+
+  it('should fall back to the textInput inside the channel when the root has none', () => {
+    const value = {
+      channel: {
+        title: 'Test Feed',
+        textinput: {
+          '@about': 'https://example.com/search',
+          title: 'Search',
+          description: 'Search the site',
+          name: 'q',
+          link: 'https://example.com/search',
+        },
+      },
+    }
+    const expected = {
+      title: 'Search',
+      description: 'Search the site',
+      name: 'q',
+      link: 'https://example.com/search',
+      rdf: { about: 'https://example.com/search' },
+    }
+
+    expect(retrieveTextInput(value)).toEqual(expected)
+  })
+
+  it('should prioritize the root textInput over the one inside the channel', () => {
+    const value = {
+      channel: {
+        title: 'Test Feed',
+        textinput: { name: 'channel' },
+      },
+      textinput: { name: 'root' },
+    }
+    const expected = { name: 'root' }
+
+    expect(retrieveTextInput(value)).toEqual(expected)
+  })
+
+  it('should return undefined when the channel textInput is only a reference', () => {
+    const value = {
+      channel: {
+        title: 'Test Feed',
+        textinput: { '@resource': 'https://example.com/search' },
+      },
+    }
+
+    expect(retrieveTextInput(value)).toBeUndefined()
   })
 
   it('should retrieve correct textInput when multiple exist', () => {
@@ -755,6 +868,23 @@ describe('parseItem', () => {
       media: {
         contents: [{ url: 'http://example.com/video.mp4', type: 'video/mp4' }],
         title: { value: 'Video Title' },
+      },
+    }
+
+    expect(parseItem(value)).toEqual(expected)
+  })
+
+  it('should handle annotate namespace', () => {
+    const value = {
+      title: { '#text': 'Re: Hello, World!' },
+      link: { '#text': 'http://example.com/discuss/2' },
+      'annotate:reference': { '@rdf:resource': 'http://example.com/discuss/1' },
+    }
+    const expected = {
+      title: 'Re: Hello, World!',
+      link: 'http://example.com/discuss/2',
+      annotate: {
+        reference: 'http://example.com/discuss/1',
       },
     }
 
@@ -1208,6 +1338,22 @@ describe('retrieveItems', () => {
     ]
 
     expect(retrieveItems(value)).toEqual(expected)
+  })
+
+  it('should keep every item when a long ToC references none of them', () => {
+    const count = 50000
+    const value = {
+      channel: {
+        items: {
+          seq: {
+            li: Array.from({ length: count }, (_, index) => ({ '@resource': `toc-${index}` })),
+          },
+        },
+      },
+      item: Array.from({ length: count }, (_, index) => ({ '@about': `item-${index}` })),
+    }
+
+    expect(retrieveItems(value)).toHaveLength(count)
   })
 
   it('should prefer items at the root over items nested inside the channel', () => {

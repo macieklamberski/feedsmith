@@ -307,10 +307,6 @@ export const parseArray: ParseUtilExact<Array<Unreliable>> = (value) => {
     return
   }
 
-  if (value.length) {
-    return Array.from(value as Unreliable as ArrayLike<Unreliable>)
-  }
-
   const keys = Object.keys(value)
 
   if (keys.length === 0) {
@@ -396,7 +392,17 @@ export const generateXmlStylesheet = (stylesheet: XmlStylesheet): string | undef
   return `<?xml-stylesheet${attributes}?>`
 }
 
-const aposEntityRegex = /&apos;/g
+// Matches the entities the builder writes, and first the places where one is the author's text: a
+// CDATA section, and a single-quoted attribute value in raw xhtml.
+const aposEntityRegex = /<!\[CDATA\[[\s\S]*?(?:\]\]>|$)|=\s*'[^'<]*'|&apos;/g
+// The characters XML 1.0 allows in no document, not even as a character reference.
+// See: https://www.w3.org/TR/xml/#charsets.
+// biome-ignore lint/suspicious/noControlCharactersInRegex: These characters are the ones replaced.
+const forbiddenCharsRegex = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g
+
+export const replaceForbiddenChars = (value: string): string => {
+  return value.replace(forbiddenCharsRegex, '\uFFFD')
+}
 
 export const generateXml = (
   builder: XMLBuilder,
@@ -406,8 +412,12 @@ export const generateXml = (
   let body = builder.build(value)
 
   if (body.includes('&apos;')) {
-    body = body.replace(aposEntityRegex, "'")
+    body = body.replace(aposEntityRegex, (match) => {
+      return match === '&apos;' ? "'" : match
+    })
   }
+
+  body = replaceForbiddenChars(body)
 
   let declaration = '<?xml version="1.0" encoding="utf-8"?>'
 
@@ -424,6 +434,19 @@ export const generateXml = (
   return `${declaration}\n${body}`
 }
 
+// The zone is a name, an offset right after the time, or an offset later on, as in
+// `Mar 26 06:13:55 2018 -0400`. Date skips a name in brackets, so `15:02 (UTC)` has no zone.
+const zoneRegex =
+  /[\d\s](?:z|utc?|gmt|[ecmp][sd]t)(?![a-z])|:\d{1,2}(?:\.\d+)?\s*(?:[ap]m\s*)?[+-]\d|[\s)][+-]\d{1,2}(?::?\d{2})?(?![\d-])/i
+const isoDateRegex = /^\d{4}(?:-\d{2}(?:-\d{2})?)?$/
+const xsdDateRegex = /^\d{4}-\d{2}-\d{2}(?:Z|[+-]\d{2}:\d{2})?$/
+
+// Date reads a string that names no zone in the zone of the machine it runs on, except an ISO date
+// with no time, which it reads as UTC.
+const isSameInstantEverywhere = (value: string): boolean => {
+  return isoDateRegex.test(value) || zoneRegex.test(value)
+}
+
 const generateDate = (
   value: DateLike | undefined,
   format: (date: Date) => string,
@@ -436,6 +459,10 @@ const generateDate = (
 
   if (isStringValue && !isNonEmptyString(value)) {
     return
+  }
+
+  if (isStringValue && !isSameInstantEverywhere(value)) {
+    return value
   }
 
   const date = isStringValue ? new Date(value) : value
@@ -456,6 +483,26 @@ export const generateRfc822Date: GenerateUtil<DateLike> = (value) => {
 // RFC 3339 accepts the `T` separator that toISOString writes.
 export const generateRfc3339Date: GenerateUtil<DateLike> = (value) => {
   return generateDate(value, (date) => date.toISOString())
+}
+
+// W3C-DTF allows a year, a month or a day on its own, so such a string is already complete.
+export const generateW3cdtfDate: GenerateUtil<DateLike> = (value) => {
+  if (isString(value) && isoDateRegex.test(value)) {
+    return value
+  }
+
+  return generateRfc3339Date(value)
+}
+
+// For a field typed xs:date or xs:dateTime. An xs:date may name a zone, and it stands for the whole
+// day, so a time added to it would turn it into one instant.
+// See: https://www.w3.org/TR/xmlschema-2/#date.
+export const generateXsdDate: GenerateUtil<DateLike> = (value) => {
+  if (isString(value) && xsdDateRegex.test(value)) {
+    return value
+  }
+
+  return generateRfc3339Date(value)
 }
 
 export const generateBoolean: GenerateUtil<boolean> = (value) => {

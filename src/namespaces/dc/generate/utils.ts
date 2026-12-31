@@ -1,6 +1,6 @@
 import { isPlainObject, trimObject } from 'trousse'
 import type { DateLike, GenerateUtil } from '../../../common/types.js'
-import { generateCdataString, generateRfc3339Date, trimArray } from '../../../common/utils.js'
+import { generateCdataString, generateW3cdtfDate, trimArray } from '../../../common/utils.js'
 import type { DcNs } from '../common/types.js'
 
 export const generateItemOrFeed: GenerateUtil<DcNs.ItemOrFeed<DateLike>> = (itemOrFeed) => {
@@ -15,7 +15,7 @@ export const generateItemOrFeed: GenerateUtil<DcNs.ItemOrFeed<DateLike>> = (item
     'dc:description': trimArray(itemOrFeed.descriptions, generateCdataString),
     'dc:publisher': trimArray(itemOrFeed.publishers, generateCdataString),
     'dc:contributor': trimArray(itemOrFeed.contributors, generateCdataString),
-    'dc:date': trimArray(itemOrFeed.dates, generateRfc3339Date),
+    'dc:date': trimArray(itemOrFeed.dates, generateW3cdtfDate),
     'dc:type': trimArray(itemOrFeed.types, generateCdataString),
     'dc:format': trimArray(itemOrFeed.formats, generateCdataString),
     'dc:identifier': trimArray(itemOrFeed.identifiers, generateCdataString),

@@ -10,13 +10,13 @@ import {
   parseSingularOf,
   parseString,
   retrieveText,
-  trimArray,
 } from '../../../common/utils.js'
 import {
   retrieveFeed as retrieveAcastFeed,
   retrieveItem as retrieveAcastItem,
 } from '../../../namespaces/acast/parse/utils.js'
 import { retrieveFeed as retrieveAdminFeed } from '../../../namespaces/admin/parse/utils.js'
+import { retrieveItem as retrieveAnnotateItem } from '../../../namespaces/annotate/parse/utils.js'
 import { retrieveEntry as retrieveArxivEntry } from '../../../namespaces/arxiv/parse/utils.js'
 import {
   retrieveEntry as retrieveAtomEntry,
@@ -86,6 +86,13 @@ const leadingSeparatorsRegex = /^[\s,\-|/:;]+/
 const trailingSeparatorsRegex = /^([\s\S]*[^\s,\-|/:;])[\s,\-|/:;]*$/
 const mailtoQueryRegex =
   /^(?<lines>[\s\S]*[\n\r\u2028\u2029])?(?<address>[^?\n\r\u2028\u2029]*)\?.*$/
+const closingTagRegex = /<\/[a-z][a-z0-9]*\s*>/i
+// A quoted attribute value may hold a `>`, so the attributes run to the last quote that ends the
+// tag. A group repeated per value would overflow the regex stack of V8 on a tag of 9 MB.
+const tagRegex = /<\/?[a-z][a-z0-9]*(?:[\s/](?:[^<]*["'][\s/]*|[^<>]*))?>/gi
+// What Cloudflare puts in place of an email address.
+const cloudflareAnchorRegex = /<a\s[^<>]*>\[email\sprotected\]<\/a>/g
+const mailtoAnchorRegex = /<a\b[^<>]*\shref=["']?mailto:([^\s"'<>?]+)/i
 
 export const stripMailto = (value: string): string => {
   const stripped = value.replace(mailtoRegex, '')
@@ -256,8 +263,27 @@ const parseBracketedPerson = (raw: string): RssFeed.Person | undefined => {
   return trimObject(person)
 }
 
+const stripMarkup = (value: string): string => {
+  // A closing tag is what tells markup from an address in angle brackets.
+  if (!closingTagRegex.test(value)) {
+    return value
+  }
+
+  const stripped = value.replace(cloudflareAnchorRegex, ' ').replace(tagRegex, ' ')
+  const text = stripped.split(whitespaceRegex).join(' ').trim()
+  const email = mailtoAnchorRegex.exec(value)?.[1]
+
+  // An address in the text wins over the one the anchor links to.
+  if (!email || !emailRegex.test(email) || text.includes('@')) {
+    return text
+  }
+
+  return `${text} <${email}>`
+}
+
 export const parsePerson: ParseUtilPartial<RssFeed.Person> = (value) => {
-  const raw = parseSingularOf(value?.name ?? value, (v) => parseString(retrieveText(v)))
+  const text = parseSingularOf(value?.name ?? value, (v) => parseString(retrieveText(v)))
+  const raw = text && stripMarkup(text)
 
   if (!raw) {
     return
@@ -369,11 +395,11 @@ export const retrieveItems: ParseUtilPartial<Array<RssFeed.Item<DateAny>>> = (va
 }
 
 export const parseSkipHours: ParseUtilPartial<Array<number>> = (value) => {
-  return trimArray(value?.hour, (value) => parseNumber(retrieveText(value)))
+  return parseArrayOf(value?.hour, (value) => parseNumber(retrieveText(value)))
 }
 
 export const parseSkipDays: ParseUtilPartial<Array<string>> = (value) => {
-  return trimArray(value?.day, (value) => parseString(retrieveText(value)))
+  return parseArrayOf(value?.day, (value) => parseString(retrieveText(value)))
 }
 
 export const parseEnclosure: ParseUtilPartial<RssFeed.Enclosure> = (value) => {
@@ -451,6 +477,7 @@ export const parseItem: ParseUtilPartial<RssFeed.Item<DateAny>> = (value, option
       ? retrieveCreativeCommonsItemOrFeed(value)
       : undefined,
     thr: namespaces.has('thr') ? retrieveThrItem(value) : undefined,
+    annotate: namespaces.has('annotate') ? retrieveAnnotateItem(value) : undefined,
     wfw: namespaces.has('wfw') ? retrieveWfwItem(value) : undefined,
     pingback: namespaces.has('pingback') ? retrievePingbackItem(value) : undefined,
     trackback: namespaces.has('trackback') ? retrieveTrackbackItem(value) : undefined,
