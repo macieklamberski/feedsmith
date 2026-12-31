@@ -1,11 +1,7 @@
 /* The accent marks links and the current entry, so a gray item stays gray on hover. */
 :root .VPLocalNavOutlineDropdown button:hover:not(.open),
 :root .VPNavBar .VPFlyout:hover .text,
-:root
-  .VPSidebar
-  .VPSidebarItem.collapsible:not(.has-active, .is-link, .level-0)
-  > .item:hover
-  > .text,
+:root .VPSidebar .VPSidebarItem.collapsible:not(.is-link, .level-0) > .item:hover > .text,
 :root .VPSidebar .VPSidebarItem.is-link:not(.is-active) > .item > .link:hover .text,
 :root .VPDocOutlineItem .outline-link:hover:not(.active),
 :root .VPSocialLinks .VPSocialLink:hover,

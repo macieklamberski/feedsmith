@@ -36,7 +36,7 @@
   --icon-faint: var(--gray-400);
   --text-muted: var(--gray-500);
   --text-body: var(--gray-600);
-  --text-label: var(--gray-650);
+  --text-label: var(--gray-400);
   --text-strong: var(--gray-700);
   --text-heading: var(--gray-750);
 
@@ -45,7 +45,7 @@
   --accent-bg: oklch(from var(--accent) min(l, 0.54) c h);
   --accent-bg-soft: oklch(from var(--accent) l c h / 12%);
 
-  --code-text: var(--text-label);
+  --code-text: var(--gray-650);
   --code-muted: var(--text-muted);
   --code-keyword: var(--accent-text);
   --code-string: oklch(from var(--accent) 0.49 0.13 calc(h + 60));
@@ -99,7 +99,12 @@
   --text-muted-hover: oklch(from var(--text-muted) var(--hover-lightness) c h);
   --icon-faint-hover: oklch(from var(--icon-faint) var(--hover-lightness) c h);
   --accent-text-hover: oklch(from var(--accent-text) var(--hover-lightness) c h);
-  --control-border-hover: oklch(from var(--control-border) var(--hover-lightness) c h);
+  /* A border is a large shape, so it takes half the step of text. */
+  --control-border-hover: color-mix(
+    in oklab,
+    var(--control-border),
+    oklch(from var(--control-border) var(--hover-lightness) c h)
+  );
 
   --vp-c-bg: var(--page-bg);
   --vp-c-bg-alt: var(--sidebar-bg);
@@ -128,6 +133,8 @@
   --vp-badge-info-border: var(--control-border);
   --vp-badge-info-bg: transparent;
 
+  --vp-code-color: currentcolor;
+  --vp-code-bg: var(--gray-150);
   --vp-code-block-bg: var(--code-block-bg);
   --vp-code-block-color: var(--code-text);
   --vp-code-line-highlight-color: var(--selected-bg);
