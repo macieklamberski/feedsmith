@@ -1,6 +1,7 @@
 import { vitepress } from 'ogier/adapters'
 import { defineConfig } from 'vitepress'
 import llmstxt from 'vitepress-plugin-llms'
+import { docsMarkdown } from './docs-theme/markdown.ts'
 
 const indexMdRegex = /index\.md$/
 const mdRegex = /\.md$/
@@ -28,6 +29,7 @@ export default defineConfig({
   description:
     'Fast, all‑in‑one JavaScript feed parser and generator for RSS, Atom, RDF, and JSON Feed, with support for popular namespaces and OPML files.',
   lastUpdated: true,
+  markdown: docsMarkdown,
   cleanUrls: true,
   sitemap: {
     hostname,
@@ -190,6 +192,9 @@ export default defineConfig({
     ],
     search: {
       provider: 'local',
+    },
+    lastUpdated: {
+      formatOptions: { dateStyle: 'medium', forceLocale: true },
     },
     socialLinks: [
       {

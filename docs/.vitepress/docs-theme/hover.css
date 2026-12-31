@@ -1,0 +1,40 @@
+/* The accent marks links and the current entry, so a gray item stays gray on hover. */
+:root .VPLocalNavOutlineDropdown button:hover:not(.open),
+:root .VPNavBar .VPFlyout:hover .text,
+:root
+  .VPSidebar
+  .VPSidebarItem.collapsible:not(.has-active, .is-link, .level-0)
+  > .item:hover
+  > .text,
+:root .VPSidebar .VPSidebarItem.is-link:not(.is-active) > .item > .link:hover .text,
+:root .VPDocOutlineItem .outline-link:hover:not(.active),
+:root .VPSocialLinks .VPSocialLink:hover,
+:root .VPNavBarAppearance .VPSwitchAppearance:hover .icon [class^='vpi-'],
+:root .VPNavBarSearchButton:hover,
+:root .VPLocalSearchBox .search-actions button:not([disabled], .detailed-list):hover,
+:root .VPLocalNav .menu:hover,
+:root .VPNavBarExtra:hover,
+:root .VPNavBar .VPNavBarMenuLink:hover:not(.active),
+:root .VPNavBar .VPMenuLink .link:hover:not(.active),
+:root .VPDocFooter .pager-link:hover .desc {
+  color: var(--text-muted-hover);
+}
+
+:root .VPSidebar .VPSidebarItem .item:hover .caret {
+  color: var(--icon-faint-hover);
+}
+
+:root .VPDocFooter .pager-link:hover .title {
+  color: var(--accent-text-hover);
+}
+
+:root .VPNavBarSearchButton:hover,
+:root .VPDocFooter .pager-link:hover,
+:root .VPNavScreen .VPSwitch:hover {
+  border-color: var(--control-border-hover);
+}
+
+:root .vp-doc a:hover {
+  text-decoration-color: currentcolor;
+  opacity: 1;
+}

@@ -1,0 +1,140 @@
+/*
+ * A site sets `--accent` for each mode. Links, fills and code colors are calculated from it.
+ * A step number means the same contrast with the page in both modes.
+ */
+:root {
+  --gray-50: #fcfcfc;
+  --gray-100: #f3f3f3;
+  --gray-150: #eaeaea;
+  --gray-200: #dbdbdb;
+  --gray-250: #cdcdcd;
+  --gray-300: #bababa;
+  --gray-350: #a7a7a7;
+  --gray-400: #909090;
+  --gray-450: #797979;
+  --gray-500: #656565;
+  --gray-550: #515151;
+  --gray-600: #444444;
+  --gray-650: #373737;
+  --gray-700: #2c2c2c;
+  --gray-750: #222222;
+  --gray-800: #1a1a1a;
+  --gray-850: #131313;
+  --gray-900: #101010;
+  --gray-950: #0e0e0e;
+
+  --hover-contrast: 1.5;
+  --hover-factor: calc(1 / var(--hover-contrast));
+
+  --page-bg: var(--gray-50);
+  --sidebar-bg: #f6f6f6;
+  --code-block-bg: var(--gray-100);
+  --selected-bg: var(--gray-150);
+  --backdrop-bg: rgb(0 0 0 / 25%);
+  --border: var(--gray-150);
+  --control-border: var(--gray-200);
+  --icon-faint: var(--gray-400);
+  --text-muted: var(--gray-500);
+  --text-body: var(--gray-600);
+  --text-label: var(--gray-650);
+  --text-strong: var(--gray-700);
+  --text-heading: var(--gray-750);
+
+  /* The lightness limits keep text at 4.5:1 on the page and white text readable on a fill. */
+  --accent-text: oklch(from var(--accent) min(l, 0.5) c h);
+  --accent-bg: oklch(from var(--accent) min(l, 0.54) c h);
+  --accent-bg-soft: oklch(from var(--accent) l c h / 12%);
+
+  --code-text: var(--text-label);
+  --code-muted: var(--text-muted);
+  --code-keyword: var(--accent-text);
+  --code-string: oklch(from var(--accent) 0.49 0.13 calc(h + 60));
+
+  /* Lightness and chroma. The type of a box adds the hue. */
+  --box-text-tone: 0.49 0.14;
+  --box-bg-tone: 0.92 0.045;
+}
+
+.dark {
+  --gray-50: #131313;
+  --gray-100: #1a1a1a;
+  --gray-150: #222222;
+  --gray-200: #2c2c2c;
+  --gray-250: #373737;
+  --gray-300: #444444;
+  --gray-350: #515151;
+  --gray-400: #656565;
+  --gray-450: #797979;
+  --gray-500: #909090;
+  --gray-550: #a7a7a7;
+  --gray-600: #bababa;
+  --gray-650: #cdcdcd;
+  --gray-700: #dbdbdb;
+  --gray-750: #eaeaea;
+  --gray-800: #eeeeee;
+  --gray-850: #f3f3f3;
+  --gray-900: #f7f7f7;
+  --gray-950: #fcfcfc;
+
+  --hover-factor: var(--hover-contrast);
+
+  --sidebar-bg: #0e0e0e;
+  --backdrop-bg: rgb(0 0 0 / 60%);
+
+  --accent-text: oklch(from var(--accent) max(l, 0.7) c h);
+
+  --code-string: oklch(from var(--accent) 0.8 0.11 calc(h + 60));
+
+  --box-text-tone: 0.8 0.13;
+  --box-bg-tone: 0.32 0.08;
+}
+
+:root,
+.dark {
+  /*
+   * The contrast between a color and its hover color, exact for grays and close for the accent.
+   * `l` is the lightness of the color it is used on, and `pow(l, 3)` is its luminance.
+   */
+  --hover-lightness: pow(clamp(0, var(--hover-factor) * (pow(l, 3) + 0.05) - 0.05, 1), 1 / 3);
+  --text-muted-hover: oklch(from var(--text-muted) var(--hover-lightness) c h);
+  --icon-faint-hover: oklch(from var(--icon-faint) var(--hover-lightness) c h);
+  --accent-text-hover: oklch(from var(--accent-text) var(--hover-lightness) c h);
+  --control-border-hover: oklch(from var(--control-border) var(--hover-lightness) c h);
+
+  --vp-c-bg: var(--page-bg);
+  --vp-c-bg-alt: var(--sidebar-bg);
+  --vp-c-bg-elv: var(--page-bg);
+  --vp-c-bg-soft: var(--code-block-bg);
+  --vp-c-border: var(--control-border);
+  --vp-c-divider: var(--border);
+  --vp-c-gutter: var(--border);
+  --vp-c-text-1: var(--text-heading);
+  --vp-c-text-2: var(--text-muted);
+  --vp-c-text-3: var(--icon-faint);
+  --vp-c-default-1: var(--gray-250);
+  --vp-c-default-2: var(--gray-200);
+  --vp-c-default-3: var(--gray-150);
+  --vp-c-default-soft: var(--gray-100);
+  --vp-c-brand-1: var(--accent-text);
+  --vp-c-brand-2: var(--accent-text-hover);
+  --vp-c-brand-3: var(--accent-bg);
+  --vp-c-brand-soft: var(--accent-bg-soft);
+
+  --vp-button-brand-hover-bg: var(--accent-bg);
+  --vp-button-brand-active-bg: var(--accent-bg);
+  --vp-backdrop-bg-color: var(--backdrop-bg);
+  --vp-nav-divider-color: transparent;
+  --vp-local-nav-divider-color: var(--border);
+  --vp-badge-info-border: var(--control-border);
+  --vp-badge-info-bg: transparent;
+
+  --vp-code-block-bg: var(--code-block-bg);
+  --vp-code-block-color: var(--code-text);
+  --vp-code-line-highlight-color: var(--selected-bg);
+  --vp-code-tab-hover-text-color: var(--text-muted-hover);
+
+  --vp-local-search-result-bg: var(--page-bg);
+  --vp-local-search-result-selected-bg: var(--selected-bg);
+  --vp-local-search-highlight-bg: var(--accent-bg-soft);
+  --vp-local-search-highlight-text: inherit;
+}
