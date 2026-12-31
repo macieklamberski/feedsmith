@@ -66,6 +66,7 @@
     "ogier": "^1.8.1",
     "trousse": "^4.6.0",
     "tsdown": "^0.23.8",
-    "vitepress": "^2.0.0-alpha.21"
+    "vitepress": "^2.0.0-alpha.21",
+    "vitepress-plugin-llms": "^1.16.0"
   }
 }
