@@ -1,18 +1,28 @@
+:root .NotFound .link:hover {
+  color: var(--accent-text-hover);
+  border-color: var(--control-border-hover);
+}
+
 /* The accent marks links and the current entry, so a gray item stays gray on hover. */
-:root .VPLocalNavOutlineDropdown button:hover:not(.open),
 :root .VPNavBar .VPFlyout:hover .text,
 :root .VPSidebar .VPSidebarItem.collapsible:not(.is-link, .level-0) > .item:hover > .text,
 :root .VPSidebar .VPSidebarItem.is-link:not(.is-active) > .item > .link:hover .text,
 :root .VPDocOutlineItem .outline-link:hover:not(.active),
+:root :is(.VPNavBar, .VPNavScreen) .VPNavMenuLink:hover:not(.active),
+:root :is(.VPNavBar, .VPNavScreen) .VPMenuLink .link:hover:not(.active),
+:root .VPNavScreen .VPNavScreenMenuGroup .button:hover {
+  color: var(--text-nav-hover);
+}
+
+:root .VPLocalNavOutlineDropdown button:hover:not(.open),
 :root .VPSocialLinks .VPSocialLink:hover,
 :root .VPNavBarAppearance .VPSwitchAppearance:hover .icon [class^='vpi-'],
 :root .VPNavBarSearchButton:hover,
 :root .VPLocalSearchBox .search-actions button:not([disabled], .detailed-list):hover,
 :root .VPLocalNav .menu:hover,
 :root .VPNavBarExtra:hover,
-:root .VPNavBar .VPNavBarMenuLink:hover:not(.active),
-:root .VPNavBar .VPMenuLink .link:hover:not(.active),
-:root .VPDocFooter .pager-link:hover .desc {
+:root .VPDocFooter .pager-link:hover .desc,
+:root .vp-doc .link-muted:hover {
   color: var(--text-muted-hover);
 }
 

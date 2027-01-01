@@ -1,0 +1,329 @@
+.vp-doc {
+  line-height: 28px;
+  color: var(--text-body);
+}
+
+:root :is(.vp-doc h1, .NotFound .code) {
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 40px;
+  letter-spacing: -0.6px;
+}
+
+:root .vp-doc {
+  :is(h1, h2, h3, h4, h5, h6) {
+    font-weight: 500;
+    color: var(--text-heading);
+  }
+
+  h2 {
+    --vp-extra-scroll-margin: 1.5rem;
+    padding-top: 0;
+    margin: 40px 0 16px;
+    font-size: 22px;
+    line-height: 30px;
+    letter-spacing: -0.2px;
+    border-top: 0;
+  }
+
+  h2 .header-anchor {
+    top: 0;
+  }
+
+  h3 {
+    margin: 32px 0 12px;
+    font-size: 18px;
+    line-height: 26px;
+    letter-spacing: -0.1px;
+  }
+
+  h4 {
+    margin: 24px 0 8px;
+    font-size: 16px;
+    line-height: 24px;
+    letter-spacing: 0;
+  }
+
+  strong {
+    color: var(--text-strong);
+  }
+
+  li::marker {
+    color: var(--icon-faint);
+  }
+
+  a {
+    text-decoration-thickness: max(2px, 0.1em);
+    text-decoration-color: color-mix(in srgb, currentcolor 40%, transparent);
+    text-underline-offset: max(2px, 0.1em);
+  }
+
+  .link-muted {
+    color: var(--text-muted);
+  }
+
+  /* A long list of short entries, in as many columns as fit. */
+  .columns {
+    columns: 150px;
+    column-gap: 24px;
+
+    > * {
+      display: block;
+      width: fit-content;
+    }
+  }
+
+  /* Tables */
+  table {
+    line-height: 24px;
+  }
+
+  tr:nth-child(n) {
+    background: none;
+  }
+
+  thead tr:nth-child(n) {
+    border-top: 0;
+  }
+
+  :is(th, td) {
+    padding: 11px 24px 11px 0;
+    background: none;
+    border: 0;
+  }
+
+  :is(th, td):last-child {
+    padding-right: 0;
+  }
+
+  td {
+    font-size: 15px;
+  }
+}
+
+@media (min-width: 48rem) {
+  :root .vp-doc {
+    .table-scroll {
+      margin: 20px 0;
+      overflow-x: auto;
+    }
+
+    table {
+      display: table;
+      width: 100%;
+    }
+
+    .table-scroll > table {
+      margin: 0;
+    }
+
+    th:first-child:nth-last-child(2) {
+      width: 240px;
+    }
+  }
+}
+
+/* Code */
+:root .vp-doc {
+  :not(pre, h1, h2, h3, h4, h5, h6) > code {
+    font-size: 13px;
+    line-height: 1;
+  }
+
+  div[class*='language-'] {
+    pre {
+      padding: var(--box-padding-block) 0;
+    }
+
+    code {
+      font-size: 13px;
+      line-height: 24px;
+    }
+
+    > span.lang {
+      display: none;
+    }
+
+    /* Always visible. The background covers a long first line under it. The second selector in each
+       `:is()` outranks the "Copied" box of VitePress, which shows while the pointer is on the button. */
+    > button:is(.copy, .copy.copied:hover) {
+      inset-inline-end: 8px;
+      top: 8px;
+      width: 24px;
+      height: 24px;
+      background: var(--code-block-bg);
+      border: 0;
+      border-radius: var(--radius);
+      opacity: 1;
+    }
+
+    > button:is(.copy, .copy.copied:hover)::before {
+      display: none;
+    }
+
+    > button.copy::after {
+      position: absolute;
+      inset: 0;
+      content: '';
+      background: var(--text-muted);
+      mask: var(--vp-icon-copy) center / 14px no-repeat;
+    }
+
+    > button.copy:hover::after {
+      background: var(--text-muted-hover);
+    }
+
+    > button.copy.copied::after {
+      background: var(--accent-text);
+      mask-image: var(--icon-check);
+    }
+
+    @media (forced-colors: active) {
+      > button:is(.copy, .copy.copied:hover)::after {
+        forced-color-adjust: none;
+        background: ButtonText;
+      }
+    }
+  }
+
+  .custom-block :not(pre) > code {
+    color: inherit;
+    background: var(--box-code-bg);
+  }
+
+  /* The box has the gray of a code block. */
+  .custom-block.details div[class*='language-'] {
+    --code-block-bg: var(--page-bg);
+    --vp-code-block-bg: var(--page-bg);
+  }
+}
+
+/* On a narrow screen a code block runs to the screen edges, and its text lines up with the page. */
+@media (min-width: 40rem) {
+  :root .vp-doc div[class*='language-'] code {
+    padding: 0 var(--box-padding-inline);
+  }
+
+  /* A tab adds its own 12px. */
+  :root .vp-code-group .tabs {
+    padding: 0 calc(var(--box-padding-inline) - 12px);
+  }
+}
+
+:root .vp-code-group .tabs {
+  label {
+    font-weight: 400;
+  }
+
+  label::after {
+    height: 1px;
+    border-radius: 0;
+  }
+
+  input:checked + label {
+    color: var(--accent-text);
+  }
+}
+
+/* Wide code and tables fade out on each side that has more to scroll to. */
+@property --fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@keyframes fade-start {
+  to {
+    --fade-start: var(--side-fade-size);
+  }
+}
+
+@keyframes fade-end {
+  from {
+    --fade-end: var(--side-fade-size);
+  }
+}
+
+/* Without a scroll timeline the animations end at once, which would leave the left fade on. */
+@supports (animation-timeline: scroll()) {
+  /* VitePress shortens every animation under reduced motion, which would leave the left fade on. */
+  @media (prefers-reduced-motion: no-preference) {
+    :root .vp-doc :is(div[class*='language-'] pre, table, .table-scroll) {
+      mask:
+        linear-gradient(to right, var(--fade-stops)) left / var(--fade-start) 100% no-repeat,
+        linear-gradient(to left, var(--fade-stops)) right / var(--fade-end) 100% no-repeat,
+        linear-gradient(#000 0 0);
+      mask-composite: exclude;
+      /* The build turns a missing duration into 0s, which keeps the left fade on. */
+      animation:
+        fade-start 1ms linear both,
+        fade-end 1ms linear both;
+      animation-timeline: scroll(self inline);
+      animation-range:
+        0 var(--side-fade-size),
+        calc(100% - var(--side-fade-size)) 100%;
+    }
+  }
+}
+
+:root .vp-doc .custom-block {
+  padding-inline: var(--box-padding-inline);
+  line-height: 24px;
+  border: 0;
+
+  p {
+    line-height: inherit;
+  }
+
+  a {
+    font-weight: 500;
+  }
+}
+
+:root .custom-block.details {
+  --box-code-bg: var(--gray-200);
+}
+
+/* Each type is one hue. Lightness and chroma come from `colors.css`. */
+:root .custom-block:is(.info, .note) {
+  --box-hue: 250;
+}
+
+:root .custom-block.tip {
+  --box-hue: 152;
+}
+
+:root .custom-block.important {
+  --box-hue: 298;
+}
+
+:root .custom-block.warning {
+  --box-hue: 82;
+}
+
+:root .custom-block:is(.danger, .caution) {
+  --box-hue: 22;
+}
+
+:root .custom-block:is(.info, .note, .tip, .important, .warning, .danger, .caution) {
+  --box-text: oklch(var(--box-text-tone) var(--box-hue));
+  --box-bg: oklch(var(--box-bg-tone) var(--box-hue));
+  --box-code-bg: oklch(var(--box-code-bg-tone) var(--box-hue));
+  background: var(--box-bg);
+}
+
+:root .vp-doc {
+  .custom-block:not(.details) :is(.custom-block-title, a) {
+    color: var(--box-text);
+  }
+
+  .custom-block:not(.details) a:hover {
+    color: oklch(from var(--box-text) var(--hover-lightness) c h);
+  }
+}

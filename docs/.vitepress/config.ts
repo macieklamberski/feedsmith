@@ -1,8 +1,9 @@
 import { join } from 'node:path'
 import { vitepress } from 'ogier/adapters'
+import { dark } from 'ogier/themes'
 import { defineConfig } from 'vitepress'
 import llmstxt from 'vitepress-plugin-llms'
-import { docsMarkdown } from './docs-theme/markdown.ts'
+import { docsMarkdown } from './shared/markdown.ts'
 
 const indexMdRegex = /index\.md$/
 const mdRegex = /\.md$/
@@ -24,7 +25,7 @@ const og = vitepress({
       icon: { file: join(import.meta.dirname, 'github.svg') },
     },
   },
-  style: { background: { pattern: 'dots' } },
+  style: { theme: { ...dark, accent: '#ff8c4d' }, background: { pattern: 'dots' } },
 })
 
 export default defineConfig({
