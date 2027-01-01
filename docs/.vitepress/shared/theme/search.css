@@ -1,0 +1,170 @@
+/* Search button */
+@media (min-width: 48rem) {
+  :root .VPNavBarSearchButton {
+    width: 220px;
+    height: var(--control-size);
+    padding: 0 11px;
+    background: none;
+    border: 1px solid var(--control-border);
+
+    .text {
+      flex-grow: 1;
+      font-size: 14px;
+      text-align: start;
+    }
+
+    .keys {
+      gap: 0;
+      padding: 0;
+      font-family: var(--vp-font-family-mono);
+      font-size: 11px;
+      border: 0;
+    }
+  }
+}
+
+/* Search dialog */
+:root .VPLocalSearchBox {
+  .shell {
+    gap: 0;
+    padding: 0;
+  }
+
+  .search-bar {
+    flex: none;
+    height: 56px;
+    padding: 0 12px;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
+  }
+
+  .search-bar:focus-within {
+    border-color: var(--border);
+  }
+
+  .local-search-icon {
+    font-size: 16px;
+  }
+
+  .search-input {
+    padding: 0 4px;
+    caret-color: var(--accent-text);
+  }
+
+  :is(.search-icon, .search-actions) {
+    color: var(--text-muted);
+  }
+
+  .results {
+    gap: 2px;
+    padding: 8px;
+    scroll-padding: 8px;
+  }
+
+  .results:empty {
+    display: none;
+  }
+
+  .result {
+    background: var(--vp-local-search-result-bg);
+    border: 0;
+  }
+
+  .result > div {
+    margin: 0 12px;
+  }
+
+  .titles {
+    gap: 0 8px;
+    padding: 11px 0;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--text-muted);
+  }
+
+  .title {
+    gap: 8px;
+  }
+
+  .title .local-search-icon {
+    font-size: 14px;
+  }
+
+  .title.main {
+    color: var(--text-strong);
+  }
+
+  .title-icon {
+    font-family: var(--vp-font-family-mono);
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--text-muted);
+    opacity: 1;
+  }
+
+  .result.selected :is(.titles, .title-icon, .title.main) {
+    color: var(--accent-text);
+  }
+
+  .excerpt {
+    opacity: 1;
+  }
+
+  /* A click on a result opens it, so the button could not copy. */
+  .excerpt button.copy {
+    display: none;
+  }
+
+  .excerpt-wrapper {
+    margin-bottom: 11px;
+  }
+
+  .no-results {
+    padding: 20px 12px;
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+
+  .search-keyboard-shortcuts {
+    flex: none;
+    gap: 20px;
+    align-items: center;
+    height: 44px;
+    padding: 0 20px;
+    font-size: 12px;
+    color: var(--text-muted);
+    border-top: 1px solid var(--border);
+    opacity: 1;
+
+    span {
+      gap: 6px;
+    }
+
+    .navigate-icon {
+      font-size: 12px;
+    }
+
+    kbd {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 21px;
+      height: 20px;
+      padding: 0 4px;
+      font-size: 11px;
+      background: none;
+      border-color: var(--control-border);
+      box-shadow: none;
+    }
+  }
+}
+
+@media (min-width: 48rem) {
+  :root .VPLocalSearchBox .shell {
+    width: min(100vw - 3.75rem, 720px);
+    max-height: calc(100vh - 192px);
+    margin: 96px auto;
+    border: 1px solid var(--control-border);
+  }
+}

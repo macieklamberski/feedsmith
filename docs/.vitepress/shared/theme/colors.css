@@ -1,6 +1,6 @@
 /*
- * A site sets `--accent` for each mode. Links, fills and code colors are calculated from it.
- * A step number means the same contrast with the page in both modes.
+ * The config sets `--accent` for each mode. Links and fills are calculated from it.
+ * A step number means nearly the same contrast with the page in both modes.
  */
 :root {
   --gray-50: #fcfcfc;
@@ -36,23 +36,21 @@
   --icon-faint: var(--gray-400);
   --text-muted: var(--gray-500);
   --text-body: var(--gray-600);
-  --text-label: var(--gray-400);
+  --text-label: var(--gray-450);
+  --text-nav: var(--gray-550);
   --text-strong: var(--gray-700);
   --text-heading: var(--gray-750);
 
-  /* The lightness limits keep text at 4.5:1 on the page and white text readable on a fill. */
+  /* The lightness limit keeps text at 4.5:1 on the page. */
   --accent-text: oklch(from var(--accent) min(l, 0.5) c h);
-  --accent-bg: oklch(from var(--accent) min(l, 0.54) c h);
   --accent-bg-soft: oklch(from var(--accent) l c h / 12%);
 
   --code-text: var(--gray-650);
-  --code-muted: var(--text-muted);
-  --code-keyword: var(--accent-text);
-  --code-string: oklch(from var(--accent) 0.49 0.13 calc(h + 60));
 
   /* Lightness and chroma. The type of a box adds the hue. */
   --box-text-tone: 0.49 0.14;
   --box-bg-tone: 0.92 0.045;
+  --box-code-bg-tone: 0.86 0.065;
 }
 
 .dark {
@@ -83,10 +81,9 @@
 
   --accent-text: oklch(from var(--accent) max(l, 0.7) c h);
 
-  --code-string: oklch(from var(--accent) 0.8 0.11 calc(h + 60));
-
   --box-text-tone: 0.8 0.13;
   --box-bg-tone: 0.32 0.08;
+  --box-code-bg-tone: 0.39 0.09;
 }
 
 :root,
@@ -97,6 +94,7 @@
    */
   --hover-lightness: pow(clamp(0, var(--hover-factor) * (pow(l, 3) + 0.05) - 0.05, 1), 1 / 3);
   --text-muted-hover: oklch(from var(--text-muted) var(--hover-lightness) c h);
+  --text-nav-hover: oklch(from var(--text-nav) var(--hover-lightness) c h);
   --icon-faint-hover: oklch(from var(--icon-faint) var(--hover-lightness) c h);
   --accent-text-hover: oklch(from var(--accent-text) var(--hover-lightness) c h);
   /* A border is a large shape, so it takes half the step of text. */
@@ -116,17 +114,11 @@
   --vp-c-text-1: var(--text-heading);
   --vp-c-text-2: var(--text-muted);
   --vp-c-text-3: var(--icon-faint);
-  --vp-c-default-1: var(--gray-250);
-  --vp-c-default-2: var(--gray-200);
-  --vp-c-default-3: var(--gray-150);
   --vp-c-default-soft: var(--gray-100);
   --vp-c-brand-1: var(--accent-text);
   --vp-c-brand-2: var(--accent-text-hover);
-  --vp-c-brand-3: var(--accent-bg);
   --vp-c-brand-soft: var(--accent-bg-soft);
 
-  --vp-button-brand-hover-bg: var(--accent-bg);
-  --vp-button-brand-active-bg: var(--accent-bg);
   --vp-backdrop-bg-color: var(--backdrop-bg);
   --vp-nav-divider-color: transparent;
   --vp-local-nav-divider-color: var(--border);

@@ -1,0 +1,429 @@
+:root {
+  --radius: 4px;
+  --control-size: 34px;
+  --control-icon-size: 18px;
+  --list-indent: 15px;
+  --list-line-inset: 7px;
+  --box-padding-block: 16px;
+  --box-padding-inline: 20px;
+  /* The fade under the top bar starts this far inside the bar. */
+  --bar-fade-inset: 12px;
+  --side-fade-size: 24px;
+  --vp-font-family-base:
+    system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+    'Noto Color Emoji';
+  --vp-font-family-mono: 'Menlo', 'Consolas', 'DejaVu Sans Mono', 'Liberation Mono', monospace;
+  --vp-custom-block-font-size: 15px;
+  /* Eased at both ends, so a fade has no visible edge. */
+  --fade-stops:
+    #000, rgb(0 0 0 / 94%) 15%, rgb(0 0 0 / 78%) 30%, rgb(0 0 0 / 50%) 50%, rgb(0 0 0 / 22%) 70%,
+    rgb(0 0 0 / 6%) 85%, transparent;
+  --icon-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14m-7-7 7 7-7 7'/%3E%3C/svg%3E");
+  --icon-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5L20 7'/%3E%3C/svg%3E");
+}
+
+body {
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
+}
+
+/* Corners. Code blocks and the search dialog touch the screen edges on a narrow screen. */
+/* biome-ignore format: Biome versions indent this list differently. */
+:root
+  :is(
+    .VPBadge,
+    .VPDocFooter .pager-link,
+    .VPLocalNavOutlineDropdown .items,
+    .VPLocalSearchBox .result,
+    .VPLocalSearchBox mark,
+    .VPMenu,
+    .VPMenu .link,
+    .VPNavScreenAppearance,
+    .VPSkipLink,
+    .VPSwitch,
+    .VPSwitch .check,
+    .NotFound .link,
+    .custom-block,
+    .custom-block div[class*='language-']
+  ) {
+  border-radius: var(--radius);
+}
+
+@media (min-width: 40rem) {
+  :root .vp-doc div[class*='language-'] {
+    border-radius: var(--radius);
+  }
+
+  :root .vp-doc .vp-code-group .tabs {
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+}
+
+@media not all and (min-width: 40rem) {
+  :root .vp-doc li div[class*='language-'] {
+    border-start-start-radius: var(--radius);
+    border-end-start-radius: var(--radius);
+  }
+}
+
+:root .VPLocalSearchBox .excerpt .vp-code-group div[class*='language-'] {
+  /* biome-ignore lint/complexity/noImportantStyles: VitePress marks its own with it. */
+  border-radius: var(--radius) !important;
+}
+
+@media (min-width: 48rem) {
+  :root :is(.VPNavBarSearchButton, .VPLocalSearchBox .shell) {
+    border-radius: var(--radius);
+  }
+}
+
+/* Page not found */
+:root .NotFound {
+  .quote {
+    font-weight: 400;
+    line-height: 24px;
+  }
+
+  .link {
+    padding: 4px 16px;
+    line-height: 24px;
+    border-color: var(--control-border);
+  }
+}
+
+:root .VPSkipLink {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* Small text */
+:root .VPLocalNav .menu,
+:root .VPLocalNavOutlineDropdown > button,
+:root .VPNavScreenAppearance .text,
+:root .VPDocFooter .VPLastUpdated {
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 24px;
+}
+
+:root .VPLocalNavOutlineDropdown .icon {
+  font-size: 14px;
+}
+
+/* Top bar */
+.nav-logo {
+  flex: none;
+  width: 24px;
+  margin-right: 10px;
+}
+
+:root .VPNavBarTitle .title {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+:root .VPNavBar {
+  .divider::before,
+  .content-body > .appearance::before,
+  .content-body > .social-links::before {
+    display: none;
+  }
+}
+
+/* The top bar and the phone menu. */
+:root :is(.VPNavBar, .VPNavScreen) {
+  .VPNavMenuLink,
+  .VPFlyout .text,
+  .VPMenuLink .link,
+  .VPNavScreenMenuGroup .button {
+    font-weight: 400;
+    color: var(--text-nav);
+  }
+
+  .VPNavMenuLink.active,
+  .VPMenuLink .link.active {
+    color: var(--accent-text);
+  }
+
+  .VPSocialLink {
+    width: var(--control-size);
+    height: var(--control-size);
+  }
+
+  .VPSocialLink > span {
+    width: var(--control-icon-size);
+    height: var(--control-icon-size);
+  }
+}
+
+:root .VPNavBarMenuGroup .VPMenu {
+  min-width: 0;
+  padding: 4px;
+}
+
+:root .VPNavBarAppearance .VPSwitchAppearance {
+  width: var(--control-size);
+  height: var(--control-size);
+  background: none;
+  border: 0;
+
+  .check {
+    position: static;
+    width: 100%;
+    height: 100%;
+    background: none;
+    box-shadow: none;
+    transform: none;
+  }
+
+  .icon {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+  }
+
+  .icon [class^='vpi-'] {
+    inset-inline-start: 8px;
+    top: 8px;
+    width: var(--control-icon-size);
+    height: var(--control-icon-size);
+    color: var(--text-muted);
+  }
+}
+
+/* Sidebar */
+:root .VPSidebar {
+  border-inline-end: 1px solid var(--border);
+}
+
+:root .VPSidebar .group {
+  padding-top: 14px;
+  border-top: 0;
+}
+
+:root .VPSidebarItem.level-0 {
+  padding-bottom: 16px;
+}
+
+:root .VPDocOutlineItem .outline-link,
+:root .VPSidebarItem .items .text {
+  padding: 5px 0;
+  font-weight: 400;
+  line-height: 20px;
+}
+
+/* Labels in small uppercase mono. */
+:root .VPSidebarItem.level-0 > .item > .text,
+:root .VPDocAsideOutline .outline-title,
+:root .VPDocFooter .pager-link .desc,
+:root .NotFound .title,
+:root .vp-doc th,
+:root .vp-doc .custom-block :is(.custom-block-title, summary) {
+  font-family: var(--vp-font-family-mono);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  color: var(--text-label);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+:root .VPDocAsideOutline .outline-title,
+:root .VPSidebarItem.level-0 > .item > .text {
+  padding: 0 0 10px;
+}
+
+:root .VPSidebar .VPSidebarItem.level-0.has-active > .item > .text {
+  color: var(--text-label);
+}
+
+:root .VPDocOutlineItem .outline-link:not(.active),
+:root .VPSidebarItem .items .VPSidebarItem:not(.is-active) > .item .text {
+  color: var(--text-nav);
+}
+
+:root .VPSidebarItem {
+  .caret {
+    height: 30px;
+  }
+
+  .caret-icon {
+    font-size: 14px;
+  }
+}
+
+/* The line runs from the text of the first entry to the text of the last one. */
+:root .VPSidebarItem.level-1 .items,
+:root .VPDocAsideOutline .content {
+  padding-inline-start: var(--list-indent);
+  background:
+    linear-gradient(var(--vp-c-divider) 0 0) 0 var(--list-line-inset) / 1px
+    calc(100% - 2 * var(--list-line-inset)) no-repeat border-box;
+  border-color: transparent;
+}
+
+/* The outline starts with its title, which has no space above its text. */
+:root .VPDocAsideOutline .content {
+  background-position-y: 0;
+  background-size: 1px calc(100% - var(--list-line-inset));
+}
+
+:root .VPSidebarItem .items .items .indicator {
+  inset-inline-start: calc(-1px - var(--list-indent));
+  top: var(--list-line-inset);
+  bottom: var(--list-line-inset);
+  width: 1px;
+  border-radius: 0;
+}
+
+.VPSidebarItem .text > bdi:has(.VPBadge) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Badge */
+:root .VPBadge {
+  padding: 0 5px;
+  font-family: var(--vp-font-family-mono);
+  font-size: 9px;
+  font-weight: 400;
+  line-height: 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+:root .VPSidebarItem .VPBadge {
+  transform: none;
+}
+
+/* Outline */
+:root .VPDocAsideOutline {
+  .outline-marker {
+    width: 1px;
+    height: calc(30px - 2 * var(--list-line-inset));
+    border-radius: 0;
+  }
+}
+
+:root .VPDocOutlineItem.nested {
+  padding-inline-start: var(--list-indent);
+}
+
+:root .VPDocOutlineItem .outline-link.active {
+  color: var(--accent-text);
+}
+
+/* Page bottom */
+:root .VPDocFooter {
+  .VPLastUpdated time {
+    margin-inline-start: 0.25em;
+  }
+
+  .prev-next {
+    padding-top: 4px;
+    border-top: 0;
+  }
+
+  .pager-link {
+    /* The border counts as part of the padding, so the text lines up with the other boxes. */
+    padding: calc(var(--box-padding-block) - 1px) calc(var(--box-padding-inline) - 1px);
+    border-color: var(--control-border);
+
+    .title {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      margin-top: 4px;
+      font-size: 15px;
+      line-height: 24px;
+    }
+  }
+
+  .pager-link.next .title {
+    justify-content: flex-end;
+  }
+
+  .pager-link.prev .title::before,
+  .pager-link.next .title::after {
+    width: 14px;
+    height: 14px;
+    content: '';
+    background: currentcolor;
+    mask: var(--icon-arrow) center / 100% 100% no-repeat;
+  }
+
+  .pager-link.prev .title::before {
+    transform: scaleX(-1);
+  }
+}
+
+@media (min-width: 60rem) {
+  /* VitePress covers scrolled links from inside the sidebar, where a scroll bounce moves the cover. */
+  :root .VPSidebar .curtain {
+    display: none;
+  }
+
+  /*
+   * Scrolled links fade out from inside the top bar to the first line below it.
+   * The cover leaves out the side padding, which holds the scrollbar and the border.
+   */
+  :root .VPNavBar.has-sidebar .wrapper::before {
+    --solid-height: calc(var(--vp-nav-height) - var(--bar-fade-inset));
+    position: absolute;
+    inset: 0 auto auto 0;
+    z-index: -1;
+    width: calc(var(--vp-nav-col-offset) - 2rem);
+    height: calc(var(--solid-height) + 26px);
+    content: '';
+    background: var(--sidebar-bg);
+    mask:
+      linear-gradient(#000 0 0) top / 100% var(--solid-height) no-repeat,
+      linear-gradient(to bottom, var(--fade-stops)) bottom / 100% 26px no-repeat;
+  }
+
+  :root .VPDoc {
+    padding-top: 40px;
+  }
+
+  /* A scroll timeline runs only when the outline overflows, so a short one lets the page scroll. */
+  :root .VPDoc .aside-container {
+    padding-top: calc(var(--vp-nav-height) + var(--vp-layout-top-height, 0px) + 40px);
+    overscroll-behavior: auto;
+    animation: contain-overscroll linear;
+    /* biome-ignore lint/complexity/noImportantStyles: VitePress sets a delay that ends it under reduced motion. */
+    animation-delay: 0s !important;
+    animation-timeline: scroll(self);
+  }
+}
+
+@keyframes contain-overscroll {
+  from,
+  to {
+    overscroll-behavior: contain;
+  }
+}
+
+@media (min-width: 80rem) {
+  :root .VPNavBar::before {
+    bottom: var(--bar-fade-inset);
+  }
+
+  :root .VPNavBar::after {
+    position: absolute;
+    inset: calc(100% - var(--bar-fade-inset)) 0 auto var(--vp-nav-col-offset);
+    z-index: -1;
+    height: 52px;
+    content: '';
+    background: var(--page-bg);
+    mask: linear-gradient(to bottom, var(--fade-stops));
+  }
+
+  :root .VPDoc .aside {
+    padding-inline-start: 0;
+  }
+
+  :root .VPDoc.has-aside .content-container {
+    max-width: 714px;
+  }
+}

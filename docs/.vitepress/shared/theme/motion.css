@@ -1,0 +1,115 @@
+/*
+ * What opens fades and zooms in, the phone sidebar slides, and hover and mode changes are instant.
+ * VitePress cuts every duration and the smooth scrolling for readers who prefer reduced motion.
+ */
+:root {
+  --motion: 0.2s ease-out;
+  --closed-scale: 0.95;
+  scroll-behavior: smooth;
+}
+
+/* biome-ignore format: Biome versions indent this list differently. */
+*:not(
+  .VPSidebar,
+  .VPSidebarItem .items,
+  .VPSidebarItem .caret-icon,
+  .VPBackdrop,
+  .VPNavScreen,
+  .VPNavScreen > .container,
+  .VPFlyout > .menu,
+  .VPLocalNavOutlineDropdown .icon,
+  .VPLocalNavOutlineDropdown .items,
+  .outline-marker
+),
+*::before,
+*::after,
+:root .VPSwitch.VPSwitchAppearance .icon [class^='vpi-'] {
+  /* biome-ignore lint/complexity/noImportantStyles: VitePress marks some of its own with it. */
+  transition: none !important;
+}
+
+/* These are added to the page or shown from `display: none`, so only an animation reaches them. */
+:root .VPLocalSearchBox .backdrop {
+  animation: fade-in var(--motion);
+}
+
+:root .VPLocalSearchBox .shell,
+:root .VPNavScreenMenuGroup .items {
+  animation: zoom-in var(--motion);
+}
+
+:root .VPFlyout > .menu,
+:root .VPNavScreen > .container,
+:root .VPLocalNavOutlineDropdown .items,
+:root .VPNavScreenMenuGroup .items {
+  transform-origin: top;
+}
+
+:root .VPFlyout > .button[aria-expanded] + .menu,
+:root .VPBackdrop,
+:root .VPNavScreen:is(.fade-enter-active, .fade-leave-active),
+:root .VPNavScreen:is(.fade-enter-active, .fade-leave-active) > .container,
+:root .VPLocalNavOutlineDropdown .items:is(.flyout-enter-active, .flyout-leave-active) {
+  transition:
+    opacity var(--motion),
+    scale var(--motion),
+    visibility var(--motion);
+}
+
+:root .VPFlyout > .button[aria-expanded='false'] + .menu,
+:root .VPNavScreen:is(.fade-enter-from, .fade-leave-to) > .container,
+:root .VPLocalNavOutlineDropdown .items:is(.flyout-enter-from, .flyout-leave-to) {
+  transform: none;
+  scale: var(--closed-scale);
+}
+
+/* A sidebar group folds. VitePress hides a closed one with `display: none`, which can't. */
+:root .VPSidebar .VPSidebarItem {
+  .items {
+    display: grid;
+    grid-template-rows: 1fr;
+    transform-origin: top left;
+  }
+
+  /* Clips only the height, since the line of the current entry sits left of the list. */
+  .items > li {
+    min-height: 0;
+    overflow-y: clip;
+  }
+
+  &.collapsed > .items {
+    visibility: hidden;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    scale: var(--closed-scale);
+  }
+}
+
+/* The group of the current page opens right after the page loads, which should not show. */
+:root .VPSidebar .group:not(.no-transition) :is(.items, .caret-icon) {
+  transition:
+    grid-template-rows var(--motion),
+    opacity var(--motion),
+    scale var(--motion),
+    visibility var(--motion),
+    transform var(--motion);
+}
+
+:root .VPDocAsideOutline .outline-marker {
+  transition:
+    top var(--motion),
+    opacity var(--motion);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes zoom-in {
+  from {
+    opacity: 0;
+    scale: var(--closed-scale);
+  }
+}
