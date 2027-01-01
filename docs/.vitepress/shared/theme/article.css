@@ -186,16 +186,16 @@
     }
   }
 
-  .custom-block :not(pre) > code {
-    color: inherit;
-    background: var(--box-code-bg);
-  }
-
   /* The box has the gray of a code block. */
   .custom-block.details div[class*='language-'] {
     --code-block-bg: var(--page-bg);
     --vp-code-block-bg: var(--page-bg);
   }
+}
+
+:root .vp-doc .custom-block :not(pre) > code {
+  color: inherit;
+  background: var(--box-code-bg);
 }
 
 /* On a narrow screen a code block runs to the screen edges, and its text lines up with the page. */

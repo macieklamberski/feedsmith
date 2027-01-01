@@ -8,6 +8,7 @@
   scroll-behavior: smooth;
 }
 
+/* biome-ignore format: Biome versions indent this list differently. */
 *:not(
   .VPSidebar,
   .VPSidebarItem .items,

@@ -49,9 +49,14 @@ body {
   border-radius: var(--radius);
 }
 
-:root .VPLocalSearchBox .excerpt .vp-code-group div[class*='language-'] {
-  /* biome-ignore lint/complexity/noImportantStyles: VitePress marks its own with it. */
-  border-radius: var(--radius) !important;
+@media (min-width: 40rem) {
+  :root .vp-doc div[class*='language-'] {
+    border-radius: var(--radius);
+  }
+
+  :root .vp-doc .vp-code-group .tabs {
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
 }
 
 @media not all and (min-width: 40rem) {
@@ -61,14 +66,9 @@ body {
   }
 }
 
-@media (min-width: 40rem) {
-  :root .vp-doc div[class*='language-'] {
-    border-radius: var(--radius);
-  }
-
-  :root .vp-doc .vp-code-group .tabs {
-    border-radius: var(--radius) var(--radius) 0 0;
-  }
+:root .VPLocalSearchBox .excerpt .vp-code-group div[class*='language-'] {
+  /* biome-ignore lint/complexity/noImportantStyles: VitePress marks its own with it. */
+  border-radius: var(--radius) !important;
 }
 
 @media (min-width: 48rem) {
