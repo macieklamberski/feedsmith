@@ -20,6 +20,7 @@ type NsKeys =
   | 'pingback'
   | 'prism'
   | 'psc'
+  | 'shopify'
   | 'slash'
   | 'sy'
   | 'trackback'
