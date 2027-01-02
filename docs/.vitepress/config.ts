@@ -180,6 +180,7 @@ export default defineConfig({
               { text: 'Atom Threading', link: '/reference/namespaces/thr' },
               { text: 'Annotation', link: '/reference/namespaces/annotate' },
               { text: 'Atom Publishing Protocol', link: '/reference/namespaces/app' },
+              { text: 'Atom Metadata Expiration', link: '/reference/namespaces/fa' },
               { text: 'Comment API', link: '/reference/namespaces/wfw' },
               { text: 'Administrative', link: '/reference/namespaces/admin' },
               { text: 'Pingback', link: '/reference/namespaces/pingback' },

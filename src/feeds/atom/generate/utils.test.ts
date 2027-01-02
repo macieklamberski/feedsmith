@@ -663,6 +663,37 @@ describe('generateSource', () => {
     expect(generateSource(value)).toEqual(expected)
   })
 
+  it('should generate source with fa namespace', () => {
+    const value = {
+      id: 'https://example.com',
+      title: { value: 'Weather in Kebanyel' },
+      fa: {
+        maxAge: 10800000,
+      },
+    }
+    const expected = {
+      id: 'https://example.com',
+      title: { '#text': 'Weather in Kebanyel' },
+      'fa:max-age': 10800000,
+    }
+
+    expect(generateSource(value)).toEqual(expected)
+  })
+
+  it('should leave the fa namespace out when used as a namespace', () => {
+    const value = {
+      id: 'https://example.com',
+      fa: { maxAge: 10800000 },
+    }
+    const options = {
+      prefix: 'atom:',
+      asNamespace: true,
+    }
+    const expected = { 'atom:id': 'https://example.com' }
+
+    expect(generateSource(value, options)).toEqual(expected)
+  })
+
   it('should handle empty arrays', () => {
     const value = {
       id: 'https://example.com/source',
@@ -2115,6 +2146,47 @@ describe('generateFeed', () => {
             'app:control': {
               'app:draft': 'yes',
             },
+          },
+        ],
+      },
+    }
+
+    expect(generateFeed(value)).toEqual(expected)
+  })
+
+  it('should generate Atom feed with fa namespace properties', () => {
+    const value = {
+      id: 'https://example.com',
+      title: { value: 'Weather in Kebanyel' },
+      updated: new Date('2026-07-02T18:00:00Z'),
+      fa: {
+        maxAge: 10800000,
+      },
+      entries: [
+        {
+          id: 'https://example.com/42935/en#time_2026-07-02T18:00:00+00:00',
+          title: { value: 'At 21:00 the weather station reported +18.1 °C' },
+          updated: new Date('2026-07-02T18:00:00Z'),
+          fa: {
+            expires: new Date('2026-07-02T21:00:00Z'),
+          },
+        },
+      ],
+    }
+    const expected = {
+      feed: {
+        '@xmlns': 'http://www.w3.org/2005/Atom',
+        '@xmlns:fa': 'http://purl.org/atompub/age/1.0',
+        id: 'https://example.com',
+        title: { '#text': 'Weather in Kebanyel' },
+        updated: '2026-07-02T18:00:00.000Z',
+        'fa:max-age': 10800000,
+        entry: [
+          {
+            id: 'https://example.com/42935/en#time_2026-07-02T18:00:00+00:00',
+            title: { '#text': 'At 21:00 the weather station reported +18.1 °C' },
+            updated: '2026-07-02T18:00:00.000Z',
+            'fa:expires': '2026-07-02T21:00:00.000Z',
           },
         ],
       },
