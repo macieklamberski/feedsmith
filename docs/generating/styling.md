@@ -24,8 +24,8 @@ XML-based generation functions accept an optional `options` parameter where you 
 
 | Field | Required | Type | Description |
 |-------|----------|------|-------------|
-| `type` | ✔︎ | string | MIME type: `text/xsl` for XSL transformations, `text/css` for CSS styling |
-| `href` | ✔︎ | string | URL path to the stylesheet file |
+| `type` | ✓ | string | MIME type: `text/xsl` for XSL transformations, `text/css` for CSS styling |
+| `href` | ✓ | string | URL path to the stylesheet file |
 | `title` |  | string | Human-readable name for the stylesheet |
 | `media` |  | string | Target media type (`screen`, `print`, `all`, etc.) |
 | `charset` |  | string | Character encoding (defaults to feed encoding) |

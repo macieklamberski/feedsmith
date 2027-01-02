@@ -1,5 +1,8 @@
 import { vitepress } from 'ogier/adapters'
+import { dark } from 'ogier/themes'
 import { defineConfig } from 'vitepress'
+import llmstxt from 'vitepress-plugin-llms'
+import { docsMarkdown } from './shared/markdown.ts'
 
 const indexMdRegex = /index\.md$/
 const mdRegex = /\.md$/
@@ -18,7 +21,7 @@ const og = vitepress({
       icon: { file: new URL('./github.svg', import.meta.url) },
     },
   },
-  style: { background: { pattern: 'dots' } },
+  style: { theme: { ...dark, accent: '#ff8c4d' }, background: { pattern: 'dots' } },
 })
 
 export default defineConfig({
@@ -27,9 +30,20 @@ export default defineConfig({
   description:
     'Fast, all‑in‑one JavaScript feed parser and generator for RSS, Atom, RDF, and JSON Feed, with support for popular namespaces and OPML files.',
   lastUpdated: true,
+  markdown: docsMarkdown,
   cleanUrls: true,
   sitemap: {
     hostname,
+  },
+  vite: {
+    plugins: [
+      llmstxt({
+        excludeIndexPage: false,
+        generateLLMsFullTxt: false,
+        injectLLMHint: false,
+        stripHTML: false,
+      }),
+    ],
   },
   buildEnd: og.buildEnd,
   transformHead: (context) => {
@@ -60,6 +74,14 @@ export default defineConfig({
         src: '/beat.js',
         'data-domain': 'feedsmith.dev',
         'data-api': '/beat.json',
+      },
+    ],
+    [
+      'script',
+      {
+        defer: '',
+        src: 'https://cdn.highseat.com/script.js',
+        'data-site': 'site_bw5g4skxcoz49m53zdibe',
       },
     ],
   ],
@@ -179,6 +201,9 @@ export default defineConfig({
     ],
     search: {
       provider: 'local',
+    },
+    lastUpdated: {
+      formatOptions: { dateStyle: 'medium', forceLocale: true },
     },
     socialLinks: [
       {
