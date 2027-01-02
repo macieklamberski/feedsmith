@@ -244,6 +244,29 @@ describe('parse', () => {
     expect(parse(value)).toEqual(expected)
   })
 
+  it('should keep the items after an unclosed tag in blogger:adultContent', () => {
+    const value = `
+      <rss version="2.0" xmlns:blogger="http://schemas.google.com/blogger/2008">
+        <channel>
+          <title>Example Feed</title>
+          <blogger:adultContent>true<br></blogger:adultContent>
+          <item>
+            <title>Example Item</title>
+          </item>
+          <item>
+            <title>Second Item</title>
+          </item>
+        </channel>
+      </rss>
+    `
+    const expected = {
+      title: 'Example Feed',
+      items: [{ title: 'Example Item' }, { title: 'Second Item' }],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   it('should throw error for invalid input', () => {
     const throwing = () => parse('not a feed')
 

@@ -7,6 +7,7 @@ type NsKeys =
   | 'admin'
   | 'app'
   | 'arxiv'
+  | 'blogger'
   | 'cc'
   | 'creativeCommons'
   | 'dc'
