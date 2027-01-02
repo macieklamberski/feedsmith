@@ -791,6 +791,9 @@ export const hasNamespaceDeclaration = (document: string, uris: Array<string>): 
 // right away. The one exception is an element that declares its own prefix: its name arrives before
 // its attributes, so updateTag renames it once more after they are read.
 //
+// A default `xmlns` on the root renames nothing. Feeds that put another namespace's URI there still
+// mean plain RSS, Atom or RDF.
+//
 // An element below the root that declares a default namespace, as `<creator xmlns="...dc">`, keeps
 // its plain name and gets the prefixed one beside it, and so do its unprefixed children. Feeds put
 // such a declaration on plain RSS elements too, so the plain name has to stay readable.
@@ -930,7 +933,6 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
   return (document?: string) => {
     const prefixMap = new Map<string, string>()
     const seededPrefixes = new Set<string>()
-    let defaultCanonical: string | undefined
     // Stays false while every declaration binds its conventional prefix, which keeps the per-tag
     // work at a single boolean check for the overwhelming majority of feeds.
     let hasRemapping = false
@@ -953,8 +955,7 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
 
     // The parser matches stop nodes against an element's name before reading its own attributes, so
     // an element that declares its own prefix would miss them. Seeding the map from the raw
-    // document first closes that gap. Only prefixed declarations are seeded: a default `xmlns`
-    // cannot be scoped without parsing. The scan starts at the root element because junk before it
+    // document first closes that gap. The scan starts at the root element because junk before it
     // is the one case a later real declaration cannot repair, the root's own name being resolved
     // before its attributes are read.
     if (document) {
@@ -1003,12 +1004,6 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
         // once the tree is complete.
         if (tagsSeen > 1) {
           hasOwnNamespace = true
-        } else if (tagsSeen === 1 && defaultCanonical === undefined) {
-          defaultCanonical = resolveUri(value)
-
-          if (defaultCanonical) {
-            hasRemapping = true
-          }
         }
 
         return
@@ -1027,7 +1022,7 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
       }
     }
 
-    const transformName = (name: string, useDefault: boolean): string => {
+    const transformName = (name: string): string => {
       const lowered = name.toLowerCase()
 
       if (!hasRemapping) {
@@ -1037,10 +1032,6 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
       const colonIndex = lowered.indexOf(':')
 
       if (colonIndex === -1) {
-        if (useDefault && defaultCanonical) {
-          return `${defaultCanonical}:${lowered}`
-        }
-
         return lowered
       }
 
@@ -1064,11 +1055,11 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
     const transformTagName = (name: string) => {
       tagsSeen++
 
-      return transformName(name, true)
+      return transformName(name)
     }
 
     // The parser hands attribute names in with the `@` marker already applied.
-    const transformAttributeName = (name: string) => `@${transformName(name.slice(1), false)}`
+    const transformAttributeName = (name: string) => `@${transformName(name.slice(1))}`
 
     const attributeValueProcessor = (attrName: string, value: unknown) => {
       recordDeclaration(attrName, value)
@@ -1088,7 +1079,7 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
       const colonIndex = tagName.indexOf(':')
 
       if (colonIndex === -1) {
-        return defaultCanonical ? `${defaultCanonical}:${tagName}` : tagName
+        return tagName
       }
 
       // The reserved xmlns/xml prefixes never appear as element names and are never recorded in the

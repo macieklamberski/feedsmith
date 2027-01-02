@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'bun:test'
+import { namespaceUris } from '../../../common/config.js'
 import { DetectError, MalformedError, ParseError } from '../../../common/errors.js'
 import locales from '../../../locales.json' with { type: 'json' }
 import type { RssFeed } from '../common/types.js'
 import { parse } from './index.js'
+
+const knownUris = Object.values(namespaceUris).flat()
+const unprefixedFields: Array<[string, string]> = [
+  ['http://search.yahoo.com/mrss/', '<thumbnail url="https://example.com/image.jpg"/>'],
+  ['http://purl.org/dc/elements/1.1/', '<creator>Jane Doe</creator>'],
+  ['http://www.itunes.com/dtds/podcast-1.0.dtd', '<duration>12:34</duration>'],
+]
 
 describe('parse', () => {
   const versions = [
@@ -2980,8 +2988,76 @@ describe('parse', () => {
         expect(parse(value)).toEqual(expected)
       })
 
-      // An unrecognized default namespace on the root leaves every unprefixed element
-      // where it is; only a default namespace matching a known URI renames them.
+      it.each(knownUris)('should read the channel and items when the root default is %s', (uri) => {
+        const value = `
+          <?xml version="1.0" encoding="UTF-8"?>
+          <rss xmlns="${uri}" version="2.0">
+            <channel>
+              <title>Test</title>
+              <item>
+                <title>Post</title>
+              </item>
+            </channel>
+          </rss>
+        `
+        const expected = {
+          title: 'Test',
+          items: [{ title: 'Post' }],
+        }
+
+        expect(parse(value)).toEqual(expected)
+      })
+
+      it.each(unprefixedFields)(
+        'should leave a field of the root default %s unread without a prefix: %s',
+        (uri, field) => {
+          const value = `
+            <?xml version="1.0" encoding="UTF-8"?>
+            <rss xmlns="${uri}" version="2.0">
+              <channel>
+                <title>Test</title>
+                <item>
+                  <title>Post</title>
+                  ${field}
+                </item>
+              </channel>
+            </rss>
+          `
+          const expected = {
+            title: 'Test',
+            items: [{ title: 'Post' }],
+          }
+
+          expect(parse(value)).toEqual(expected)
+        },
+      )
+
+      it('should read a prefixed field when the root default is its own namespace', () => {
+        const value = `
+          <?xml version="1.0" encoding="UTF-8"?>
+          <rss xmlns="http://search.yahoo.com/mrss/" xmlns:media="http://search.yahoo.com/mrss/" version="2.0">
+            <channel>
+              <title>Test</title>
+              <item>
+                <title>Post</title>
+                <media:thumbnail url="https://example.com/image.jpg"/>
+              </item>
+            </channel>
+          </rss>
+        `
+        const expected = {
+          title: 'Test',
+          items: [
+            {
+              title: 'Post',
+              media: { thumbnails: [{ url: 'https://example.com/image.jpg' }] },
+            },
+          ],
+        }
+
+        expect(parse(value)).toEqual(expected)
+      })
+
       it('should handle unrecognized default namespace on the RSS root', () => {
         const value = `
           <?xml version="1.0" encoding="UTF-8"?>

@@ -784,6 +784,42 @@ describe('parse', () => {
       expect(parse(value)).toEqual(expected)
     })
 
+    it('should read the entries when the root default is another known namespace', () => {
+      const value = `
+        <?xml version="1.0" encoding="UTF-8"?>
+        <feed version="0.3" xmlns="http://search.yahoo.com/mrss/">
+          <title>Feed Title</title>
+          <entry>
+            <title>Entry Title</title>
+          </entry>
+        </feed>
+      `
+      const expected = {
+        title: { value: 'Feed Title' },
+        entries: [{ title: { value: 'Entry Title' } }],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should read prefixed Atom elements when the root default is another known namespace', () => {
+      const value = `
+        <?xml version="1.0" encoding="UTF-8"?>
+        <atom:feed xmlns:atom="http://www.w3.org/2005/Atom" xmlns="http://search.yahoo.com/mrss/">
+          <atom:title>Feed Title</atom:title>
+          <atom:entry>
+            <atom:title>Entry Title</atom:title>
+          </atom:entry>
+        </atom:feed>
+      `
+      const expected = {
+        title: { value: 'Feed Title' },
+        entries: [{ title: { value: 'Entry Title' } }],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
     it('should handle missing required Atom elements', () => {
       const value = `
         <?xml version="1.0" encoding="UTF-8"?>
