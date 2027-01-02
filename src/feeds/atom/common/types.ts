@@ -114,6 +114,7 @@ export namespace AtomFeed {
     subtitle?: Text
     title?: Text
     updated?: TDate
+    app?: AppNs.Feed<TStrict>
   }
 
   export type Entry<TDate, TStrict extends boolean = false> = Strict<
@@ -181,6 +182,7 @@ export namespace AtomFeed {
       prism?: PrismNs.ItemOrFeed<TDate>
       cc?: CcNs.ItemOrFeed
       creativeCommons?: CreativeCommonsNs.ItemOrFeed
+      app?: AppNs.Feed<TStrict>
       admin?: AdminNs.Feed
       pingback?: PingbackNs.Feed
       yt?: YtNs.Feed

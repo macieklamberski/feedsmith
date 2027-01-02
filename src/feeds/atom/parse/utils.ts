@@ -12,7 +12,10 @@ import {
   retrieveText,
 } from '../../../common/utils.js'
 import { retrieveFeed as retrieveAdminFeed } from '../../../namespaces/admin/parse/utils.js'
-import { retrieveEntry as retrieveAppEntry } from '../../../namespaces/app/parse/utils.js'
+import {
+  retrieveEntry as retrieveAppEntry,
+  retrieveFeed as retrieveAppFeed,
+} from '../../../namespaces/app/parse/utils.js'
 import {
   retrieveAuthor as retrieveArxivAuthor,
   retrieveEntry as retrieveArxivEntry,
@@ -440,6 +443,7 @@ export const parseSource: ParseUtilPartial<AtomFeed.Source<DateAny>> = (value, o
     return
   }
 
+  const namespaces = options?.asNamespace ? undefined : detectNamespaces(value)
   const get = createNamespaceGetter(value, options?.prefix)
   const source = {
     authors: parseArrayOf(get('author'), (value) => parsePerson(value, options)),
@@ -454,6 +458,7 @@ export const parseSource: ParseUtilPartial<AtomFeed.Source<DateAny>> = (value, o
     subtitle: parseSingularOf(get('subtitle'), parseText),
     title: parseSingularOf(get('title'), parseText),
     updated: retrieveUpdated(value, options),
+    app: namespaces?.has('app') ? retrieveAppFeed(value, options) : undefined,
   }
 
   return trimObject(source)
@@ -605,6 +610,7 @@ export const parseFeed: ParseUtilPartial<AtomFeed.Feed<DateAny>> = (value, optio
     creativeCommons: namespaces?.has('creativecommons')
       ? retrieveCreativeCommonsItemOrFeed(value)
       : undefined,
+    app: namespaces?.has('app') ? retrieveAppFeed(value, options) : undefined,
     admin: namespaces?.has('admin') ? retrieveAdminFeed(value) : undefined,
     pingback: namespaces?.has('pingback') ? retrievePingbackFeed(value) : undefined,
     yt: namespaces?.has('yt') ? retrieveYtFeed(value) : undefined,

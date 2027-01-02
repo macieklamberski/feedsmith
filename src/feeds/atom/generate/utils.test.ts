@@ -616,6 +616,35 @@ describe('generateGenerator', () => {
 })
 
 describe('generateSource', () => {
+  it('should generate app:collection', () => {
+    const value = {
+      id: 'https://example.com/source',
+      app: {
+        collections: [{ href: 'https://example.com/edit/', title: { value: 'Blog Entries' } }],
+      },
+    }
+    const expected = {
+      id: 'https://example.com/source',
+      'app:collection': [
+        { '@href': 'https://example.com/edit/', title: { '#text': 'Blog Entries' } },
+      ],
+    }
+
+    expect(generateSource(value)).toEqual(expected)
+  })
+
+  it('should not generate app:collection when Atom is a namespace', () => {
+    const value = {
+      id: 'https://example.com/source',
+      app: { collections: [{ href: 'https://example.com/edit/' }] },
+    }
+    const expected = {
+      'atom:id': 'https://example.com/source',
+    }
+
+    expect(generateSource(value, { prefix: 'atom:', asNamespace: true })).toEqual(expected)
+  })
+
   it('should generate valid source object with all properties', () => {
     const date = new Date('2023-03-15T12:00:00Z')
     const value = {
@@ -2115,6 +2144,55 @@ describe('generateFeed', () => {
             'app:control': {
               'app:draft': 'yes',
             },
+          },
+        ],
+      },
+    }
+
+    expect(generateFeed(value)).toEqual(expected)
+  })
+
+  it('should generate Atom feed with app collection', () => {
+    const value = {
+      id: 'http://example.com/blog',
+      title: { value: 'My Blog' },
+      updated: new Date('2024-03-15T16:00:00Z'),
+      app: {
+        collections: [
+          {
+            href: 'http://example.com/blog/edit/',
+            title: { value: 'Blog Entries' },
+            accepts: ['application/atom+xml;type=entry'],
+            categories: [
+              {
+                fixed: true,
+                scheme: 'http://example.com/cats',
+                categories: [{ term: 'news' }],
+              },
+            ],
+          },
+        ],
+      },
+    }
+    const expected = {
+      feed: {
+        '@xmlns': 'http://www.w3.org/2005/Atom',
+        '@xmlns:app': 'http://www.w3.org/2007/app',
+        id: 'http://example.com/blog',
+        title: { '#text': 'My Blog' },
+        updated: '2024-03-15T16:00:00.000Z',
+        'app:collection': [
+          {
+            '@href': 'http://example.com/blog/edit/',
+            title: { '#text': 'Blog Entries' },
+            'app:accept': ['application/atom+xml;type=entry'],
+            'app:categories': [
+              {
+                '@fixed': 'yes',
+                '@scheme': 'http://example.com/cats',
+                category: [{ '@term': 'news' }],
+              },
+            ],
           },
         ],
       },

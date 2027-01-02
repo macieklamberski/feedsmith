@@ -221,6 +221,35 @@ describe('parse', () => {
     expect(parse(value)).toEqual(expected)
   })
 
+  it('should parse app:collection when the Atom prefix is not declared', () => {
+    const value = `
+      <?xml version="1.0" encoding="utf-8"?>
+      <atom:feed xmlns:app="http://www.w3.org/2007/app">
+        <atom:title>Example Feed</atom:title>
+        <app:collection href="https://example.com/posts">
+          <atom:title>Posts</atom:title>
+          <app:categories>
+            <atom:category term="news"/>
+          </app:categories>
+        </app:collection>
+      </atom:feed>
+    `
+    const expected = {
+      title: { value: 'Example Feed' },
+      app: {
+        collections: [
+          {
+            href: 'https://example.com/posts',
+            title: { value: 'Posts' },
+            categories: [{ categories: [{ term: 'news' }] }],
+          },
+        ],
+      },
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   it('should parse an xhtml title in a fully prefixed Atom feed', () => {
     const value = `
       <?xml version="1.0" encoding="utf-8"?>

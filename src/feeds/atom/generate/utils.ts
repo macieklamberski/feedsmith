@@ -14,7 +14,10 @@ import {
   trimArray,
 } from '../../../common/utils.js'
 import { generateFeed as generateAdminFeed } from '../../../namespaces/admin/generate/utils.js'
-import { generateEntry as generateAppEntry } from '../../../namespaces/app/generate/utils.js'
+import {
+  generateEntry as generateAppEntry,
+  generateFeed as generateAppFeed,
+} from '../../../namespaces/app/generate/utils.js'
 import {
   generateAuthor as generateArxivAuthor,
   generateEntry as generateArxivEntry,
@@ -268,6 +271,7 @@ export const generateSource: GenerateUtil<AtomFeed.Source<DateLike>> = (source, 
     [key('subtitle')]: generateText(source.subtitle),
     [key('title')]: generateText(source.title),
     [key('updated')]: generateRfc3339Date(source.updated),
+    ...(options?.asNamespace ? undefined : generateAppFeed(source.app)),
   }
 
   return trimObject(value)
@@ -389,6 +393,7 @@ export const generateFeed: GenerateUtil<AtomFeed.Feed<DateLike>> = (feed, option
     ...generatePrismItemOrFeed(feed.prism),
     ...generateCc(feed.cc),
     ...generateCreativeCommonsItemOrFeed(feed.creativeCommons),
+    ...generateAppFeed(feed.app),
     ...generateAdminFeed(feed.admin),
     ...generatePingbackFeed(feed.pingback),
     ...generateYtFeed(feed.yt),
