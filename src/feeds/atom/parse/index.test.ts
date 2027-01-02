@@ -240,6 +240,199 @@ describe('parse', () => {
     expect(parse(value)).toEqual(expected)
   })
 
+  it('should parse xhtml text constructs inside at:deleted-entry', () => {
+    const value = `
+      <?xml version="1.0" encoding="utf-8"?>
+      <feed xmlns="http://www.w3.org/2005/Atom" xmlns:at="http://purl.org/atompub/tombstones/1.0">
+        <id>example-feed</id>
+        <at:deleted-entry ref="tag:example.org,2005:/entries/2" when="2005-11-29T12:11:12Z">
+          <at:comment type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml"><p>Removed <b>spam</b></p></div></at:comment>
+          <source>
+            <id>tag:example.org,2005:/feed</id>
+            <title type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml">Source <em>feed</em></div></title>
+          </source>
+        </at:deleted-entry>
+      </feed>
+    `
+    const expected = {
+      id: 'example-feed',
+      at: {
+        deletedEntries: [
+          {
+            ref: 'tag:example.org,2005:/entries/2',
+            when: '2005-11-29T12:11:12Z',
+            comment: {
+              value: '<p>Removed <b>spam</b></p>',
+              type: 'xhtml',
+            },
+            source: {
+              id: 'tag:example.org,2005:/feed',
+              title: {
+                value: 'Source <em>feed</em>',
+                type: 'xhtml',
+              },
+            },
+          },
+        ],
+      },
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
+  it('should parse a feed holding only a tombstone', () => {
+    const value = `
+      <feed xmlns:at="http://purl.org/atompub/tombstones/1.0" xmlns="http://www.w3.org/2005/Atom">
+        <at:deleted-entry ref="yt:video:VIDEO_ID" when="2024-09-09T22:34:19.642702+00:00">
+          <link href="https://www.youtube.com/watch?v=VIDEO_ID" />
+          <at:by>
+            <name>Channel title</name>
+            <uri>https://www.youtube.com/channel/CHANNEL_ID</uri>
+          </at:by>
+        </at:deleted-entry>
+      </feed>
+    `
+    const expected = {
+      at: {
+        deletedEntries: [
+          {
+            ref: 'yt:video:VIDEO_ID',
+            when: '2024-09-09T22:34:19.642702+00:00',
+            by: {
+              name: 'Channel title',
+              uri: 'https://www.youtube.com/channel/CHANNEL_ID',
+            },
+            links: [{ href: 'https://www.youtube.com/watch?v=VIDEO_ID' }],
+          },
+        ],
+      },
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
+  it('should keep markup in the person names of at:deleted-entry', () => {
+    const value = `
+      <feed xmlns="http://www.w3.org/2005/Atom" xmlns:at="http://purl.org/atompub/tombstones/1.0">
+        <id>example-feed</id>
+        <at:deleted-entry ref="tag:example.org,2005:/entries/2">
+          <at:by><name>John <b>Doe</b></name></at:by>
+          <source>
+            <author><name>Jane <b>Doe</b></name></author>
+          </source>
+        </at:deleted-entry>
+      </feed>
+    `
+    const expected = {
+      id: 'example-feed',
+      at: {
+        deletedEntries: [
+          {
+            ref: 'tag:example.org,2005:/entries/2',
+            by: { name: 'John <b>Doe</b>' },
+            source: { authors: [{ name: 'Jane <b>Doe</b>' }] },
+          },
+        ],
+      },
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
+  it('should parse prefixed Atom children inside at:deleted-entry', () => {
+    const value = `
+      <atom:feed xmlns:atom="http://www.w3.org/2005/Atom" xmlns:at="http://purl.org/atompub/tombstones/1.0">
+        <atom:id>example-feed</atom:id>
+        <at:deleted-entry ref="tag:example.org,2005:/entries/2">
+          <at:by><atom:name>John Doe</atom:name></at:by>
+          <atom:link href="https://example.com/entries/2" />
+          <atom:source><atom:id>tag:example.org,2005:/feed</atom:id></atom:source>
+        </at:deleted-entry>
+      </atom:feed>
+    `
+    const expected = {
+      id: 'example-feed',
+      at: {
+        deletedEntries: [
+          {
+            ref: 'tag:example.org,2005:/entries/2',
+            by: { name: 'John Doe' },
+            links: [{ href: 'https://example.com/entries/2' }],
+            source: { id: 'tag:example.org,2005:/feed' },
+          },
+        ],
+      },
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
+  it('should throw MalformedError for an unclosed link inside at:deleted-entry', () => {
+    const value = `
+      <feed xmlns="http://www.w3.org/2005/Atom" xmlns:at="http://purl.org/atompub/tombstones/1.0">
+        <id>https://example.com/</id>
+        <at:deleted-entry ref="tag:example.org,2005:/entries/2">
+          <link href="https://example.com/2">
+        </at:deleted-entry>
+        <entry><id>https://example.com/1</id></entry>
+      </feed>
+    `
+    const throwing = () => parse(value)
+
+    expect(throwing).toThrowError(MalformedError)
+  })
+
+  it('should keep markup in the person names of at:deleted-entry with an undeclared prefix', () => {
+    const value = `
+      <atom:feed xmlns:at="http://purl.org/atompub/tombstones/1.0">
+        <atom:id>https://example.com/</atom:id>
+        <at:deleted-entry ref="tag:example.org,2005:/entries/2">
+          <at:by>
+            <atom:name>John <b>Doe</b></atom:name>
+          </at:by>
+        </at:deleted-entry>
+      </atom:feed>
+    `
+    const expected: AtomFeed.Feed<string> = {
+      id: 'https://example.com/',
+      at: {
+        deletedEntries: [
+          { ref: 'tag:example.org,2005:/entries/2', by: { name: 'John <b>Doe</b>' } },
+        ],
+      },
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
+  it('should parse Atom children with an undeclared prefix inside at:deleted-entry', () => {
+    const value = `
+      <atom:feed xmlns:at="http://purl.org/atompub/tombstones/1.0">
+        <atom:id>example-feed</atom:id>
+        <at:deleted-entry ref="tag:example.org,2005:/entries/2">
+          <at:by><atom:name>John Doe</atom:name></at:by>
+          <atom:link href="https://example.com/entries/2" />
+          <atom:source><atom:id>tag:example.org,2005:/feed</atom:id></atom:source>
+        </at:deleted-entry>
+      </atom:feed>
+    `
+    const expected = {
+      id: 'example-feed',
+      at: {
+        deletedEntries: [
+          {
+            ref: 'tag:example.org,2005:/entries/2',
+            by: { name: 'John Doe' },
+            links: [{ href: 'https://example.com/entries/2' }],
+            source: { id: 'tag:example.org,2005:/feed' },
+          },
+        ],
+      },
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   it('should parse entry with a length element', () => {
     const value = `
       <?xml version="1.0" encoding="UTF-8"?>

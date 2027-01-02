@@ -17,6 +17,7 @@ import {
   stopNodes as arxivStopNodes,
   uris as arxivUris,
 } from '../namespaces/arxiv/common/config.js'
+import { stopNodes as atStopNodes, uris as atUris } from '../namespaces/at/common/config.js'
 import { stopNodes as atomStopNodes, uris as atomUris } from '../namespaces/atom/common/config.js'
 import {
   stopNodes as blogchannelStopNodes,
@@ -157,6 +158,7 @@ export const namespaceUris = {
   thr: thrUris,
   annotate: annotateUris,
   app: appUris,
+  at: atUris,
   wfw: wfwUris,
   admin: adminUris,
   pingback: pingbackUris,
@@ -189,6 +191,7 @@ export const namespaceStopNodes = [
   ...annotateStopNodes,
   ...appStopNodes,
   ...arxivStopNodes,
+  ...atStopNodes,
   ...atomStopNodes,
   ...blogchannelStopNodes,
   ...ccStopNodes,
