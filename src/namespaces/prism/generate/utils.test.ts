@@ -77,6 +77,19 @@ describe('generatePlatformString', () => {
 })
 
 describe('generatePlatformDate', () => {
+  it('should keep a date given without a time', () => {
+    const value = {
+      value: '2023-05',
+      platform: 'web',
+    }
+    const expected = {
+      '#text': '2023-05',
+      '@platform': 'web',
+    }
+
+    expect(generatePlatformDate(value)).toEqual(expected)
+  })
+
   it('should generate date with platform attribute', () => {
     const value = {
       value: new Date('2023-03-15T00:00:00Z'),
@@ -141,6 +154,13 @@ describe('generateRating', () => {
 })
 
 describe('generateItemOrFeed', () => {
+  it('should keep a date given without a time', () => {
+    const value = { coverDate: '2023-05' }
+    const expected = { 'prism:coverDate': '2023-05' }
+
+    expect(generateItemOrFeed(value)).toEqual(expected)
+  })
+
   it('should generate feed with core properties', () => {
     const value = {
       publicationName: 'Journal of Examples',

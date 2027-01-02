@@ -198,7 +198,7 @@ const feed: RssFeed.Feed<Date> = {
 const xml = generateRssFeed(feed)
 ```
 
-## The TDate Parameter {#tdate}
+## The `TDate` Parameter {#tdate}
 
 The `TDate` generic parameter indicates how dates are represented in the typed objects. This differentiation is needed as Feedsmith intentionally does not parse dates (see [Handling Dates](/parsing/dates)).
 
@@ -220,7 +220,7 @@ const generated: RssFeed.Feed<Date> = {
 }
 ```
 
-## The TStrict Parameter {#tstrict}
+## The `TStrict` Parameter {#tstrict}
 
 The `TStrict` generic parameter controls whether specification-required fields are enforced at compile time. When you pass `{ strict: true }` to generate functions, TypeScript uses the strict variant of the type, making required fields mandatory.
 

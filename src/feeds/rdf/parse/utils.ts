@@ -10,6 +10,7 @@ import {
   trimArray,
 } from '../../../common/utils.js'
 import { retrieveFeed as retrieveAdminFeed } from '../../../namespaces/admin/parse/utils.js'
+import { retrieveItem as retrieveAnnotateItem } from '../../../namespaces/annotate/parse/utils.js'
 import {
   retrieveEntry as retrieveAtomEntry,
   retrieveFeed as retrieveAtomFeed,
@@ -79,10 +80,14 @@ export const parseImage: ParseUtilPartial<RdfFeed.Image<DateAny>> = (value, opti
   return trimObject(image)
 }
 
+// Some generators write the whole image inside the channel, as RSS 2.0 does.
 export const retrieveImage: ParseUtilPartial<RdfFeed.Image<DateAny>> = (value, options) => {
+  const channel = parseSingular(value?.channel)
+
   return (
     parseImage(findByTocReference(value, 'image'), options) ??
-    parseSingularOf(value?.image, (value) => parseImage(value, options))
+    parseSingularOf(value?.image, (value) => parseImage(value, options)) ??
+    parseSingularOf(channel?.image, (value) => parseImage(value, options))
   )
 }
 
@@ -104,10 +109,14 @@ export const parseTextInput: ParseUtilPartial<RdfFeed.TextInput<DateAny>> = (val
   return trimObject(textInput)
 }
 
+// Read inside the channel too, as the image is.
 export const retrieveTextInput: ParseUtilPartial<RdfFeed.TextInput<DateAny>> = (value, options) => {
+  const channel = parseSingular(value?.channel)
+
   return (
     parseTextInput(findByTocReference(value, 'textinput'), options) ??
-    parseSingularOf(value?.textinput, (value) => parseTextInput(value, options))
+    parseSingularOf(value?.textinput, (value) => parseTextInput(value, options)) ??
+    parseSingularOf(channel?.textinput, (value) => parseTextInput(value, options))
   )
 }
 
@@ -131,6 +140,7 @@ export const parseItem: ParseUtilPartial<RdfFeed.Item<DateAny>> = (value, option
     feedburner: namespaces.has('feedburner') ? retrieveFeedBurnerItem(value) : undefined,
     prism: namespaces.has('prism') ? retrievePrismItemOrFeed(value, options) : undefined,
     cc: namespaces.has('cc') ? retrieveCc(value) : undefined,
+    annotate: namespaces.has('annotate') ? retrieveAnnotateItem(value) : undefined,
     wfw: namespaces.has('wfw') ? retrieveWfwItem(value) : undefined,
     pingback: namespaces.has('pingback') ? retrievePingbackItem(value) : undefined,
     trackback: namespaces.has('trackback') ? retrieveTrackbackItem(value) : undefined,
@@ -153,15 +163,33 @@ export const retrieveItems: ParseUtilPartial<Array<RdfFeed.Item<DateAny>>> = (va
   const tocItems = parseSingular(channel?.items)
   const tocLis = parseArrayOf(tocItems?.seq, (seq) => seq?.li)?.flat()
   const itemUris = parseArrayOf(tocLis, (li) => parseString(li?.['@resource']), options?.maxItems)
-  // Some generators give several items the same rdf:about.
-  const unclaimedElements = parseArrayOf(itemElements, (element) => element) ?? []
   const tocElements: Array<unknown> = []
 
-  for (const uri of itemUris ?? []) {
-    const index = unclaimedElements.findIndex((element) => parseString(element?.['@about']) === uri)
+  if (itemUris?.length) {
+    // Some generators give several items the same rdf:about.
+    const elementsByUri = new Map<unknown, Array<unknown>>()
 
-    if (index !== -1) {
-      tocElements.push(...unclaimedElements.splice(index, 1))
+    for (const element of parseArrayOf(itemElements, (element) => element) ?? []) {
+      const uri = parseString(element?.['@about'])
+      const elements = elementsByUri.get(uri)
+
+      if (elements) {
+        elements.push(element)
+      } else {
+        elementsByUri.set(uri, [element])
+      }
+    }
+
+    for (const elements of elementsByUri.values()) {
+      elements.reverse()
+    }
+
+    for (const uri of itemUris) {
+      const element = elementsByUri.get(uri)?.pop()
+
+      if (element) {
+        tocElements.push(element)
+      }
     }
   }
 
