@@ -1473,6 +1473,96 @@ describe('parse', () => {
     expect(parse(value)).toEqual(expected)
   })
 
+  it('should parse RDF with content namespace items without rdf bag', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <rdf:RDF
+        xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+        xmlns="http://purl.org/rss/1.0/"
+        xmlns:content="http://purl.org/rss/1.0/modules/content/"
+      >
+        <channel rdf:about="http://example.com">
+          <title>Feed with Content namespace</title>
+        </channel>
+        <item rdf:about="http://example.com/item1">
+          <title>First item</title>
+          <content:items>
+            <content:item>
+              <content:format rdf:resource="http://www.w3.org/TR/html4/" />
+              <rdf:value><![CDATA[<em>This is very cool.</em>]]></rdf:value>
+            </content:item>
+          </content:items>
+        </item>
+      </rdf:RDF>
+    `
+    const expected = {
+      title: 'Feed with Content namespace',
+      rdf: { about: 'http://example.com' },
+      items: [
+        {
+          title: 'First item',
+          content: {
+            items: [
+              {
+                format: 'http://www.w3.org/TR/html4/',
+                value: '<em>This is very cool.</em>',
+              },
+            ],
+          },
+          rdf: { about: 'http://example.com/item1' },
+        },
+      ],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
+  it('should parse RDF with content namespace elements placed directly in the item', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <rdf:RDF
+        xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+        xmlns="http://purl.org/rss/1.0/"
+        xmlns:content="http://purl.org/rss/1.0/modules/content/"
+      >
+        <channel rdf:about="http://example.com">
+          <title>Feed with Content namespace</title>
+        </channel>
+        <item rdf:about="http://example.com/item1">
+          <title>First item</title>
+          <content:format>hashtags</content:format>
+          <content:encoding><![CDATA[<code>&lt;T&gt;</code>]]></content:encoding>
+          <content:item>
+            <content:format rdf:resource="http://www.w3.org/TR/html4/" />
+            <rdf:value><![CDATA[<em>This is very cool.</em>]]></rdf:value>
+          </content:item>
+        </item>
+      </rdf:RDF>
+    `
+    const expected = {
+      title: 'Feed with Content namespace',
+      rdf: { about: 'http://example.com' },
+      items: [
+        {
+          title: 'First item',
+          content: {
+            format: 'hashtags',
+            encoding: '<code>&lt;T&gt;</code>',
+            items: [
+              {
+                format: 'http://www.w3.org/TR/html4/',
+                value: '<em>This is very cool.</em>',
+              },
+            ],
+          },
+          rdf: { about: 'http://example.com/item1' },
+        },
+      ],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   it('should parse RDF with slash namespace', () => {
     const value = `
       <?xml version="1.0" encoding="UTF-8"?>

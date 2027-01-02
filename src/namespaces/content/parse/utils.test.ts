@@ -361,6 +361,35 @@ describe('retrieveItem', () => {
     expect(retrieveItem(value)).toEqual(expected)
   })
 
+  it('should parse format and encoding placed beside encoded content', () => {
+    const value = {
+      'content:encoded': '<p>This is encoded content</p>',
+      'content:format': { '@rdf:resource': 'http://www.w3.org/1999/xhtml' },
+      'content:encoding': { '@rdf:resource': 'http://www.w3.org/TR/REC-xml#dt-wellformed' },
+    }
+    const expected: ContentNs.Item = {
+      encoded: '<p>This is encoded content</p>',
+      format: 'http://www.w3.org/1999/xhtml',
+      encoding: 'http://www.w3.org/TR/REC-xml#dt-wellformed',
+    }
+
+    expect(retrieveItem(value)).toEqual(expected)
+  })
+
+  it('should parse content items placed directly in the item', () => {
+    const value = {
+      'content:item': [
+        { 'content:format': { '@rdf:resource': 'http://www.w3.org/TR/html4/' } },
+        { 'content:format': { '@rdf:resource': 'http://www.w3.org/2000/svg' } },
+      ],
+    }
+    const expected: ContentNs.Item = {
+      items: [{ format: 'http://www.w3.org/TR/html4/' }, { format: 'http://www.w3.org/2000/svg' }],
+    }
+
+    expect(retrieveItem(value)).toEqual(expected)
+  })
+
   it('should parse complete item object with encoded content (with #text)', () => {
     const value = {
       'content:encoded': { '#text': '<p>This is encoded content</p>' },

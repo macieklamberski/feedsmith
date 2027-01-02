@@ -35,10 +35,11 @@ export const parseContentItem: ParseUtilPartial<ContentNs.ContentItem> = (value)
 
 export const parseItems: ParseUtilPartial<Array<ContentNs.ContentItem>> = (value) => {
   const bag = parseSingular(value?.bag ?? value?.['rdf:bag'])
-
-  return parseArrayOf(bag?.li ?? bag?.['rdf:li'], (value) => {
+  const items = parseArrayOf(bag?.li ?? bag?.['rdf:li'], (value) => {
     return parseSingularOf(value?.['content:item'], parseContentItem)
   })
+
+  return items ?? parseArrayOf(value?.['content:item'], parseContentItem)
 }
 
 export const retrieveFeed: ParseUtilPartial<ContentNs.Feed> = (value) => {
@@ -58,9 +59,12 @@ export const retrieveItem: ParseUtilPartial<ContentNs.Item> = (value) => {
     return
   }
 
+  const contentItem = parseContentItem(value)
   const item = {
     encoded: parseSingularOf(value['content:encoded'], (value) => parseString(retrieveText(value))),
-    ...retrieveFeed(value),
+    format: contentItem?.format,
+    encoding: contentItem?.encoding,
+    items: retrieveFeed(value)?.items ?? parseArrayOf(value['content:item'], parseContentItem),
   }
 
   return trimObject(item)

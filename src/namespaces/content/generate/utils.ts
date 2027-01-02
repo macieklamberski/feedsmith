@@ -46,6 +46,8 @@ export const generateItem: GenerateUtil<ContentNs.Item> = (item) => {
 
   const value = {
     'content:encoded': generateCdataString(item?.encoded),
+    'content:format': generateRdfResource(item.format, generatePlainString),
+    'content:encoding': generateRdfResource(item.encoding, generatePlainString),
     'content:items': generateItems(item.items),
   }
 

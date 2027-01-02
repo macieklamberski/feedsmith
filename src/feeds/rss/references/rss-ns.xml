@@ -617,6 +617,8 @@
 
       <!-- Content Namespace: Item Level Tags -->
       <content:encoded>This is an example of content.</content:encoded>
+      <content:format rdf:resource="http://www.w3.org/1999/xhtml"/>
+      <content:encoding rdf:resource="http://www.w3.org/TR/REC-xml#dt-wellformed"/>
       <content:items>
         <rdf:Bag>
           <rdf:li>

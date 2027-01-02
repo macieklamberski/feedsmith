@@ -14,6 +14,8 @@ export namespace ContentNs {
 
   export type Item<TStrict extends boolean = false> = {
     encoded?: string
+    format?: string
+    encoding?: string
     items?: Array<ContentItem<TStrict>>
   }
 

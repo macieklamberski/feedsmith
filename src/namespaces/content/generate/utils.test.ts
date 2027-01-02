@@ -227,6 +227,21 @@ describe('generateItem', () => {
     expect(generateItem(value)).toEqual(expected)
   })
 
+  it('should generate format and encoding beside encoded content', () => {
+    const value = {
+      encoded: 'Simple text content without HTML',
+      format: 'http://www.w3.org/1999/xhtml',
+      encoding: 'http://www.w3.org/TR/REC-xml#dt-wellformed',
+    }
+    const expected = {
+      'content:encoded': 'Simple text content without HTML',
+      'content:format': { '@rdf:resource': 'http://www.w3.org/1999/xhtml' },
+      'content:encoding': { '@rdf:resource': 'http://www.w3.org/TR/REC-xml#dt-wellformed' },
+    }
+
+    expect(generateItem(value)).toEqual(expected)
+  })
+
   it('should generate content with CDATA for HTML content', () => {
     const value = {
       encoded: '<p>Full HTML content here</p>',

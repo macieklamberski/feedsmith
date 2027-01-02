@@ -4,6 +4,7 @@ export const uris = [
 
 export const stopNodes = [
   '*.content:encoded',
+  '*.content:encoding',
   // RDF feeds read the rdf prefix as the primary namespace, so rdf:value arrives as value there.
   '*.content:item.value',
 ]

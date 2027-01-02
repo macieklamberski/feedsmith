@@ -108,6 +108,8 @@
       },
       "content": {
         "encoded": "This is an example of content.",
+        "format": "http://www.w3.org/1999/xhtml",
+        "encoding": "http://www.w3.org/TR/REC-xml#dt-wellformed",
         "items": [
           {
             "format": "http://www.w3.org/1999/xhtml",
