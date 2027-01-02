@@ -367,6 +367,48 @@ describe('parse', () => {
     expect(parse(value)).toEqual(expected)
   })
 
+  it('should parse the LiveJournal URI its specification declares under another prefix', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <rss version="2.0" xmlns:journal="http://livejournal.org/rss/1.0/">
+        <channel>
+          <title>Journal</title>
+          <item>
+            <title>Journal entry</title>
+            <journal:mood id="12">happy</journal:mood>
+          </item>
+        </channel>
+      </rss>
+    `
+    const expected = {
+      title: 'Journal',
+      items: [{ title: 'Journal entry', lj: { mood: { value: 'happy', id: 12 } } }],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
+  it('should keep markup inside the LiveJournal mood', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <rss version="2.0" xmlns:lj="http://www.livejournal.org/rss/lj/1.0/">
+        <channel>
+          <title>Journal</title>
+          <item>
+            <title>Journal entry</title>
+            <lj:mood>very <b>happy</b> now</lj:mood>
+          </item>
+        </channel>
+      </rss>
+    `
+    const expected = {
+      title: 'Journal',
+      items: [{ title: 'Journal entry', lj: { mood: { value: 'very <b>happy</b> now' } } }],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   describe('namespace normalization integration', () => {
     it('should handle feeds with no namespaces', () => {
       const value = `

@@ -43,6 +43,10 @@ import {
   retrieveFeed as retrieveItunesFeed,
   retrieveItem as retrieveItunesItem,
 } from '../../../namespaces/itunes/parse/utils.js'
+import {
+  retrieveFeed as retrieveLjFeed,
+  retrieveItem as retrieveLjItem,
+} from '../../../namespaces/lj/parse/utils.js'
 import { retrieveItemOrFeed as retrieveMediaItemOrFeed } from '../../../namespaces/media/parse/utils.js'
 import { retrieveFeed as retrieveOpenSearchFeed } from '../../../namespaces/opensearch/parse/utils.js'
 import {
@@ -484,6 +488,7 @@ export const parseItem: ParseUtilPartial<RssFeed.Item<DateAny>> = (value, option
     sourceNs: namespaces.has('source') ? retrieveSourceItem(value) : undefined,
     geo: namespaces.has('geo') ? retrieveGeoItemOrFeed(value) : undefined,
     georss: namespaces.has('georss') ? retrieveGeoRssItemOrFeed(value) : undefined,
+    lj: namespaces.has('lj') ? retrieveLjItem(value) : undefined,
     xml: retrieveXmlItemOrFeed(value),
   }
 
@@ -547,6 +552,7 @@ export const parseFeed: ParseUtilPartial<RssFeed.Feed<DateAny>> = (value, option
     blogChannel: namespaces.has('blogchannel') ? retrieveBlogChannelFeed(channel) : undefined,
     geo: namespaces.has('geo') ? retrieveGeoItemOrFeed(channel) : undefined,
     georss: namespaces.has('georss') ? retrieveGeoRssItemOrFeed(channel) : undefined,
+    lj: namespaces.has('lj') ? retrieveLjFeed(channel) : undefined,
     xml: retrieveXmlItemOrFeed(value),
   }
 
