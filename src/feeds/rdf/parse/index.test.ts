@@ -160,6 +160,28 @@ describe('parse', () => {
       expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
     })
 
+    it('should throw MalformedError for an atom:link that is never closed', () => {
+      const value = `
+        <?xml version="1.0"?>
+        <rdf:RDF
+          xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+          xmlns:atom="http://www.w3.org/2005/Atom"
+          xmlns="http://purl.org/rss/1.0/">
+          <channel>
+            <title>Example</title>
+            <atom:link href="https://example.com/feed" rel="self">
+          </channel>
+          <item>
+            <title>First item</title>
+          </item>
+        </rdf:RDF>
+      `
+      const throwing = () => parse(value)
+
+      expect(throwing).toThrowError(MalformedError)
+      expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
+    })
+
     it('should throw ParseError for valid XML with invalid structure', () => {
       const value = `
         <?xml version="1.0"?>

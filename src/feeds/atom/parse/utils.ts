@@ -1,11 +1,12 @@
 import { XMLParser } from 'fast-xml-parser'
-import { isNonEmptyString, isPlainObject, isString, parseUrl, trimObject } from 'trousse'
+import { isNonEmptyString, isPlainObject, isPresent, isString, parseUrl, trimObject } from 'trousse'
 import type { DateAny, Unreliable } from '../../../common/types.js'
 import {
   detectNamespaces,
   parseArrayOf,
   parseDate,
   parseNumber,
+  parseSingular,
   parseSingularOf,
   parseString,
   parseVerbatimString,
@@ -36,6 +37,7 @@ import {
   retrieveItem as retrieveItunesItem,
 } from '../../../namespaces/itunes/parse/utils.js'
 import { retrieveItemOrFeed as retrieveMediaItemOrFeed } from '../../../namespaces/media/parse/utils.js'
+import { retrieveLink as retrieveOpdsLink } from '../../../namespaces/opds/parse/utils.js'
 import { retrieveFeed as retrieveOpenSearchFeed } from '../../../namespaces/opensearch/parse/utils.js'
 import {
   retrieveFeed as retrievePingbackFeed,
@@ -366,6 +368,7 @@ export const parseLink: ParseUtilPartial<AtomFeed.Link<DateAny>> = (value, optio
     title: parseString(value['@title']),
     length: parseNumber(value['@length']),
     thr: namespaces.has('thr') ? retrieveThrLink(value, options) : undefined,
+    opds: namespaces.has('opds') ? retrieveOpdsLink(value, options) : undefined,
   }
 
   return trimObject(link)
@@ -614,6 +617,22 @@ export const parseFeed: ParseUtilPartial<AtomFeed.Feed<DateAny>> = (value, optio
   }
 
   return trimObject(feed)
+}
+
+const holdsEntry = (value: Unreliable): boolean => {
+  return parseArrayOf(value, (value) => value)?.some((value) => isPresent(value?.entry)) ?? false
+}
+
+// An entry stands in the feed only. Inside another entry or a link, it would be lost silently.
+export const hasNestedEntry = (value: Unreliable): boolean => {
+  const feed = parseSingular(value?.feed)
+  const entries = parseArrayOf(feed?.entry, (entry) => entry) ?? []
+
+  return (
+    holdsEntry(feed?.link) ||
+    holdsEntry(entries) ||
+    entries.some((entry) => holdsEntry(entry?.link) || holdsEntry(entry?.source?.link))
+  )
 }
 
 export const retrieveFeed: ParseUtilPartial<AtomFeed.Feed<DateAny>> = (value, options) => {

@@ -326,6 +326,337 @@ describe('parse', () => {
       expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
     })
 
+    it('should throw MalformedError for a feed link that is never closed', () => {
+      const value = `
+        <?xml version="1.0"?>
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <title>Example</title>
+          <link href="https://example.com/feed" rel="self">
+          <entry>
+            <title>First entry</title>
+          </entry>
+        </feed>
+      `
+      const throwing = () => parse(value)
+
+      expect(throwing).toThrowError(MalformedError)
+      expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
+    })
+
+    it('should throw MalformedError for an entry link that is never closed', () => {
+      const value = `
+        <?xml version="1.0"?>
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <title>Example</title>
+          <entry>
+            <link href="https://example.com/first">
+            <title>First entry</title>
+          </entry>
+          <entry>
+            <title>Second entry</title>
+          </entry>
+        </feed>
+      `
+      const throwing = () => parse(value)
+
+      expect(throwing).toThrowError(MalformedError)
+      expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
+    })
+
+    it('should throw MalformedError for an unclosed link at the end of an entry', () => {
+      const value = `
+        <?xml version="1.0"?>
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <title>Example</title>
+          <entry>
+            <title>First entry</title>
+            <link href="https://example.com/first">
+          </entry>
+          <entry>
+            <title>Second entry</title>
+          </entry>
+        </feed>
+      `
+      const throwing = () => parse(value)
+
+      expect(throwing).toThrowError(MalformedError)
+      expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
+    })
+
+    it('should throw MalformedError for several feed links that are never closed', () => {
+      const value = `
+        <?xml version="1.0"?>
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <title>Example</title>
+          <link href="https://example.com/feed" rel="self">
+          <link href="https://example.com/" rel="alternate">
+          <link href="https://example.com/hub" rel="hub">
+          <entry>
+            <title>First entry</title>
+          </entry>
+        </feed>
+      `
+      const throwing = () => parse(value)
+
+      expect(throwing).toThrowError(MalformedError)
+      expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
+    })
+
+    it('should throw MalformedError for unclosed entry links after a closed one', () => {
+      const value = `
+        <?xml version="1.0"?>
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <title>Example</title>
+          <entry>
+            <link href="https://example.com/first" />
+            <link href="https://example.com/first.jpg" rel="enclosure">
+            <link href="https://example.com/first/comments" rel="replies">
+            <title>First entry</title>
+          </entry>
+          <entry>
+            <title>Second entry</title>
+          </entry>
+        </feed>
+      `
+      const throwing = () => parse(value)
+
+      expect(throwing).toThrowError(MalformedError)
+      expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
+    })
+
+    it('should throw MalformedError for an unclosed link followed by other unclosed elements', () => {
+      const value = `
+        <?xml version="1.0"?>
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <title>Example</title>
+          <entry>
+            <title>First entry</title>
+            <link href="https://example.com/first">
+            <content type="html">one<br>two<br>three</content>
+          </entry>
+          <entry>
+            <title>Second entry</title>
+          </entry>
+          <entry>
+            <title>Third entry</title>
+          </entry>
+        </feed>
+      `
+      const throwing = () => parse(value)
+
+      expect(throwing).toThrowError(MalformedError)
+      expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
+    })
+
+    it('should throw MalformedError for a closed link that holds an entry', () => {
+      const value = `
+        <?xml version="1.0" encoding="UTF-8"?>
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <title>Example feed</title>
+          <link rel="self" href="https://example.com/feed">
+            <entry>
+              <title>First entry</title>
+            </entry>
+          </link>
+        </feed>
+      `
+      const throwing = () => parse(value)
+
+      expect(throwing).toThrowError(MalformedError)
+    })
+
+    it('should throw MalformedError for unclosed links inside an inline entry', () => {
+      const value = `
+        <?xml version="1.0" encoding="UTF-8"?>
+        <feed xmlns="http://www.w3.org/2005/Atom" xmlns:m="http://purl.org/atom/ext/">
+          <title>Example feed</title>
+          <entry>
+            <title>First entry</title>
+            <link href="https://example.com/1"><m:inline><entry><link href="https://example.com/2"><link href="https://example.com/3"></entry></m:inline></link>
+          </entry>
+          <entry>
+            <title>Second entry</title>
+          </entry>
+        </feed>
+      `
+      const throwing = () => parse(value)
+
+      expect(throwing).toThrowError(MalformedError)
+    })
+
+    it('should throw MalformedError for an unclosed link in a feed with no entries', () => {
+      const value = `
+        <?xml version="1.0" encoding="UTF-8"?>
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <title>Example feed</title>
+          <link rel="self" href="https://example.com/feed">
+          <id>https://example.com/feed</id>
+        </feed>
+      `
+      const throwing = () => parse(value)
+
+      expect(throwing).toThrowError(MalformedError)
+    })
+
+    it('should parse a feed whose link holds an inline entry in a default namespace', () => {
+      const value = `
+        <?xml version="1.0" encoding="UTF-8"?>
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <title>Example feed</title>
+          <entry>
+            <title>First entry</title>
+            <link href="https://example.com/1"><inline xmlns="http://purl.org/atom/ext/"><entry><title>Inline entry</title></entry></inline></link>
+          </entry>
+          <entry>
+            <title>Second entry</title>
+          </entry>
+        </feed>
+      `
+      const expected: AtomFeed.Feed<string> = {
+        title: { value: 'Example feed' },
+        entries: [
+          { title: { value: 'First entry' }, links: [{ href: 'https://example.com/1' }] },
+          { title: { value: 'Second entry' } },
+        ],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should keep the entries after a link with an unclosed tag in its text', () => {
+      const value = `
+        <?xml version="1.0" encoding="UTF-8"?>
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <title>Example feed</title>
+          <entry>
+            <title>First entry</title>
+            <link href="https://example.com/1">Read more<br></link>
+          </entry>
+          <entry>
+            <title>Second entry</title>
+          </entry>
+        </feed>
+      `
+      const expected: AtomFeed.Feed<string> = {
+        title: { value: 'Example feed' },
+        entries: [
+          { title: { value: 'First entry' }, links: [{ href: 'https://example.com/1' }] },
+          { title: { value: 'Second entry' } },
+        ],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should keep the entries after a link with an unclosed OPDS price', () => {
+      const value = `
+        <?xml version="1.0" encoding="UTF-8"?>
+        <feed xmlns="http://www.w3.org/2005/Atom" xmlns:opds="http://opds-spec.org/2010/catalog">
+          <title>Example feed</title>
+          <entry>
+            <title>First entry</title>
+            <link href="https://example.com/1"><opds:price currencycode="USD">1.50</link>
+          </entry>
+          <entry>
+            <title>Second entry</title>
+          </entry>
+        </feed>
+      `
+      const expected: AtomFeed.Feed<string> = {
+        title: { value: 'Example feed' },
+        entries: [
+          { title: { value: 'First entry' }, links: [{ href: 'https://example.com/1' }] },
+          { title: { value: 'Second entry' } },
+        ],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should parse a feed whose link holds an inline entry', () => {
+      const value = `
+        <?xml version="1.0"?>
+        <feed xmlns="http://www.w3.org/2005/Atom" xmlns:m="http://docs.oasis-open.org/odata/ns/metadata">
+          <title>Example</title>
+          <entry>
+            <title>First entry</title>
+            <link href="Products(0)/Category" rel="http://docs.oasis-open.org/odata/ns/related/Category">
+              <m:inline>
+                <entry>
+                  <title>Inline entry</title>
+                </entry>
+              </m:inline>
+            </link>
+          </entry>
+        </feed>
+      `
+      const expected: AtomFeed.Feed<string> = {
+        title: { value: 'Example' },
+        entries: [
+          {
+            title: { value: 'First entry' },
+            links: [
+              {
+                href: 'Products(0)/Category',
+                rel: 'http://docs.oasis-open.org/odata/ns/related/Category',
+              },
+            ],
+          },
+        ],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
+    it('should throw MalformedError for source links that are never closed', () => {
+      const value = `
+        <?xml version="1.0"?>
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <title>Example</title>
+          <entry>
+            <source>
+              <link href="https://example.org/feed" rel="self">
+              <link href="https://example.org/" rel="alternate">
+            </source>
+            <title>First entry</title>
+          </entry>
+          <entry>
+            <title>Second entry</title>
+          </entry>
+        </feed>
+      `
+      const throwing = () => parse(value)
+
+      expect(throwing).toThrowError(MalformedError)
+      expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
+    })
+
+    it('should accept a closed link that holds Atom elements', () => {
+      const value = `
+        <?xml version="1.0"?>
+        <feed xmlns="http://www.w3.org/2005/Atom">
+          <title>Example</title>
+          <entry>
+            <link href="https://example.com/photo.jpg" rel="enclosure">
+              <rights>Example Agency</rights>
+            </link>
+            <title>First entry</title>
+          </entry>
+        </feed>
+      `
+      const expected = {
+        title: { value: 'Example' },
+        entries: [
+          {
+            links: [{ href: 'https://example.com/photo.jpg', rel: 'enclosure' }],
+            title: { value: 'First entry' },
+          },
+        ],
+      }
+
+      expect(parse(value)).toEqual(expected)
+    })
+
     it('should throw ParseError for valid XML with invalid structure', () => {
       const value = '<feed xmlns="http://www.w3.org/2005/Atom"></feed>'
       const throwing = () => parse(value)
@@ -407,6 +738,74 @@ describe('parse', () => {
           yt: {
             videoId: 'OTYFJaT-Glk',
             channelId: 'UCtNjkMLQQOX251hjGqimx2w',
+          },
+        },
+      ],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
+  it('should parse opds namespace inside a feed link', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <feed xmlns="http://www.w3.org/2005/Atom" xmlns:opds="http://opds-spec.org/2010/catalog">
+        <title>Catalog</title>
+        <id>urn:catalog</id>
+        <link href="https://example.com/subscribe" rel="http://opds-spec.org/acquisition/subscribe">
+          <opds:price currencycode="USD">9.99</opds:price>
+        </link>
+      </feed>
+    `
+    const expected = {
+      title: { value: 'Catalog' },
+      id: 'urn:catalog',
+      links: [
+        {
+          href: 'https://example.com/subscribe',
+          rel: 'http://opds-spec.org/acquisition/subscribe',
+          opds: { prices: [{ value: 9.99, currencyCode: 'USD' }] },
+        },
+      ],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
+  it('should parse opds namespace inside an entry source link', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <feed xmlns="http://www.w3.org/2005/Atom" xmlns:opds="http://opds-spec.org/2010/catalog">
+        <title>Catalog</title>
+        <id>urn:catalog</id>
+        <entry>
+          <id>urn:book</id>
+          <title>Book</title>
+          <source>
+            <id>urn:source</id>
+            <link href="https://example.com/book.epub" rel="http://opds-spec.org/acquisition/buy">
+              <opds:price currencycode="USD">9.99</opds:price>
+            </link>
+          </source>
+        </entry>
+      </feed>
+    `
+    const expected = {
+      title: { value: 'Catalog' },
+      id: 'urn:catalog',
+      entries: [
+        {
+          id: 'urn:book',
+          title: { value: 'Book' },
+          source: {
+            id: 'urn:source',
+            links: [
+              {
+                href: 'https://example.com/book.epub',
+                rel: 'http://opds-spec.org/acquisition/buy',
+                opds: { prices: [{ value: 9.99, currencyCode: 'USD' }] },
+              },
+            ],
           },
         },
       ],
