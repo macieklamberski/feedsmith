@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'bun:test'
 import { detect } from './index.js'
 
+const postFields = ['id', 'url', 'content_html', 'content_text']
+
 describe('detect', () => {
   it('should detect valid JSON Feed with version 1.1', () => {
     const jsonFeed = {
@@ -45,28 +47,95 @@ describe('detect', () => {
     expect(detect(jsonFeed)).toBe(true)
   })
 
-  it('should detect JSON Feed without version but with feed_url', () => {
-    const jsonFeed = {
+  it.each(postFields)('should detect JSON Feed without version whose item has %s', (field) => {
+    const value = {
       title: 'Example Feed',
-      feed_url: 'https://example.org/feed.json',
-      description: 'An example feed',
+      items: [{ [field]: 'https://example.org/1' }],
     }
 
-    expect(detect(jsonFeed)).toBe(true)
+    expect(detect(value)).toBe(true)
   })
 
-  it('should detect JSON Feed with authors property', () => {
-    const jsonFeed = {
+  it('should detect JSON Feed without version whose item has a numeric id', () => {
+    const value = {
       title: 'Example Feed',
-      authors: [
-        {
-          name: 'John Doe',
-          url: 'https://johndoe.example/',
-        },
-      ],
+      items: [{ id: 1 }],
     }
 
-    expect(detect(jsonFeed)).toBe(true)
+    expect(detect(value)).toBe(true)
+  })
+
+  it('should detect JSON Feed without version whose item keys are in another case', () => {
+    const value = {
+      title: 'Example Feed',
+      items: [{ ID: '1' }],
+    }
+
+    expect(detect(value)).toBe(true)
+  })
+
+  it('should detect JSON Feed without version when only a later item looks like a post', () => {
+    const value = {
+      title: 'Example Feed',
+      items: [null, { title: 'Untitled' }, { id: '2' }],
+    }
+
+    expect(detect(value)).toBe(true)
+  })
+
+  it('should return false without version when no item looks like a post', () => {
+    const value = {
+      title: 'Shop',
+      items: [{ sku: 1 }],
+    }
+
+    expect(detect(value)).toBe(false)
+  })
+
+  it('should return false without version when items have only a title and a link', () => {
+    const value = {
+      title: 'Example Feed',
+      items: [{ title: 'Post', link: 'https://example.org/1' }],
+    }
+
+    expect(detect(value)).toBe(false)
+  })
+
+  it('should return false without version when the item fields are empty', () => {
+    const value = {
+      title: 'Shop',
+      items: [{ id: '', url: null }],
+    }
+
+    expect(detect(value)).toBe(false)
+  })
+
+  it('should detect JSON Feed without version when the list of items is empty', () => {
+    const value = {
+      title: 'Example Feed',
+      items: [],
+    }
+
+    expect(detect(value)).toBe(true)
+  })
+
+  it('should return false without version when there are no items', () => {
+    const value = {
+      title: 'Example Feed',
+      home_page_url: 'https://example.org/',
+      feed_url: 'https://example.org/feed.json',
+      authors: [{ name: 'John Doe' }],
+    }
+
+    expect(detect(value)).toBe(false)
+  })
+
+  it('should return false without version when there is no title', () => {
+    const value = {
+      items: [{ id: '1' }],
+    }
+
+    expect(detect(value)).toBe(false)
   })
 
   it('should return false for object with only title', () => {
