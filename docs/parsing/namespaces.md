@@ -90,6 +90,10 @@ All of these variations are automatically recognized and normalized, so you can 
 
 Some feeds declare a namespace with a URI that differs from the official one by more than the variations above, such as an older address or a typo. Feedsmith recognizes many of them. Each namespace lists them as `uris` in its `common/config.ts` file, in the [namespaces folder](https://github.com/macieklamberski/feedsmith/tree/main/src/namespaces). A spelling covered by the tolerance above is not repeated there.
 
+## Misbound Prefixes
+
+Some feeds bind a conventional prefix to the URI of a different namespace. In this case, Feedsmith still reads the `content:encoded` element and the `rdf:resource` attribute under their declared prefixes. Other elements and attributes are still resolved by their namespace URI.
+
 ## Supported Namespaces
 
 For a complete list of supported namespaces and their compatibility with different feed formats, see the [supported formats](/#supported-formats) section.

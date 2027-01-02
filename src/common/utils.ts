@@ -931,7 +931,7 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
       }
     }
 
-    const transformName = (name: string, useDefault: boolean): string => {
+    const transformName = (name: string, useDefault: boolean, isAttribute = false): string => {
       const lowered = name.toLowerCase()
 
       if (!hasRemapping) {
@@ -962,6 +962,15 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
 
       const local = lowered.slice(colonIndex + 1)
 
+      // Some feeds bind these prefixes to another namespace. No other supported namespace defines
+      // these names, so keeping the declared prefix recovers the value.
+      if (
+        (isAttribute && lowered === 'rdf:resource') ||
+        (!isAttribute && lowered === 'content:encoded')
+      ) {
+        return lowered
+      }
+
       return canonical ? `${canonical}:${local}` : local
     }
 
@@ -972,7 +981,7 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
     }
 
     // The parser hands attribute names in with the `@` marker already applied.
-    const transformAttributeName = (name: string) => `@${transformName(name.slice(1), false)}`
+    const transformAttributeName = (name: string) => `@${transformName(name.slice(1), false, true)}`
 
     const attributeValueProcessor = (attrName: string, value: unknown) => {
       recordDeclaration(attrName, value)
@@ -1001,6 +1010,10 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
       const canonical = prefixMap.get(prefix)
 
       if (canonical === undefined || canonical === prefix) {
+        return tagName
+      }
+
+      if (tagName === 'content:encoded') {
         return tagName
       }
 
