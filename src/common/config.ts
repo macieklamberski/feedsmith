@@ -104,6 +104,10 @@ import {
   uris as trackbackUris,
 } from '../namespaces/trackback/common/config.js'
 import { stopNodes as wfwStopNodes, uris as wfwUris } from '../namespaces/wfw/common/config.js'
+import {
+  stopNodes as yandexStopNodes,
+  uris as yandexUris,
+} from '../namespaces/yandex/common/config.js'
 import { stopNodes as ytStopNodes, uris as ytUris } from '../namespaces/yt/common/config.js'
 
 export const parserConfig: X2jOptions = {
@@ -164,6 +168,7 @@ export const namespaceUris = {
   source: sourceUris,
   blogChannel: blogchannelUris,
   yt: ytUris,
+  yandex: yandexUris,
   geo: geoUris,
   georss: georssUris,
   rdf: rdfUris,
@@ -216,5 +221,6 @@ export const namespaceStopNodes = [
   ...thrStopNodes,
   ...trackbackStopNodes,
   ...wfwStopNodes,
+  ...yandexStopNodes,
   ...ytStopNodes,
 ]
