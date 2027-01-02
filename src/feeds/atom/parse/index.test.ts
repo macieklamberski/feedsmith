@@ -240,6 +240,146 @@ describe('parse', () => {
     expect(parse(value)).toEqual(expected)
   })
 
+  it('should keep inline markup raw inside gd text elements', () => {
+    const value = `
+      <?xml version="1.0" encoding="utf-8"?>
+      <feed xmlns="http://www.w3.org/2005/Atom" xmlns:gd="http://schemas.google.com/g/2005">
+        <id>example-feed</id>
+        <entry>
+          <id>example-entry</id>
+          <gd:name>
+            <gd:givenName>AT&amp;T <b>bold</b></gd:givenName>
+          </gd:name>
+          <gd:organization>
+            <gd:orgName>Smith &amp; Sons <span>Ltd</span></gd:orgName>
+          </gd:organization>
+        </entry>
+      </feed>
+    `
+    const expected = {
+      id: 'example-feed',
+      entries: [
+        {
+          id: 'example-entry',
+          gd: {
+            name: { givenName: { value: 'AT&T <b>bold</b>' } },
+            organizations: [{ orgName: { value: 'Smith & Sons <span>Ltd</span>' } }],
+          },
+        },
+      ],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
+  it('should keep child XML of gd extended properties raw', () => {
+    // Constructed specimen: no sampled feed carries child XML in gd:extendedProperty.
+    const value = `
+      <?xml version="1.0" encoding="utf-8"?>
+      <feed xmlns="http://www.w3.org/2005/Atom" xmlns:gd="http://schemas.google.com/g/2005">
+        <id>example-feed</id>
+        <entry>
+          <id>example-entry</id>
+          <gd:extendedProperty name="com.example"><some_xml attr="a &amp; b">AT&amp;T <b>bold</b></some_xml></gd:extendedProperty>
+        </entry>
+      </feed>
+    `
+    const expected = {
+      id: 'example-feed',
+      entries: [
+        {
+          id: 'example-entry',
+          gd: {
+            extendedProperties: [
+              {
+                name: 'com.example',
+                xml: '<some_xml attr="a &amp; b">AT&amp;T <b>bold</b></some_xml>',
+              },
+            ],
+          },
+        },
+      ],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
+  it('should keep the markup of an entry embedded in gd:entryLink', () => {
+    const value = `
+      <?xml version="1.0" encoding="utf-8"?>
+      <feed xmlns="http://www.w3.org/2005/Atom" xmlns:gd="http://schemas.google.com/g/2005">
+        <entry>
+          <gd:where>
+            <gd:entryLink>
+              <entry>
+                <id>https://example.com/places/1</id>
+                <summary>One <i>two</i> three</summary>
+                <content type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml"><p>Hello <b>big</b> world</p></div></content>
+              </entry>
+            </gd:entryLink>
+          </gd:where>
+        </entry>
+      </feed>
+    `
+    const expected = {
+      entries: [
+        {
+          gd: {
+            wheres: [
+              {
+                entryLink: {
+                  entry: {
+                    id: 'https://example.com/places/1',
+                    summary: { value: 'One <i>two</i> three' },
+                    content: { value: '<p>Hello <b>big</b> world</p>', type: 'xhtml' },
+                  },
+                },
+              },
+            ],
+          },
+        },
+      ],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
+  it('should keep the markup of a feed embedded in gd:feedLink', () => {
+    const value = `
+      <?xml version="1.0" encoding="utf-8"?>
+      <feed xmlns="http://www.w3.org/2005/Atom" xmlns:gd="http://schemas.google.com/g/2005">
+        <entry>
+          <gd:feedLink>
+            <feed>
+              <title>Comments on <i>One</i></title>
+              <entry>
+                <summary>One <i>two</i> three</summary>
+              </entry>
+            </feed>
+          </gd:feedLink>
+        </entry>
+      </feed>
+    `
+    const expected = {
+      entries: [
+        {
+          gd: {
+            feedLinks: [
+              {
+                feed: {
+                  title: { value: 'Comments on <i>One</i>' },
+                  entries: [{ summary: { value: 'One <i>two</i> three' } }],
+                },
+              },
+            ],
+          },
+        },
+      ],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   it('should parse entry with a length element', () => {
     const value = `
       <?xml version="1.0" encoding="UTF-8"?>
@@ -303,6 +443,37 @@ describe('parse', () => {
     const throwing = () => parse(123)
 
     expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
+  })
+
+  it('should parse gd:etag on a feed and an entry', () => {
+    const value = `
+      <feed xmlns="http://www.w3.org/2005/Atom" xmlns:gd="http://schemas.google.com/g/2005" gd:etag="W/&quot;C0QBRXcycSp7ImA9WxRVFUk.&quot;">
+        <id>https://example.com/feed</id>
+        <title>Example</title>
+        <updated>2024-01-10T12:00:00.000Z</updated>
+        <entry gd:etag="W/&quot;C0QBRXcycSp7ImA9WxRVGUo.&quot;">
+          <id>https://example.com/entry</id>
+          <title>First entry</title>
+          <updated>2024-01-05T10:30:00.000Z</updated>
+        </entry>
+      </feed>
+    `
+    const expected = {
+      id: 'https://example.com/feed',
+      title: { value: 'Example' },
+      updated: '2024-01-10T12:00:00.000Z',
+      entries: [
+        {
+          id: 'https://example.com/entry',
+          title: { value: 'First entry' },
+          updated: '2024-01-05T10:30:00.000Z',
+          gd: { etag: 'W/"C0QBRXcycSp7ImA9WxRVGUo."' },
+        },
+      ],
+      gd: { etag: 'W/"C0QBRXcycSp7ImA9WxRVFUk."' },
+    }
+
+    expect(parse(value)).toEqual(expected)
   })
 
   describe('error types', () => {
