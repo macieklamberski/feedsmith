@@ -37,7 +37,7 @@ export const parseCategory: ParseUtilPartial<string> = (value) => {
 }
 
 export const parseExplicit: ParseUtilPartial<boolean | 'clean'> = (value) => {
-  const explicit = retrieveText(value)?.trim().toLowerCase()
+  const explicit = parseString(retrieveText(value))?.toLowerCase()
 
   if (explicit === 'clean') {
     return explicit

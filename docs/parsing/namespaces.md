@@ -63,6 +63,22 @@ feed.itunes?.author // "John Doe" - podcast: prefix normalized to itunes:
 feed.dc?.creator // "John Doe" - creator: prefix normalized to dc:
 ```
 
+## Namespaces Declared on a Single Element
+
+Some feeds declare a namespace on the element itself, without a prefix. Feedsmith reads such an element and its children in that namespace. If the plain name also means something in the feed's own format, that value stays too.
+
+```xml
+<item>
+  <title>Episode 1</title>
+  <author xmlns="http://www.itunes.com/dtds/podcast-1.0.dtd">John Doe</author>
+</item>
+```
+
+```typescript
+item.authors // [{ name: "John Doe" }] - the RSS author
+item.itunes?.author // "John Doe" - the iTunes author
+```
+
 ## Namespace URI Tolerance
 
 Feedsmith accepts namespace URIs even when they don't exactly match the official specification. This makes it compatible with real-world feeds that may use variations:

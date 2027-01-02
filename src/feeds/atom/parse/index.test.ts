@@ -3638,6 +3638,22 @@ describe('parse', () => {
         expect(parse(value)).toEqual(expected)
       })
 
+      it('should parse an entry that repeats the Atom default namespace', () => {
+        const value = `<feed xmlns="http://www.w3.org/2005/Atom"><id>urn:uuid:test</id><entry xmlns="http://www.w3.org/2005/Atom"><id>urn:uuid:1</id><title>Post</title><content type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml">Body</div></content></entry></feed>`
+        const expected = {
+          id: 'urn:uuid:test',
+          entries: [
+            {
+              id: 'urn:uuid:1',
+              title: { value: 'Post' },
+              content: { value: 'Body', type: 'xhtml' },
+            },
+          ],
+        }
+
+        expect(parse(value)).toEqual(expected)
+      })
+
       it('should parse Atom 0.3 feed with legacy namespace and element names (RW-X16)', () => {
         const value = `<feed xmlns="http://purl.org/atom/ns#"><title>Legacy Feed</title><id>urn:uuid:test</id><modified>2024-01-01T00:00:00Z</modified><tagline>A legacy feed</tagline></feed>`
         const expected = {
@@ -3650,5 +3666,24 @@ describe('parse', () => {
         expect(parse(value)).toEqual(expected)
       })
     })
+  })
+
+  it('should keep the content of an entry that declares a namespace without a reader', () => {
+    const value = `
+      <feed xmlns="http://www.w3.org/2005/Atom">
+        <id>1</id>
+        <title>Blog</title>
+        <entry>
+          <id>2</id>
+          <title>Post</title>
+          <content xmlns="http://purl.org/rss/1.0/modules/content/">Body</content>
+        </entry>
+      </feed>
+    `
+    const parsed = parse(value)
+    const expected = { value: 'Body' }
+    const content = parsed.entries?.[0]?.content
+
+    expect(content).toEqual(expected)
   })
 })

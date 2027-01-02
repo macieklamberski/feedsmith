@@ -1,10 +1,12 @@
 import { decodeHTMLStrict } from 'entities'
 import type { XMLBuilder } from 'fast-xml-parser'
 import {
+  coerceArray,
   coerceBoolean,
   coerceNumber,
   coerceSingular,
   foldUri,
+  isAnyOf,
   isBoolean,
   isFiniteNumber,
   isJsonLike,
@@ -33,6 +35,8 @@ type NamespaceHooks = {
   transformAttributeName: (name: string) => string
   attributeValueProcessor: (attrName: string, value: unknown) => unknown
   updateTag: (tagName: string) => string
+  resolveOwnPrefix: (uri: string) => string
+  addOwnNames: (document: Unreliable, source: string) => Unreliable
 }
 
 type NamespaceHooksFactory = (document?: string) => NamespaceHooks
@@ -41,6 +45,8 @@ type NamespaceResolverOptions<T extends Record<string, Array<string>>> = {
   namespaceUris: T
   namespacePrefixes: Record<string, string>
   primaryNamespaces?: Array<keyof T>
+  stopNodes?: Array<string>
+  positionKey?: symbol
 }
 
 type GenerateXmlOptions = {
@@ -368,7 +374,18 @@ export const parseSingular = <T>(value: T | Array<T>): T | undefined => {
 }
 
 export const parseSingularOf = <R>(value: Unreliable, parse: ParseUtilExact<R>): R | undefined => {
-  return parse(parseSingular(value))
+  if (!Array.isArray(value)) {
+    return parse(value)
+  }
+
+  for (const item of value) {
+    const parsed = parse(item)
+
+    // `<link xmlns="...atom" href="..."/>` holds no RSS link, so it never hides the one after it.
+    if (isPresent(parsed) || !item?.['@xmlns']) {
+      return parsed
+    }
+  }
 }
 
 export const parseCsvOf = <T>(
@@ -695,6 +712,25 @@ export const generateNamespaceAttrs = (
 }
 
 const reservedPrefixes = ['xmlns', 'xml']
+const plainNamespaces = ['rss', 'rss2']
+
+const openingTagRegex = /^<(?=([^\s/>]+))(?:[^>"']|"[^"]*"|'[^']*')*>/
+const closingTagRegex = /<!--[\s\S]*?(?:-->|$)|<!\[CDATA\[[\s\S]*?(?:\]\]>|$)|<\/([^\s>]+)/g
+const lineBreakRegex = /\r\n?/g
+
+// The element as a stop node gives it, with the text up to its own closing tag as the feed spells
+// it. Without that tag, as in a feed that is cut off, the parsed text stays.
+const toStopNode = (element: Unreliable, raw: string): Unreliable => {
+  const [openingTag = '', name = ''] = openingTagRegex.exec(raw) ?? []
+  const text = raw.slice(openingTag.length)
+  const closingTag = [...text.matchAll(closingTagRegex)].find((tag) => isAnyOf(tag[1], name))
+
+  if (!closingTag) {
+    return element
+  }
+
+  return { ...element, '#text': text.slice(0, closingTag.index).replace(lineBreakRegex, '\n') }
+}
 
 // Read from right after an `xmlns` token: an optional prefix, then the quoted value. An attribute
 // value cannot hold `<`, so a stray quote never reads past the next tag.
@@ -755,12 +791,16 @@ export const hasNamespaceDeclaration = (document: string, uris: Array<string>): 
 // right away. The one exception is an element that declares its own prefix: its name arrives before
 // its attributes, so updateTag renames it once more after they are read.
 //
-// The map is flat and first-wins: real feeds declare namespaces once, on the root, and re-binding a
-// prefix deeper in a document has no observed usage. Add scope tracking if such feeds ever appear.
+// An element below the root that declares a default namespace, as `<creator xmlns="...dc">`, keeps
+// its plain name and gets the prefixed one beside it, and so do its unprefixed children. Feeds put
+// such a declaration on plain RSS elements too, so the plain name has to stay readable.
+//
+// The prefix map is flat and first-wins: real feeds declare prefixes once, on the root, and
+// re-binding one deeper in a document has no observed usage.
 export const createNamespaceResolver = <T extends Record<string, Array<string>>>(
   options: NamespaceResolverOptions<T>,
 ): NamespaceHooksFactory => {
-  const { namespaceUris, namespacePrefixes, primaryNamespaces } = options
+  const { namespaceUris, namespacePrefixes, primaryNamespaces, stopNodes, positionKey } = options
 
   const exactPrefixes: Record<string, string> = Object.create(null)
   const foldedPrefixes: Record<string, string> = Object.create(null)
@@ -797,6 +837,61 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
     }
 
     return foldedPrefixes[folded]
+  }
+
+  const namespaceKeys = Object.keys(namespaceUris).map((key) => key.toLowerCase())
+
+  // Canonical prefix for a default namespace declared below the root, or an empty string for a
+  // primary or an unknown namespace, and for RSS itself, which no format reads by prefix. Some
+  // feeds write a prefix as the URI, as `<thumbnail xmlns="media">`.
+  const resolveOwnPrefix = (uri: string): string => {
+    const lowercased = uri.trim().toLowerCase()
+    const canonical = resolveUri(uri) ?? (namespaceKeys.includes(lowercased) ? lowercased : '')
+    const isPlain = plainNamespaces.includes(canonical) || primaryNamespaces?.includes(canonical)
+
+    return isPlain ? '' : canonical
+  }
+
+  const addPrefixedNames = (element: Unreliable, inheritedPrefix: string, source: string) => {
+    const prefixed: Record<string, Array<Unreliable>> = {}
+
+    for (const name of Object.keys(element)) {
+      if (isXmlAttributeKey(name) || name === '#text') {
+        continue
+      }
+
+      for (const item of coerceArray<Unreliable>(element[name])) {
+        const uri = item?.['@xmlns']
+        const prefix = isString(uri) ? resolveOwnPrefix(uri) : inheritedPrefix
+
+        if (prefix && !name.includes(':')) {
+          const prefixedName = `${prefix}:${name}`
+
+          if (!prefixed[prefixedName]) {
+            setKey(prefixed, prefixedName, [])
+          }
+
+          // The parser only saw the plain name, which the prefixed stop nodes never match.
+          const isStopNode = stopNodes?.includes(`*.${prefixedName}`)
+          const position = positionKey && isStopNode && item?.[positionKey]
+
+          prefixed[prefixedName].push(
+            position
+              ? toStopNode(item, source.slice(position.startIndex, position.endIndex))
+              : item,
+          )
+        }
+
+        if (isPlainObject(item)) {
+          addPrefixedNames(item, prefix, source)
+        }
+      }
+    }
+
+    // A copy the feed prefixed itself stays first, so a single value is still read from it.
+    for (const name of Object.keys(prefixed)) {
+      element[name] = [element[name] ?? [], prefixed[name]].flat()
+    }
   }
 
   // Far above the deepest alternate-prefix declaration observed in real feeds.
@@ -840,6 +935,7 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
     // work at a single boolean check for the overwhelming majority of feeds.
     let hasRemapping = false
     let tagsSeen = 0
+    let hasOwnNamespace = false
 
     const recordPrefix = (prefix: string, uri: string) => {
       if (!prefixMap.has(prefix)) {
@@ -903,11 +999,11 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
       const attrName = rawAttrName.toLowerCase()
 
       if (attrName === 'xmlns') {
-        // Only the root's default namespace is honored. A default declared deeper scopes to its own
-        // subtree, which the parser gives no way to track, and applying it document wide would
-        // rename every later element: a feed carrying `<atom:link xmlns="...atom"/>` inside its
-        // channel would lose the items after it.
-        if (tagsSeen === 1 && defaultCanonical === undefined) {
+        // A default declared below the root scopes to its own subtree, so addOwnNames handles it
+        // once the tree is complete.
+        if (tagsSeen > 1) {
+          hasOwnNamespace = true
+        } else if (tagsSeen === 1 && defaultCanonical === undefined) {
           defaultCanonical = resolveUri(value)
 
           if (defaultCanonical) {
@@ -1009,7 +1105,26 @@ export const createNamespaceResolver = <T extends Record<string, Array<string>>>
       return canonical ? `${canonical}:${local}` : local
     }
 
-    return { transformTagName, transformAttributeName, attributeValueProcessor, updateTag }
+    const addOwnNames = (document: Unreliable, source: string): Unreliable => {
+      if (hasOwnNamespace) {
+        for (const root of Object.values(document)) {
+          if (isPlainObject(root)) {
+            addPrefixedNames(root, '', source)
+          }
+        }
+      }
+
+      return document
+    }
+
+    return {
+      transformTagName,
+      transformAttributeName,
+      attributeValueProcessor,
+      updateTag,
+      resolveOwnPrefix,
+      addOwnNames,
+    }
   }
 }
 

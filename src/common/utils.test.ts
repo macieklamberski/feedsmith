@@ -1650,6 +1650,26 @@ describe('parseSingularOf', () => {
     expect(parseSingularOf([42, 'text'], parseString)).toBe('42')
   })
 
+  it('should read the next copy when one with its own namespace holds no value', () => {
+    const value = [{ '@xmlns': 'atom', '@href': 'https://hub.example.com' }, 'https://example.com']
+    const expected = 'https://example.com'
+
+    expect(parseSingularOf(value, parseString)).toBe(expected)
+  })
+
+  it('should keep the first copy with a value when a later one has no namespace of its own', () => {
+    const value = ['1:00', { '@xmlns': 'itunes' }, '2:00']
+    const expected = '1:00'
+
+    expect(parseSingularOf(value, parseString)).toBe(expected)
+  })
+
+  it('should not read past an empty first copy without its own namespace', () => {
+    const value = ['', 'https://example.com']
+
+    expect(parseSingularOf(value, parseString)).toBeUndefined()
+  })
+
   it('should apply parse function to non-array values', () => {
     expect(parseSingularOf(42, parseString)).toBe('42')
     expect(parseSingularOf('123', parseNumber)).toBe(123)
@@ -3585,12 +3605,15 @@ describe('createNamespaceResolver', () => {
     })
 
     return (value: string) => {
-      return new XMLParser({
+      const namespaceOptions = createNamespaceOptions(value)
+      const parser = new XMLParser({
         ignoreAttributes: false,
         attributeNamePrefix: '@',
         stopNodes,
-        ...createNamespaceOptions(value),
-      }).parse(value)
+        ...namespaceOptions,
+      })
+
+      return namespaceOptions.addOwnNames(parser.parse(value), value)
     }
   }
 
@@ -3684,16 +3707,135 @@ describe('createNamespaceResolver', () => {
     expect(value).toEqual(expected)
   })
 
-  // A default namespace declared below the root scopes to its own subtree, which the
-  // parser gives no way to track; honoring it document wide would rename every later
-  // element and drop the entries that follow.
-  it('should ignore a default namespace declared below the root', () => {
+  it('should add prefixed names to the subtree of a default namespace declared below the root', () => {
     const parse = createParser()
     const value = parse(
-      '<rss><box xmlns="http://search.yahoo.com/mrss/"><title>T</title></box></rss>',
+      '<rss><box xmlns="http://search.yahoo.com/mrss/"><title>T</title></box><title>R</title></rss>',
+    )
+    const box = {
+      '@xmlns': 'http://search.yahoo.com/mrss/',
+      title: 'T',
+      'media:title': ['T'],
+    }
+    const expected = { rss: { box, 'media:box': [box], title: 'R' } }
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should add a prefixed name behind the copy that the feed prefixes', () => {
+    const parse = createParser()
+    const value = parse(
+      '<rss><creator xmlns="http://purl.org/dc/elements/1.1/">A</creator><dc:creator>B</dc:creator></rss>',
+    )
+    const creator = {
+      '#text': 'A',
+      '@xmlns': 'http://purl.org/dc/elements/1.1/',
+    }
+    const expected = { rss: { creator, 'dc:creator': ['B', creator] } }
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should use the innermost of two nested default namespaces', () => {
+    const parse = createParser()
+    const value = parse(
+      '<rss><box xmlns="http://search.yahoo.com/mrss/"><creator xmlns="http://purl.org/dc/elements/1.1/">A</creator><p xmlns="http://www.w3.org/1999/xhtml"><b>B</b></p></box></rss>',
+    )
+    const creator = {
+      '#text': 'A',
+      '@xmlns': 'http://purl.org/dc/elements/1.1/',
+    }
+    const box = {
+      '@xmlns': 'http://search.yahoo.com/mrss/',
+      creator,
+      'dc:creator': [creator],
+      p: { '@xmlns': 'http://www.w3.org/1999/xhtml', b: 'B' },
+    }
+    const expected = { rss: { box, 'media:box': [box] } }
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should add prefixed names inside a prefixed element that declares a default namespace', () => {
+    const parse = createParser()
+    const value = parse(
+      '<rss><media:group xmlns="http://search.yahoo.com/mrss/"><title>T</title></media:group></rss>',
     )
     const expected = {
-      rss: { box: { '@xmlns': 'http://search.yahoo.com/mrss/', title: 'T' } },
+      rss: {
+        'media:group': {
+          '@xmlns': 'http://search.yahoo.com/mrss/',
+          title: 'T',
+          'media:title': ['T'],
+        },
+      },
+    }
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should ignore a processing instruction before the root that declares a namespace', () => {
+    const parse = createParser()
+    const value = parse(
+      '<?note xmlns="http://purl.org/dc/elements/1.1/"?><rss><item>A</item></rss>',
+    )
+    const expected = { item: 'A' }
+
+    expect(value.rss).toEqual(expected)
+  })
+
+  it('should ignore a processing instruction that carries a namespace declaration', () => {
+    const parse = createParser()
+    const value = parse(
+      '<rss><channel><?note xmlns="http://purl.org/dc/elements/1.1/"?><item>A</item></channel></rss>',
+    )
+    const expected = 'A'
+
+    expect(value.rss.channel.item).toBe(expected)
+  })
+
+  const plainNamespaceUris = ['http://purl.org/rss/1.0/', 'rss', 'constructor', '__proto__']
+
+  it.each(plainNamespaceUris)('should keep an item that declares %s as its namespace', (uri) => {
+    const parse = createParser()
+    const value = parse(`<rss><item xmlns="${uri}"><title>T</title></item></rss>`)
+    const expected = { rss: { item: { '@xmlns': uri, title: 'T' } } }
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should keep a creator that declares another namespace on itself', () => {
+    const parse = createParser()
+    const value = parse('<rss><creator xmlns="https://example.com/ns">Ada</creator></rss>')
+    const expected = {
+      rss: { creator: { '#text': 'Ada', '@xmlns': 'https://example.com/ns' } },
+    }
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should keep a link that declares another namespace on itself', () => {
+    const parse = createParser()
+    const value = parse(
+      '<rss><link xmlns="http://www.w3.org/1999/xhtml" href="https://example.com"/></rss>',
+    )
+    const expected = {
+      rss: { link: { '@xmlns': 'http://www.w3.org/1999/xhtml', '@href': 'https://example.com' } },
+    }
+
+    expect(value).toEqual(expected)
+  })
+
+  it('should keep a link that repeats the primary Atom namespace', () => {
+    const parse = createParser(['atom'])
+    const value = parse(
+      '<feed xmlns="http://www.w3.org/2005/Atom"><link xmlns="http://www.w3.org/2005/Atom" href="https://example.com"/></feed>',
+    )
+    const expected = {
+      feed: {
+        '@xmlns': 'http://www.w3.org/2005/Atom',
+        link: { '@xmlns': 'http://www.w3.org/2005/Atom', '@href': 'https://example.com' },
+      },
     }
 
     expect(value).toEqual(expected)
