@@ -1,4 +1,5 @@
 import type { Requirable, Strict } from '../../../common/types.js'
+import type { GeoRssNs } from '../../georss/common/types.js'
 
 // #region reference
 export namespace MediaNs {
@@ -188,7 +189,10 @@ export namespace MediaNs {
     description?: string
     start?: string
     end?: string
+    georss?: Pick<GeoRssNs.ItemOrFeed, 'where'>
+    /** @deprecated Not defined by Media RSS. Use `georss.where` instead. Will be removed in v4. */
     lat?: number
+    /** @deprecated Not defined by Media RSS. Use `georss.where` instead. Will be removed in v4. */
     lng?: number
   }
 

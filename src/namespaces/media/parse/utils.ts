@@ -1,7 +1,8 @@
-import { isPlainObject, trimObject } from 'trousse'
-import type { ParseUtilPartial } from '../../../common/types.js'
+import { XMLParser } from 'fast-xml-parser'
+import { isPlainObject, isString, trimObject } from 'trousse'
+import { parserConfig } from '../../../common/config.js'
+import type { ParseUtilPartial, Unreliable } from '../../../common/types.js'
 import {
-  isNonEmptyStringOrNumber,
   parseArrayOf,
   parseBoolean,
   parseCsvOf,
@@ -10,6 +11,7 @@ import {
   parseString,
   retrieveText,
 } from '../../../common/utils.js'
+import { parseWhere } from '../../georss/parse/utils.js'
 import type { MediaNs } from '../common/types.js'
 
 export const parseRating: ParseUtilPartial<MediaNs.Rating> = (value) => {
@@ -338,18 +340,38 @@ export const parseScenes: ParseUtilPartial<Array<MediaNs.Scene>> = (value) => {
   return parseArrayOf(value?.['media:scene'], parseScene)
 }
 
-export const parseLocation: ParseUtilPartial<MediaNs.Location> = (value) => {
-  // For cases where the location is simply a string within the <media:location> tag.
-  if (isNonEmptyStringOrNumber(value) || isPlainObject(value)) {
-    const location = {
-      description: ((value) => parseString(retrieveText(value)))(value),
-    }
+const locationParser = new XMLParser(parserConfig)
 
-    return trimObject(location)
+// The `*.media:location` stop node keeps an unclosed tag in a place name from swallowing the items
+// after it, so the georss:where inside is parsed apart from the feed.
+const parseLocationContent = (value: Unreliable): Unreliable => {
+  if (!isString(value) || !value.includes('<')) {
+    return value
   }
 
-  // TODO: Extend parseLocation according to the specification of media:location:
-  // https://www.rssboard.org/media-rss#media-peerlink after implementing GeoRSS GML support.
+  try {
+    const { location } = locationParser.parse(`<location>${value}</location>`)
+
+    return location['georss:where'] ? location : value
+  } catch {
+    return value
+  }
+}
+
+// See: https://www.rssboard.org/media-rss#media-peerlink, the nearest anchor to media:location.
+export const parseLocation: ParseUtilPartial<MediaNs.Location> = (value) => {
+  const content = parseLocationContent(retrieveText(value))
+  const location = {
+    // Some feeds carry the place as element text, with no description attribute.
+    description: parseString(value?.['@description']) ?? parseString(retrieveText(content)),
+    start: parseString(value?.['@start']),
+    end: parseString(value?.['@end']),
+    georss: trimObject({
+      where: parseArrayOf(content?.['georss:where'], parseWhere),
+    }),
+  }
+
+  return trimObject(location)
 }
 
 export const retrieveCommonElements: ParseUtilPartial<MediaNs.CommonElements> = (value) => {

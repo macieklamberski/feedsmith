@@ -3027,6 +3027,76 @@ describe('parse', () => {
         expect(parse(value)).toEqual(expected)
       })
 
+      it('should parse georss:where in media:location without attributes', () => {
+        const value = `
+          <?xml version="1.0" encoding="UTF-8"?>
+          <rss
+            version="2.0"
+            xmlns:media="http://search.yahoo.com/mrss/"
+            xmlns:georss="http://www.georss.org/georss"
+            xmlns:gml="http://www.opengis.net/gml"
+          >
+            <channel>
+              <title>Test</title>
+              <item>
+                <media:location>
+                  <georss:where>
+                    <gml:Point>
+                      <gml:pos>35.669998 139.770004</gml:pos>
+                    </gml:Point>
+                  </georss:where>
+                </media:location>
+              </item>
+            </channel>
+          </rss>
+        `
+        const expected = {
+          title: 'Test',
+          items: [
+            {
+              media: {
+                locations: [
+                  {
+                    georss: {
+                      where: [{ gml: { point: { pos: { lat: 35.669998, lng: 139.770004 } } } }],
+                    },
+                  },
+                ],
+              },
+            },
+          ],
+        }
+
+        expect(parse(value)).toEqual(expected)
+      })
+
+      it('should keep the items after an unclosed tag in media:location', () => {
+        const value = `
+          <?xml version="1.0" encoding="UTF-8"?>
+          <rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+            <channel>
+              <title>Test</title>
+              <item>
+                <title>First</title>
+                <media:location>Main Hall<br>12 High St</media:location>
+              </item>
+              <item>
+                <title>Second</title>
+              </item>
+            </channel>
+          </rss>
+        `
+        const expected = {
+          title: 'Test',
+          items: [
+            { title: 'First', media: { locations: [{ description: 'Main Hall<br>12 High St' }] } },
+            { title: 'Second' },
+          ],
+        }
+
+        expect(parse(value)).toEqual(expected)
+      })
+
       it('should handle CDATA with code containing angle brackets (RW-C04)', () => {
         const value = `
           <?xml version="1.0" encoding="UTF-8"?>
