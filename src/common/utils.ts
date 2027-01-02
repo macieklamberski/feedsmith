@@ -427,6 +427,11 @@ export const generateXmlStylesheet = (stylesheet: XmlStylesheet): string | undef
 // Matches the entities the builder writes, and first the places where one is the author's text: a
 // CDATA section, and a single-quoted attribute value in raw xhtml.
 const aposEntityRegex = /<!\[CDATA\[[\s\S]*?(?:\]\]>|$)|=\s*'[^'<]*'|&apos;/g
+// Matches the parts to keep as they are, CDATA, comments and processing instructions, then quoted
+// values, each as a whole so that none is entered halfway, and every other carriage return.
+const lineBreakRegex =
+  /<!\[CDATA\[[\s\S]*?(?:\]\]>|$)|<!--[\s\S]*?(?:-->|$)|<\?[\s\S]*?(?:\?>|$)|(=\s*)("[^"<]*"|'[^'<]*')|\r/g
+const attributeWhitespaceRegex = /[\t\n\r]/g
 // The characters XML 1.0 allows in no document, not even as a character reference.
 // See: https://www.w3.org/TR/xml/#charsets.
 // biome-ignore lint/suspicious/noControlCharactersInRegex: These characters are the ones replaced.
@@ -436,20 +441,36 @@ export const replaceForbiddenChars = (value: string): string => {
   return value.replace(forbiddenCharsRegex, '\uFFFD')
 }
 
+// An XML parser turns a raw line break or tab in an attribute into a space, and a raw carriage
+// return in text into a line feed. A character reference survives both.
+// See: https://www.w3.org/TR/xml/#AVNormalize.
+const escapeLineBreaks = (value: string): string => {
+  return value.replace(lineBreakRegex, (match, equals = '', quoted = match) => {
+    if (match.startsWith('<')) {
+      return match
+    }
+
+    const escaped = quoted.replace(attributeWhitespaceRegex, (character: string) => {
+      return `&#${character.charCodeAt(0)};`
+    })
+
+    return `${equals}${escaped}`
+  })
+}
+
 export const generateXml = (
   builder: XMLBuilder,
   value: string,
   options?: GenerateXmlOptions,
 ): string => {
-  let body = builder.build(value)
+  // While text still has its apostrophes as entities, a quote is always one of markup.
+  let body = escapeLineBreaks(replaceForbiddenChars(builder.build(value)))
 
   if (body.includes('&apos;')) {
     body = body.replace(aposEntityRegex, (match) => {
       return match === '&apos;' ? "'" : match
     })
   }
-
-  body = replaceForbiddenChars(body)
 
   let declaration = '<?xml version="1.0" encoding="utf-8"?>'
 

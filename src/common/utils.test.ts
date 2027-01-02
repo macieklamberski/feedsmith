@@ -2356,9 +2356,83 @@ describe('generateXml', () => {
     expect(generateXml(mockBuilder, value)).toBe(expected)
   })
 
-  it('should keep tabs and line breaks', () => {
-    const value = 'a\tb\nc\rd'
-    const expected = '<?xml version="1.0" encoding="utf-8"?>\n<root>a\tb\nc\rd</root>'
+  it('should keep tabs and line feeds in text', () => {
+    const value = 'a\tb\nc'
+    const expected = '<?xml version="1.0" encoding="utf-8"?>\n<root>a\tb\nc</root>'
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
+  it('should write a carriage return in text as a character reference', () => {
+    const value = 'a\r\nb'
+    const expected = '<?xml version="1.0" encoding="utf-8"?>\n<root>a&#13;\nb</root>'
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
+  it('should write a carriage return before an apostrophe in text as a character reference', () => {
+    const value = 'a =\r\n&apos;b&apos;'
+    const expected = '<?xml version="1.0" encoding="utf-8"?>\n<root>a =&#13;\n\'b\'</root>'
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
+  it('should write line breaks and tabs in an attribute as character references', () => {
+    const value = '<a text="one\ntwo\tthree\rfour"/>'
+    const expected =
+      '<?xml version="1.0" encoding="utf-8"?>\n<root><a text="one&#10;two&#9;three&#13;four"/></root>'
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
+  it('should keep an attribute-like line break inside CDATA', () => {
+    const value = '<![CDATA[<a text="one\ntwo">\r]]>'
+    const expected =
+      '<?xml version="1.0" encoding="utf-8"?>\n<root><![CDATA[<a text="one\ntwo">\r]]></root>'
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
+  it('should keep a line break between an equals sign and a double-quoted value', () => {
+    const value = `<a href=\n"x\ty">b</a>`
+    const expected = `<?xml version="1.0" encoding="utf-8"?>\n<root><a href=\n"x&#9;y">b</a></root>`
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
+  it('should keep a tab between an equals sign and a single-quoted value', () => {
+    const value = `<a href=\t'x\ny'>b</a>`
+    const expected = `<?xml version="1.0" encoding="utf-8"?>\n<root><a href=\t'x&#10;y'>b</a></root>`
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
+  it('should keep an attribute-like line break inside a comment', () => {
+    const value = `<!-- a="b\nc" --><a b="c\nd"/>`
+    const expected = `<?xml version="1.0" encoding="utf-8"?>\n<root><!-- a="b\nc" --><a b="c&#10;d"/></root>`
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
+  it('should keep an attribute-like line break inside a processing instruction', () => {
+    const value = `<?a b="c\nd"?><a b="c\nd"/>`
+    const expected = `<?xml version="1.0" encoding="utf-8"?>\n<root><?a b="c\nd"?><a b="c&#10;d"/></root>`
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
+  it('should keep a line break between attributes when a value ends with an equals sign', () => {
+    const value = '<a href="?q="\ntitle="b">c</a>'
+    const expected =
+      '<?xml version="1.0" encoding="utf-8"?>\n<root><a href="?q="\ntitle="b">c</a></root>'
+
+    expect(generateXml(mockBuilder, value)).toBe(expected)
+  })
+
+  it('should keep a line break between attributes after a single-quoted value', () => {
+    const value = '<a title=\'b="\'\nclass="c">d</a>'
+    const expected =
+      '<?xml version="1.0" encoding="utf-8"?>\n<root><a title=\'b="\'\nclass="c">d</a></root>'
 
     expect(generateXml(mockBuilder, value)).toBe(expected)
   })
