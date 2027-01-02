@@ -63,7 +63,7 @@ export namespace RdfFeed {
       atom?: AtomNs.Entry<TDate>
       dc?: DcNs.ItemOrFeed<TDate>
       dcterms?: DcTermsNs.ItemOrFeed<TDate>
-      content?: ContentNs.Item
+      content?: ContentNs.Item<TStrict>
       slash?: SlashNs.Item
       media?: MediaNs.ItemOrFeed<TStrict>
       feedburner?: FeedBurnerNs.Item
@@ -93,6 +93,7 @@ export namespace RdfFeed {
       dc?: DcNs.ItemOrFeed<TDate>
       dcterms?: DcTermsNs.ItemOrFeed<TDate>
       sy?: SyNs.Feed<TDate>
+      content?: ContentNs.Feed<TStrict>
       media?: MediaNs.ItemOrFeed<TStrict>
       feedburner?: FeedBurnerNs.Feed<TStrict>
       opensearch?: OpenSearchNs.Feed<TStrict>

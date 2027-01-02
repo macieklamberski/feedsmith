@@ -292,6 +292,139 @@ describe('parse', () => {
     expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
   })
 
+  it('should parse content items with rdf prefixed bag', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <rss
+        version="2.0"
+        xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+        xmlns:content="http://purl.org/rss/1.0/modules/content/"
+      >
+        <channel>
+          <title>RSS Feed</title>
+          <item>
+            <title>Item Title</title>
+            <content:items>
+              <rdf:Bag>
+                <rdf:li>
+                  <content:item>
+                    <content:format rdf:resource="http://www.w3.org/TR/html4/" />
+                  </content:item>
+                </rdf:li>
+              </rdf:Bag>
+            </content:items>
+          </item>
+        </channel>
+      </rss>
+    `
+    const expected = {
+      title: 'RSS Feed',
+      items: [
+        {
+          title: 'Item Title',
+          content: {
+            items: [{ format: 'http://www.w3.org/TR/html4/' }],
+          },
+        },
+      ],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
+  it('should parse content items without rdf bag', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <rss
+        version="2.0"
+        xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+        xmlns:content="http://purl.org/rss/1.0/modules/content/"
+      >
+        <channel>
+          <title>RSS Feed</title>
+          <item>
+            <title>Item Title</title>
+            <content:items>
+              <content:item>
+                <content:format rdf:resource="http://www.w3.org/TR/html4/" />
+                <rdf:value><![CDATA[<em>This is very cool.</em>]]></rdf:value>
+              </content:item>
+              <content:item rdf:about="http://example.com/content.svg">
+                <content:format rdf:resource="http://www.w3.org/2000/svg" />
+              </content:item>
+            </content:items>
+          </item>
+        </channel>
+      </rss>
+    `
+    const expected = {
+      title: 'RSS Feed',
+      items: [
+        {
+          title: 'Item Title',
+          content: {
+            items: [
+              {
+                format: 'http://www.w3.org/TR/html4/',
+                value: '<em>This is very cool.</em>',
+              },
+              {
+                about: 'http://example.com/content.svg',
+                format: 'http://www.w3.org/2000/svg',
+              },
+            ],
+          },
+        },
+      ],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
+  it('should parse content elements placed directly in the item', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <rss
+        version="2.0"
+        xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+        xmlns:content="http://purl.org/rss/1.0/modules/content/"
+      >
+        <channel>
+          <title>RSS Feed</title>
+          <item>
+            <title>Item Title</title>
+            <content:format>hashtags</content:format>
+            <content:encoding><![CDATA[<code>&lt;T&gt;</code>]]></content:encoding>
+            <content:item>
+              <content:format rdf:resource="http://www.w3.org/TR/html4/" />
+              <rdf:value><![CDATA[<em>This is very cool.</em>]]></rdf:value>
+            </content:item>
+          </item>
+        </channel>
+      </rss>
+    `
+    const expected = {
+      title: 'RSS Feed',
+      items: [
+        {
+          title: 'Item Title',
+          content: {
+            format: 'hashtags',
+            encoding: '<code>&lt;T&gt;</code>',
+            items: [
+              {
+                format: 'http://www.w3.org/TR/html4/',
+                value: '<em>This is very cool.</em>',
+              },
+            ],
+          },
+        },
+      ],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   describe('error types', () => {
     it('should throw DetectError for non-feed input', () => {
       const throwing = () => parse('not a feed')

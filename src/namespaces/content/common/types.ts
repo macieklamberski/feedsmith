@@ -1,10 +1,26 @@
+import type { Requirable, Strict } from '../../../common/types.js'
+
 // #region reference
 export namespace ContentNs {
-  export type Item = {
-    // Spec (https://web.resource.org/rss/1.0/modules/content/) also mentions content:items, but it
-    // is not clear what it is used for. Also, it's not widely used so its implementation will be
-    // skipped for now. If it's requested in the future, it can be added here.
+  export type ContentItem<TStrict extends boolean = false> = Strict<
+    {
+      about?: string
+      format: Requirable<string> // Required in spec
+      encoding?: string
+      value?: string // Required in spec if no about is present
+    },
+    TStrict
+  >
+
+  export type Item<TStrict extends boolean = false> = {
     encoded?: string
+    format?: string
+    encoding?: string
+    items?: Array<ContentItem<TStrict>>
+  }
+
+  export type Feed<TStrict extends boolean = false> = {
+    items?: Array<ContentItem<TStrict>>
   }
 }
 // #endregion reference

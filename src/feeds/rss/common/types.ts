@@ -142,7 +142,7 @@ export namespace RssFeed {
       atom?: AtomNs.Entry<TDate>
       dc?: DcNs.ItemOrFeed<TDate>
       dcterms?: DcTermsNs.ItemOrFeed<TDate>
-      content?: ContentNs.Item
+      content?: ContentNs.Item<TStrict>
       slash?: SlashNs.Item
       itunes?: ItunesNs.Item
       podcast?: PodcastNs.Item<TStrict>
@@ -197,6 +197,7 @@ export namespace RssFeed {
       dc?: DcNs.ItemOrFeed<TDate>
       dcterms?: DcTermsNs.ItemOrFeed<TDate>
       sy?: SyNs.Feed<TDate>
+      content?: ContentNs.Feed<TStrict>
       itunes?: ItunesNs.Feed<TStrict>
       podcast?: PodcastNs.Feed<TDate, TStrict>
       media?: MediaNs.ItemOrFeed<TStrict>
