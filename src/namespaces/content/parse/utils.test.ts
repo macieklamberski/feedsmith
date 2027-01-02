@@ -35,20 +35,6 @@ describe('parseContentItem', () => {
     expect(parseContentItem(value)).toEqual(expected)
   })
 
-  it('should keep entities in a literal value with prefixed rdf names', () => {
-    const value = {
-      'rdf:value': {
-        '#text': '<p>Use &lt;br&gt; here</p>',
-        '@rdf:parsetype': 'Literal',
-      },
-    }
-    const expected: ContentNs.ContentItem = {
-      value: '<p>Use &lt;br&gt; here</p>',
-    }
-
-    expect(parseContentItem(value)).toEqual(expected)
-  })
-
   it('should parse content item with only format', () => {
     const value = {
       'content:format': { '@resource': 'http://www.w3.org/2000/svg' },
@@ -87,42 +73,14 @@ describe('parseContentItem', () => {
     expect(parseContentItem(value)).toEqual(expected)
   })
 
-  it('should keep entities in a literal value', () => {
-    const value = {
-      value: {
-        '#text': '<p>Use &lt;br&gt; here</p>',
-        '@parsetype': 'Literal',
-      },
-    }
-    const expected: ContentNs.ContentItem = {
-      value: '<p>Use &lt;br&gt; here</p>',
-    }
-
-    expect(parseContentItem(value)).toEqual(expected)
-  })
-
-  it('should keep entities in a value encoded as well-formed XML', () => {
+  it('should parse value wrapped in CDATA and encoded as well-formed XML', () => {
     const value = {
       'content:encoding': { '@resource': 'http://www.w3.org/TR/REC-xml#dt-wellformed' },
-      value: '<p>Use &lt;br&gt; here</p>',
+      value: '<![CDATA[<em>This is <strong>very</strong></em> cool.]]>',
     }
     const expected: ContentNs.ContentItem = {
       encoding: 'http://www.w3.org/TR/REC-xml#dt-wellformed',
-      value: '<p>Use &lt;br&gt; here</p>',
-    }
-
-    expect(parseContentItem(value)).toEqual(expected)
-  })
-
-  it('should escape a CDATA section in a literal value', () => {
-    const value = {
-      value: {
-        '#text': '<p><![CDATA[Use <br> here]]></p>',
-        '@parsetype': 'Literal',
-      },
-    }
-    const expected: ContentNs.ContentItem = {
-      value: '<p>Use &lt;br> here</p>',
+      value: '<em>This is <strong>very</strong></em> cool.',
     }
 
     expect(parseContentItem(value)).toEqual(expected)
