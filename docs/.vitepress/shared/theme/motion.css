@@ -18,8 +18,7 @@
   .VPNavScreen > .container,
   .VPFlyout > .menu,
   .VPLocalNavOutlineDropdown .icon,
-  .VPLocalNavOutlineDropdown .items,
-  .outline-marker
+  .VPLocalNavOutlineDropdown .items
 ),
 *::before,
 *::after,
@@ -93,12 +92,6 @@
     scale var(--motion),
     visibility var(--motion),
     transform var(--motion);
-}
-
-:root .VPDocAsideOutline .outline-marker {
-  transition:
-    top var(--motion),
-    opacity var(--motion);
 }
 
 @keyframes fade-in {
