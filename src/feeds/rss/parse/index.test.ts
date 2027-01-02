@@ -244,6 +244,26 @@ describe('parse', () => {
     expect(parse(value)).toEqual(expected)
   })
 
+  it('should parse an item whose activity object holds an unclosed link', () => {
+    const value = `
+      <rss version="2.0" xmlns:activity="http://activitystrea.ms/spec/1.0/">
+        <channel>
+          <title>Example Feed</title>
+          <item>
+            <title>Example Item</title>
+            <activity:object><link href="https://example.com/"><title>Object</title></activity:object>
+          </item>
+        </channel>
+      </rss>
+    `
+    const expected = {
+      title: 'Example Feed',
+      items: [{ title: 'Example Item' }],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   it('should throw error for invalid input', () => {
     const throwing = () => parse('not a feed')
 

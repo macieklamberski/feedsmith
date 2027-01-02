@@ -240,6 +240,78 @@ describe('parse', () => {
     expect(parse(value)).toEqual(expected)
   })
 
+  it('should keep xhtml and CDATA text raw inside an activity object', () => {
+    const value = `
+      <?xml version="1.0" encoding="utf-8"?>
+      <feed xmlns="http://www.w3.org/2005/Atom" xmlns:activity="http://activitystrea.ms/spec/1.0/">
+        <id>example-feed</id>
+        <entry>
+          <id>example-entry</id>
+          <activity:object>
+            <id>example-object</id>
+            <title type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml">a <b>b</b></div></title>
+            <content type="html"><![CDATA[<p>c</p>]]></content>
+          </activity:object>
+        </entry>
+      </feed>
+    `
+    const expected = {
+      id: 'example-feed',
+      entries: [
+        {
+          id: 'example-entry',
+          activity: {
+            object: {
+              id: 'example-object',
+              title: {
+                value: 'a <b>b</b>',
+                type: 'xhtml',
+              },
+              content: {
+                value: '<p>c</p>',
+                type: 'html',
+              },
+            },
+          },
+        },
+      ],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
+  it('should keep xhtml text raw inside an activity target', () => {
+    const value = `
+      <feed xmlns="http://www.w3.org/2005/Atom" xmlns:activity="http://activitystrea.ms/spec/1.0/">
+        <id>example-feed</id>
+        <entry>
+          <id>example-entry</id>
+          <activity:target>
+            <title type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml">a <b>b</b></div></title>
+          </activity:target>
+        </entry>
+      </feed>
+    `
+    const expected = {
+      id: 'example-feed',
+      entries: [
+        {
+          id: 'example-entry',
+          activity: {
+            target: {
+              title: {
+                value: 'a <b>b</b>',
+                type: 'xhtml',
+              },
+            },
+          },
+        },
+      ],
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   it('should parse entry with a length element', () => {
     const value = `
       <?xml version="1.0" encoding="UTF-8"?>
@@ -333,6 +405,38 @@ describe('parse', () => {
       expect(throwing).toThrowError(ParseError)
       expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
     })
+  })
+
+  it('should parse the id, summary and links of an Activity Streams author', () => {
+    const value = `
+      <?xml version="1.0" encoding="UTF-8"?>
+      <feed xmlns="http://www.w3.org/2005/Atom" xmlns:activity="http://activitystrea.ms/spec/1.0/">
+        <title>Example</title>
+        <author>
+          <name>John</name>
+          <id>https://example.com/users/john</id>
+          <summary type="html"><b>Writes</b> about feeds.</summary>
+          <link rel="avatar" href="https://example.com/john.jpg"/>
+          <activity:object-type>http://activitystrea.ms/schema/1.0/person</activity:object-type>
+        </author>
+      </feed>
+    `
+    const expected = {
+      title: { value: 'Example' },
+      authors: [
+        {
+          name: 'John',
+          activity: {
+            id: 'https://example.com/users/john',
+            summary: { value: '<b>Writes</b> about feeds.', type: 'html' },
+            links: [{ href: 'https://example.com/john.jpg', rel: 'avatar' }],
+            objectType: 'http://activitystrea.ms/schema/1.0/person',
+          },
+        },
+      ],
+    }
+
+    expect(parse(value)).toEqual(expected)
   })
 
   it('should correctly parse Atom feed with YouTube namespace', () => {

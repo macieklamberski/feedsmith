@@ -5,6 +5,7 @@ import type {
   Requirable,
   Strict,
 } from '../../../common/types.js'
+import type { ActivityNs } from '../../../namespaces/activity/common/types.js'
 import type { AdminNs } from '../../../namespaces/admin/common/types.js'
 import type { AnnotateNs } from '../../../namespaces/annotate/common/types.js'
 import type { AtomNs } from '../../../namespaces/atom/common/types.js'
@@ -73,6 +74,7 @@ export namespace RdfFeed {
       wfw?: WfwNs.Item
       pingback?: PingbackNs.Item
       trackback?: TrackbackNs.Item
+      activity?: ActivityNs.Item
       geo?: GeoNs.ItemOrFeed
       georss?: GeoRssNs.ItemOrFeed<TStrict>
       xml?: XmlNs.ItemOrFeed
