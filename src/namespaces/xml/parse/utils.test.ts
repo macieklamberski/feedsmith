@@ -1,5 +1,25 @@
 import { describe, expect, it } from 'bun:test'
-import { retrieveItemOrFeed } from './utils.js'
+import { mergeItemOrFeed, parseLang, retrieveItemOrFeed } from './utils.js'
+
+describe('parseLang', () => {
+  it('should parse a language', () => {
+    const value = 'en-US'
+
+    expect(parseLang(value)).toBe(value)
+  })
+
+  it('should keep an empty string', () => {
+    const value = ''
+
+    expect(parseLang(value)).toBe(value)
+  })
+
+  it('should return undefined for a whitespace-only string', () => {
+    const value = '   '
+
+    expect(parseLang(value)).toBeUndefined()
+  })
+})
 
 describe('retrieveItemOrFeed', () => {
   it('should parse complete XML namespace object with all properties', () => {
@@ -109,7 +129,7 @@ describe('retrieveItemOrFeed', () => {
     expect(retrieveItemOrFeed(value)).toEqual(expected)
   })
 
-  it('should handle objects with empty string values', () => {
+  it('should keep an empty lang and drop other empty string values', () => {
     const value = {
       '@xml:lang': '',
       '@xml:base': 'http://example.org/',
@@ -117,6 +137,7 @@ describe('retrieveItemOrFeed', () => {
       '@xml:id': 'valid-id',
     }
     const expected = {
+      lang: '',
       base: 'http://example.org/',
       id: 'valid-id',
     }
@@ -172,5 +193,78 @@ describe('retrieveItemOrFeed', () => {
     expect(retrieveItemOrFeed(undefined)).toBeUndefined()
     expect(retrieveItemOrFeed(null)).toBeUndefined()
     expect(retrieveItemOrFeed([])).toBeUndefined()
+  })
+})
+
+describe('mergeItemOrFeed', () => {
+  it('should let the inner value win for every attribute', () => {
+    const value1 = {
+      lang: 'en',
+      base: 'https://example.com/root/',
+      space: 'default',
+      id: 'root',
+    }
+    const value2 = {
+      lang: 'fr',
+      base: 'https://example.com/channel/',
+      space: 'preserve',
+      id: 'channel',
+    }
+
+    expect(mergeItemOrFeed(value1, value2)).toEqual(value2)
+  })
+
+  it('should keep the outer value of an attribute the inner one lacks', () => {
+    const value1 = {
+      lang: 'en',
+      space: 'preserve',
+      id: 'root',
+    }
+    const value2 = {
+      base: 'https://example.com/channel/',
+    }
+    const expected = {
+      lang: 'en',
+      base: 'https://example.com/channel/',
+      space: 'preserve',
+      id: 'root',
+    }
+
+    expect(mergeItemOrFeed(value1, value2)).toEqual(expected)
+  })
+
+  it('should keep a relative inner base as declared', () => {
+    const value1 = {
+      base: 'https://example.com/root/',
+    }
+    const value2 = {
+      base: 'chan/',
+    }
+
+    expect(mergeItemOrFeed(value1, value2)).toEqual(value2)
+  })
+
+  it('should let an empty inner lang reset the outer one', () => {
+    const value1 = {
+      lang: 'en',
+    }
+    const value2 = {
+      lang: '',
+    }
+
+    expect(mergeItemOrFeed(value1, value2)).toEqual(value2)
+  })
+
+  it('should return the other value when one is undefined', () => {
+    const value = {
+      lang: 'en',
+    }
+
+    expect(mergeItemOrFeed(value, undefined)).toEqual(value)
+    expect(mergeItemOrFeed(undefined, value)).toEqual(value)
+  })
+
+  it('should return undefined when both are undefined', () => {
+    expect(mergeItemOrFeed(undefined, undefined)).toBeUndefined()
   })
 })
