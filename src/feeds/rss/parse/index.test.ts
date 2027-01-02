@@ -2298,6 +2298,48 @@ describe('parse', () => {
         expect(parse(value)).toEqual(expected)
       })
 
+      it('should read image:item under the web.resource.org URI', () => {
+        const value = `
+          <rss
+            version="2.0"
+            xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+            xmlns:img="http://web.resource.org/rss/1.0/modules/image/"
+          >
+            <channel>
+              <title>News</title>
+              <item>
+                <title>Coworking</title>
+                <img:item
+                  rdf:about="https://example.com/media/caffe-hub-10.png"
+                  rdf:resource="https://example.com/news/coworking"
+                >
+                  <img:width>1018</img:width>
+                  <img:height>677</img:height>
+                </img:item>
+              </item>
+            </channel>
+          </rss>
+        `
+        const expected = {
+          title: 'News',
+          items: [
+            {
+              title: 'Coworking',
+              imageNs: {
+                item: {
+                  about: 'https://example.com/media/caffe-hub-10.png',
+                  resource: 'https://example.com/news/coworking',
+                  width: 1018,
+                  height: 677,
+                },
+              },
+            },
+          ],
+        }
+
+        expect(parse(value)).toEqual(expected)
+      })
+
       it('should handle namespace URI without trailing slash variant (RW-NS03)', () => {
         const value = `
           <?xml version="1.0" encoding="UTF-8"?>
@@ -4915,6 +4957,38 @@ describe('parse', () => {
           },
         ],
       }
+      expect(parse(value, { parseDateFn: (raw) => new Date(raw) })).toEqual(expected)
+    })
+
+    it('should apply custom parseDateFn to image namespace dates', () => {
+      const value = `
+        <?xml version="1.0" encoding="UTF-8"?>
+        <rss
+          version="2.0"
+          xmlns:dc="http://purl.org/dc/elements/1.1/"
+          xmlns:image="http://purl.org/rss/1.0/modules/image/"
+        >
+          <channel>
+            <title>Test</title>
+            <image:favicon><dc:date>2002-07-30</dc:date></image:favicon>
+            <item>
+              <title>Item</title>
+              <image:item><dc:date>2002-07-31</dc:date></image:item>
+            </item>
+          </channel>
+        </rss>
+      `
+      const expected = {
+        title: 'Test',
+        imageNs: { favicon: { dc: { dates: [new Date('2002-07-30')] } } },
+        items: [
+          {
+            title: 'Item',
+            imageNs: { item: { dc: { dates: [new Date('2002-07-31')] } } },
+          },
+        ],
+      }
+
       expect(parse(value, { parseDateFn: (raw) => new Date(raw) })).toEqual(expected)
     })
 
