@@ -305,6 +305,20 @@ describe('parse', () => {
     expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
   })
 
+  it('should parse feed with root xml attributes and no entries', () => {
+    const value = `
+      <feed xmlns="http://www.w3.org/2005/Atom" xml:lang="en">
+        <title>Example Feed</title>
+      </feed>
+    `
+    const expected = {
+      title: { value: 'Example Feed' },
+      xml: { lang: 'en' },
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   describe('error types', () => {
     it('should throw DetectError for non-feed input', () => {
       const throwing = () => parse('not a feed')
@@ -324,6 +338,15 @@ describe('parse', () => {
 
       expect(throwing).toThrowError(MalformedError)
       expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
+    })
+
+    it('should throw ParseError for feed whose only content is root xml attributes', () => {
+      const value = `
+        <feed xmlns="http://www.w3.org/2005/Atom" xml:lang="en"></feed>
+      `
+      const throwing = () => parse(value)
+
+      expect(throwing).toThrowError(ParseError)
     })
 
     it('should throw ParseError for valid XML with invalid structure', () => {

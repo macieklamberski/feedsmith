@@ -292,6 +292,22 @@ describe('parse', () => {
     expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
   })
 
+  it('should parse feed with root xml attributes and no items', () => {
+    const value = `
+      <rss version="2.0" xml:base="https://example.com/">
+        <channel>
+          <title>Example Feed</title>
+        </channel>
+      </rss>
+    `
+    const expected = {
+      title: 'Example Feed',
+      xml: { base: 'https://example.com/' },
+    }
+
+    expect(parse(value)).toEqual(expected)
+  })
+
   describe('error types', () => {
     it('should throw DetectError for non-feed input', () => {
       const throwing = () => parse('not a feed')
@@ -313,6 +329,17 @@ describe('parse', () => {
 
       expect(throwing).toThrowError(MalformedError)
       expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
+    })
+
+    it('should throw ParseError for feed whose only content is root xml attributes', () => {
+      const value = `
+        <rss version="2.0" xml:base="https://example.com/">
+          <channel id="main"></channel>
+        </rss>
+      `
+      const throwing = () => parse(value)
+
+      expect(throwing).toThrowError(ParseError)
     })
 
     it('should throw ParseError for valid XML with invalid structure', () => {

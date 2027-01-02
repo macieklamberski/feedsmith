@@ -40,6 +40,7 @@ import {
   retrieveRdfResourceOrText,
   retrieveText,
   trimArray,
+  trimFeed,
 } from './utils.js'
 
 type ItemGroup = {
@@ -445,6 +446,40 @@ describe('retrieveRdfResourceOrText', () => {
 
       expect(retrieveRdfResourceOrText(value, alwaysUndefined)).toBeUndefined()
     })
+  })
+})
+
+describe('trimFeed', () => {
+  it('should return undefined for feed with only xml attributes', () => {
+    const value = {
+      title: undefined,
+      xml: { lang: 'en' },
+    }
+
+    expect(trimFeed(value)).toBeUndefined()
+  })
+
+  it('should return undefined for feed with no fields', () => {
+    const value = {
+      title: undefined,
+      xml: undefined,
+    }
+
+    expect(trimFeed(value)).toBeUndefined()
+  })
+
+  it('should keep xml attributes next to other fields', () => {
+    const value = {
+      title: 'Example Feed',
+      link: undefined,
+      xml: { lang: 'en' },
+    }
+    const expected = {
+      title: 'Example Feed',
+      xml: { lang: 'en' },
+    }
+
+    expect(trimFeed(value)).toEqual(expected)
   })
 })
 

@@ -8,6 +8,7 @@ import {
   parseString,
   retrieveText,
   trimArray,
+  trimFeed,
 } from '../../../common/utils.js'
 import { retrieveFeed as retrieveAdminFeed } from '../../../namespaces/admin/parse/utils.js'
 import { retrieveItem as retrieveAnnotateItem } from '../../../namespaces/annotate/parse/utils.js'
@@ -229,7 +230,7 @@ export const parseFeed: ParseUtilPartial<RdfFeed.Feed<DateAny>> = (value, option
     xml: retrieveXmlItemOrFeed(value),
   }
 
-  return trimObject(feed)
+  return trimFeed(feed)
 }
 
 export const retrieveFeed: ParseUtilPartial<RdfFeed.Feed<DateAny>> = (value, options) => {

@@ -10,6 +10,7 @@ import {
   parseSingularOf,
   parseString,
   retrieveText,
+  trimFeed,
 } from '../../../common/utils.js'
 import {
   retrieveFeed as retrieveAcastFeed,
@@ -550,7 +551,7 @@ export const parseFeed: ParseUtilPartial<RssFeed.Feed<DateAny>> = (value, option
     xml: retrieveXmlItemOrFeed(value),
   }
 
-  return trimObject(feed)
+  return trimFeed(feed)
 }
 
 export const retrieveFeed: ParseUtilPartial<RssFeed.Feed<DateAny>> = (value, options) => {
