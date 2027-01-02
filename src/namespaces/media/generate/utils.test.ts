@@ -1117,7 +1117,6 @@ describe('generateContent', () => {
       height: 200,
       width: 300,
       lang: 'en',
-      // All CommonElements properties
       ratings: [
         {
           value: 'adult',
@@ -1496,7 +1495,6 @@ describe('generateGroup', () => {
           bitrate: 192,
         },
       ],
-      // All CommonElements properties
       ratings: [
         {
           value: 'nonadult',
@@ -1839,7 +1837,6 @@ describe('generateItemOrFeed', () => {
           type: 'audio/mpeg',
         },
       ],
-      // All CommonElements properties
       ratings: [
         {
           value: 'adult',

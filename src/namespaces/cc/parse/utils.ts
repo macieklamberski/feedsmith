@@ -8,7 +8,7 @@ export const retrieveItemOrFeed: ParseUtilPartial<CcNs.ItemOrFeed> = (value) => 
     return
   }
 
-  const result = {
+  const itemOrFeed = {
     license: parseSingularOf(value['cc:license'], (value) =>
       retrieveRdfResourceOrText(value, parseString),
     ),
@@ -44,5 +44,5 @@ export const retrieveItemOrFeed: ParseUtilPartial<CcNs.ItemOrFeed> = (value) => 
     ),
   }
 
-  return trimObject(result)
+  return trimObject(itemOrFeed)
 }

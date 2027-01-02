@@ -472,13 +472,7 @@ export const generatePublisher: GenerateUtil<PodcastNs.Publisher> = (publisher) 
   return trimObject(value)
 }
 
-export const generateItem: GenerateUtil<PodcastNs.Item> = (item) => {
-  if (!isPlainObject(item)) {
-    return
-  }
-
-  return generateBaseItem(item)
-}
+export const generateItem: GenerateUtil<PodcastNs.Item> = generateBaseItem
 
 export const generateFeed: GenerateUtil<PodcastNs.Feed<DateLike>> = (feed) => {
   if (!isPlainObject(feed)) {

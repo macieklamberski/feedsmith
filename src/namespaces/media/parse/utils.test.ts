@@ -3282,8 +3282,6 @@ describe('parseContent', () => {
       height: 720,
       width: 1280,
       lang: 'en',
-      // INFO: Common elements would be included here, but they're already tested in
-      // retrieveCommonElements, so here are just a few of them.
       title: {
         value: 'Sample Video',
         type: 'plain',
@@ -3428,8 +3426,6 @@ describe('parseGroup', () => {
           height: 360,
         },
       ],
-      // INFO: Common elements would be included here, but they're already tested in
-      // retrieveCommonElements, so here are just a few of them.
       title: {
         value: 'Group Title',
         type: 'plain',
@@ -3598,8 +3594,6 @@ describe('retrieveItemOrFeed', () => {
           type: 'image/jpeg',
         },
       ],
-      // INFO: Common elements would be included here, but they're already tested in
-      // retrieveCommonElements, so here are just a few of them.
       title: {
         value: 'Group Title',
         type: 'plain',

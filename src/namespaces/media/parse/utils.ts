@@ -14,7 +14,7 @@ import type { MediaNs } from '../common/types.js'
 
 export const parseRating: ParseUtilPartial<MediaNs.Rating> = (value) => {
   const rating = {
-    value: ((value) => parseString(retrieveText(value)))(value),
+    value: parseString(retrieveText(value)),
     scheme: parseString(value?.['@scheme']),
   }
 
@@ -30,9 +30,7 @@ export const retrieveRatings: ParseUtilPartial<Array<MediaNs.Rating>> = (value) 
     return parseArrayOf(value['media:rating'], parseRating)
   }
 
-  // Handle migration from media:adult to media:rating:
-  // <media:adult>true</media:adult> → <media:rating scheme="urn:simple">adult</media:rating>
-  // <media:adult>false</media:adult> → <media:rating scheme="urn:simple">nonadult</media:rating>
+  // The older media:adult element, which media:rating replaced.
   if (value['media:adult']) {
     const isAdult = parseBoolean(retrieveText(value['media:adult']))
 
@@ -47,7 +45,7 @@ export const retrieveRatings: ParseUtilPartial<Array<MediaNs.Rating>> = (value) 
 
 export const parseTitleOrDescription: ParseUtilPartial<MediaNs.TitleOrDescription> = (value) => {
   const title = {
-    value: ((value) => parseString(retrieveText(value)))(value),
+    value: parseString(retrieveText(value)),
     type: parseString(value?.['@type']),
   }
 
@@ -71,7 +69,7 @@ export const parseThumbnail: ParseUtilPartial<MediaNs.Thumbnail> = (value) => {
 
 export const parseCategory: ParseUtilPartial<MediaNs.Category> = (value) => {
   const category = {
-    name: ((value) => parseString(retrieveText(value)))(value),
+    name: parseString(retrieveText(value)),
     scheme: parseString(value?.['@scheme']),
     label: parseString(value?.['@label']),
   }
@@ -81,7 +79,7 @@ export const parseCategory: ParseUtilPartial<MediaNs.Category> = (value) => {
 
 export const parseHash: ParseUtilPartial<MediaNs.Hash> = (value) => {
   const hash = {
-    value: ((value) => parseString(retrieveText(value)))(value),
+    value: parseString(retrieveText(value)),
     algo: parseString(value?.['@algo']),
   }
 
@@ -104,7 +102,7 @@ export const parsePlayer: ParseUtilPartial<MediaNs.Player> = (value) => {
 
 export const parseCredit: ParseUtilPartial<MediaNs.Credit> = (value) => {
   const credit = {
-    value: ((value) => parseString(retrieveText(value)))(value),
+    value: parseString(retrieveText(value)),
     role: parseString(value?.['@role']),
     scheme: parseString(value?.['@scheme']),
   }
@@ -114,7 +112,7 @@ export const parseCredit: ParseUtilPartial<MediaNs.Credit> = (value) => {
 
 export const parseCopyright: ParseUtilPartial<MediaNs.Copyright> = (value) => {
   const copyright = {
-    value: ((value) => parseString(retrieveText(value)))(value),
+    value: parseString(retrieveText(value)),
     url: parseString(value?.['@url']),
   }
 
@@ -123,7 +121,7 @@ export const parseCopyright: ParseUtilPartial<MediaNs.Copyright> = (value) => {
 
 export const parseText: ParseUtilPartial<MediaNs.Text> = (value) => {
   const text = {
-    value: ((value) => parseString(retrieveText(value)))(value),
+    value: parseString(retrieveText(value)),
     type: parseString(value?.['@type']),
     lang: parseString(value?.['@lang']),
     start: parseString(value?.['@start']),
@@ -139,7 +137,7 @@ export const parseRestriction: ParseUtilPartial<MediaNs.Restriction> = (value) =
   }
 
   const restriction = {
-    value: ((value) => parseString(retrieveText(value)))(value),
+    value: parseString(retrieveText(value)),
     relationship: parseString(value['@relationship']),
     type: parseString(value['@type']),
   }
@@ -226,7 +224,7 @@ export const parseParam: ParseUtilPartial<MediaNs.Param> = (value) => {
 
   const param = {
     name: parseString(value['@name']),
-    value: ((value) => parseString(retrieveText(value)))(value),
+    value: parseString(retrieveText(value)),
   }
 
   return trimObject(param)
@@ -270,7 +268,7 @@ export const parsePrice: ParseUtilPartial<MediaNs.Price> = (value) => {
 
 export const parseLicense: ParseUtilPartial<MediaNs.License> = (value) => {
   const license = {
-    name: ((value) => parseString(retrieveText(value)))(value),
+    name: parseString(retrieveText(value)),
     type: parseString(value?.['@type']),
     href: parseString(value?.['@href']),
   }
@@ -342,7 +340,7 @@ export const parseLocation: ParseUtilPartial<MediaNs.Location> = (value) => {
   // For cases where the location is simply a string within the <media:location> tag.
   if (isNonEmptyStringOrNumber(value) || isPlainObject(value)) {
     const location = {
-      description: ((value) => parseString(retrieveText(value)))(value),
+      description: parseString(retrieveText(value)),
     }
 
     return trimObject(location)

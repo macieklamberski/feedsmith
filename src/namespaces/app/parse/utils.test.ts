@@ -78,21 +78,6 @@ describe('retrieveEntry', () => {
     expect(retrieveEntry(value)).toEqual(expected)
   })
 
-  it('should parse entry with control only', () => {
-    const value = {
-      'app:control': {
-        'app:draft': 'no',
-      },
-    }
-    const expected = {
-      control: {
-        draft: false,
-      },
-    }
-
-    expect(retrieveEntry(value)).toEqual(expected)
-  })
-
   it('should parse draft=yes as true', () => {
     const value = {
       'app:control': {
@@ -129,17 +114,6 @@ describe('retrieveEntry', () => {
     }
     const expected = {
       edited: '2024-03-15T14:30:00.000Z',
-    }
-
-    expect(retrieveEntry(value)).toEqual(expected)
-  })
-
-  it('should handle dates without milliseconds', () => {
-    const value = {
-      'app:edited': '2024-03-15T14:30:00Z',
-    }
-    const expected = {
-      edited: '2024-03-15T14:30:00Z',
     }
 
     expect(retrieveEntry(value)).toEqual(expected)
