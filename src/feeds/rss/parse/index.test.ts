@@ -292,7 +292,7 @@ describe('parse', () => {
     expect(throwing).toThrowError(locales.errors.invalidFeedFormat)
   })
 
-  it('should ignore content:items in RSS', () => {
+  it('should parse content items with rdf prefixed bag', () => {
     const value = `
       <?xml version="1.0" encoding="UTF-8"?>
       <rss
@@ -304,7 +304,6 @@ describe('parse', () => {
           <title>RSS Feed</title>
           <item>
             <title>Item Title</title>
-            <content:encoded>Item content</content:encoded>
             <content:items>
               <rdf:Bag>
                 <rdf:li>
@@ -323,7 +322,9 @@ describe('parse', () => {
       items: [
         {
           title: 'Item Title',
-          content: { encoded: 'Item content' },
+          content: {
+            items: [{ format: 'http://www.w3.org/TR/html4/' }],
+          },
         },
       ],
     }

@@ -10,6 +10,7 @@ import {
   retrieveText,
 } from '../../../common/utils.js'
 import { escapeCdataSections } from '../../../feeds/atom/parse/utils.js'
+import { retrieveAbout } from '../../rdf/parse/utils.js'
 import type { ContentNs } from '../common/types.js'
 
 const wellFormedEncoding = 'http://www.w3.org/TR/REC-xml#dt-wellformed'
@@ -17,7 +18,8 @@ const wellFormedEncoding = 'http://www.w3.org/TR/REC-xml#dt-wellformed'
 // Unencoded XML is markup as it stands, so an escaped `&lt;` in it is the character, not a tag.
 const parseValue = (value: Unreliable, encoding: string | undefined): string | undefined => {
   const text = retrieveText(value)
-  const isLiteral = isAnyOf(parseString(value?.['@parsetype']), 'Literal')
+  const parseType = value?.['@parsetype'] ?? value?.['@rdf:parsetype']
+  const isLiteral = isAnyOf(parseString(parseType), 'Literal')
 
   if (isLiteral || encoding === wellFormedEncoding) {
     return parseVerbatimString(escapeCdataSections(text))
@@ -26,7 +28,7 @@ const parseValue = (value: Unreliable, encoding: string | undefined): string | u
   return parseString(text)
 }
 
-// RDF feeds read rdf as the primary namespace, so its elements and attributes arrive unprefixed.
+// RDF feeds read rdf as the primary namespace, so its names arrive unprefixed there.
 export const parseContentItem: ParseUtilPartial<ContentNs.ContentItem> = (value) => {
   if (!isPlainObject(value)) {
     return
@@ -36,23 +38,37 @@ export const parseContentItem: ParseUtilPartial<ContentNs.ContentItem> = (value)
     return retrieveRdfResourceOrText(value, parseString)
   })
   const contentItem = {
-    about: parseString(value['@about']),
+    about: retrieveAbout(value)?.about,
     format: parseSingularOf(value['content:format'], (value) => {
       return retrieveRdfResourceOrText(value, parseString)
     }),
     encoding,
-    value: parseSingularOf(value.value, (value) => parseValue(value, encoding)),
+    value: parseSingularOf(value.value ?? value['rdf:value'], (value) => {
+      return parseValue(value, encoding)
+    }),
   }
 
   return trimObject(contentItem)
 }
 
 export const parseItems: ParseUtilPartial<Array<ContentNs.ContentItem>> = (value) => {
-  const bag = parseSingular(value?.bag)
+  const bag = parseSingular(value?.bag ?? value?.['rdf:bag'])
 
-  return parseArrayOf(bag?.li, (value) => {
+  return parseArrayOf(bag?.li ?? bag?.['rdf:li'], (value) => {
     return parseSingularOf(value?.['content:item'], parseContentItem)
   })
+}
+
+export const retrieveFeed: ParseUtilPartial<ContentNs.Feed> = (value) => {
+  if (!isPlainObject(value)) {
+    return
+  }
+
+  const feed = {
+    items: parseArrayOf(value['content:items'], parseItems)?.flat(),
+  }
+
+  return trimObject(feed)
 }
 
 export const retrieveItem: ParseUtilPartial<ContentNs.Item> = (value) => {
@@ -62,31 +78,7 @@ export const retrieveItem: ParseUtilPartial<ContentNs.Item> = (value) => {
 
   const item = {
     encoded: parseSingularOf(value['content:encoded'], (value) => parseString(retrieveText(value))),
-  }
-
-  return trimObject(item)
-}
-
-export const retrieveRdfFeed: ParseUtilPartial<ContentNs.RdfFeed> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
-  const feed = {
-    items: parseSingularOf(value['content:items'], parseItems),
-  }
-
-  return trimObject(feed)
-}
-
-export const retrieveRdfItem: ParseUtilPartial<ContentNs.RdfItem> = (value) => {
-  if (!isPlainObject(value)) {
-    return
-  }
-
-  const item = {
-    ...retrieveItem(value),
-    ...retrieveRdfFeed(value),
+    ...retrieveFeed(value),
   }
 
   return trimObject(item)

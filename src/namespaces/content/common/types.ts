@@ -1,22 +1,24 @@
+import type { Requirable, Strict } from '../../../common/types.js'
+
 // #region reference
 export namespace ContentNs {
-  export type ContentItem = {
-    about?: string
-    format?: string // Required in spec
-    encoding?: string
-    value?: string // Required in spec if no about is present
-  }
+  export type ContentItem<TStrict extends boolean = false> = Strict<
+    {
+      about?: string
+      format: Requirable<string> // Required in spec
+      encoding?: string
+      value?: string // Required in spec if no about is present
+    },
+    TStrict
+  >
 
-  export type Item = {
+  export type Item<TStrict extends boolean = false> = {
     encoded?: string
+    items?: Array<ContentItem<TStrict>>
   }
 
-  export type RdfItem = Item & {
-    items?: Array<ContentItem>
-  }
-
-  export type RdfFeed = {
-    items?: Array<ContentItem>
+  export type Feed<TStrict extends boolean = false> = {
+    items?: Array<ContentItem<TStrict>>
   }
 }
 // #endregion reference
